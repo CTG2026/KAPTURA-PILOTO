@@ -23,7 +23,7 @@
 html,body{background:var(--bg);color:var(--text);font-family:'Cifras','DM Sans',system-ui,sans-serif;min-height:100%}
 body{padding:16px 16px 40px;max-width:520px;margin:0 auto}
 body:has(#s-carpub.on){max-width:1200px}
-body:has(#s-carp.on){max-width:1200px} /* carpeta de arranque GS más ancha en PC (Carlos 26-11) */
+body:has(#s-carp.on),body:has(#s-resu.on),body:has(#s-flu.on){max-width:1200px} /* Resumen y flujo con el ancho de la carpeta de arranque (Carlos 29-11) */ /* carpeta de arranque GS más ancha en PC (Carlos 26-11) */
 body.pubcaja:has(#s-pil.on){max-width:none;padding-left:28px;padding-right:28px} /* link de caja para Claudio: mismo ancho que la vista PC de Carlos (Carlos 18-11) */
 body.pubclaro{--bg:#F4F6F9;--surface:#FFFFFF;--surface2:#F1F4F8;--border:#DDE3EA;--text:#1E2B3A;--muted:#5B6B7D;--gold:#2563EB;--green:#2E8B57;--danger:#D64545;background:#D9E1EA;color:#1E2B3A} /* link de documentos con los colores de la vista PC; fondo un tono más oscuro (Carlos 18-11) */
 html:has(body.pubclaro){background:#D9E1EA}
