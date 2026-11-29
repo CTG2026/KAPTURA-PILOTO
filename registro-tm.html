@@ -3133,7 +3133,7 @@ async function resAraCargar(fd,fm){const b=$('res-ara');if(!b)return;const w=_re
     let an=null;try{const q=await supa.from('tareas').select('id,titulo').eq('empresa',EMPRESA).eq('recurrencia','aramco_saldo').eq('activa',true).order('id',{ascending:false}).limit(1);an=q.data&&q.data[0]?{id:q.data[0].id,...JSON.parse(q.data[0].titulo)}:null}catch(e){}
     let R=(rr&&rr.data)||[],G=(rt&&rt.data)||[],pend=[];if(an){const tA=new Date(an.ts).getTime(),fA=hoyISO(new Date(an.ts)),inc=an.inc||{};
       /* Recarga del MISMO día de la lectura (Carlos 27-11): la cartola no trae hora. Se decide con un toque si el saldo del portal ya la incluía; mientras no se decida, se suma solo si llegó a la cartola después de la lectura */
-      R=R.filter(m=>{if(m.fecha>fA)return true;if(m.fecha<fA)return false;if(m.id in inc)return !!inc[m.id];const def=m.creado?new Date(m.creado).getTime()>tA:false;pend.push({...m,def});return def});
+      R=R.filter(m=>{if(m.fecha>fA)return true;if(m.fecha<fA)return false;if(m.id in inc)return !!inc[m.id];return false}); /* Carlos 29-11: la recarga del mismo día de la lectura ya está en el saldo del portal; solo suman recargas de días posteriores */
       G=G.filter(x=>new Date(x.ts||x.fecha+'T12:00:00').getTime()>tA)}
     window._resAra={an,base:an?+an.saldo:0,rec:-R.reduce((t,m)=>t+(+m.monto||0),0),cg:G,pend}}catch(e){b.innerHTML='';return}}
   if(_resW!==w||!$('res-ara'))return;const A=window._resAra,ultC=A.cg.reduce((a,x)=>x.fecha>a?x.fecha:a,''),usado=A.cg.reduce((t,x)=>t+(+x.total||0),0),hoy0=A.base+A.rec-usado,C={};
