@@ -647,7 +647,7 @@ const USUARIOS={
   '0005':{nombre:'Alfonso Medina',rol:'conductor',patente:'ZV7780',acoplado:'JB6234'},
   '0006':{nombre:'EBLOOMS',rol:'cliente',cliente:'EBLOOMS',patente:'',acoplado:''},
   '0007':{nombre:'Fredy Fuentes',rol:'conductor',patente:'SP7736',acoplado:''}, /* tío de Claudio, maneja SP7736 (Carlos 22-11) */
-  '0010':{nombre:'Francisco Fuentes Avendaño',rol:'conductor',patente:'CRGH71',acoplado:'JN4316'}, /* registra sus propios servicios en TM (Carlos 29-11); en pantalla solo su nombre */
+  '0010':{nombre:'Francisco Fuentes Avendaño',rol:'conductor',patente:'',acoplado:''}, /* registra sus propios servicios en TM (Carlos 29-11); en pantalla solo su nombre; sin patente por defecto: el teléfono recuerda las que escribe */
   '0008':{nombre:'Alexis Morales',rol:'conductor',patente:'',acoplado:''}, /* conductor temporal, solo afurgonados (Carlos 25-11) */
   '0009':{nombre:'Jaime Vergara',rol:'conductor',patente:'',acoplado:''}, /* conductor temporal, solo afurgonados (Carlos 25-11) */
   '1313':{nombre:'Administración',rol:'administracion',patente:'',acoplado:''},
@@ -945,11 +945,13 @@ function pintarServicios(cli){
     pintarExtras()})});
   if(lista.length===1)lista.length&&o.querySelector('.opt').click();
 }
+/* Patentes escritas a mano: el teléfono las recuerda por conductor y las ofrece arriba la próxima vez (Carlos 29-11) */
+function patMem(k,v){const key='tm_pm_'+k+'_'+((user&&user.nombre)||'');let a=[];try{a=JSON.parse(ls(key)||'[]')}catch(e){}if(v){a=[v].concat(a.filter(x=>x!==v)).slice(0,8);ls(key,JSON.stringify(a))}return a}
 function pintarEquipo(){
-  const pats=(user&&user.rol==='conductor'&&!LIC_A5.includes(user.pin))?PATENTES.filter(x=>!TRACTOS.includes(x)&&x!=='XJ3908'):PATENTES;
+  const pats0=(user&&user.rol==='conductor'&&!LIC_A5.includes(user.pin))?PATENTES.filter(x=>!TRACTOS.includes(x)&&x!=='XJ3908'):PATENTES,pm=patMem('p'),pats=pm.concat(pats0.filter(x=>!pm.includes(x)));
   /* Sin patente por defecto: el conductor elige su tracto en cada servicio (Carlos 22-11; antes venía la asignada, 13-11) */const def='';
   $('patente').innerHTML='<option value=""'+(def?'':' selected')+'>Elige patente</option>'+pats.map(x=>'<option'+(x===def?' selected':'')+'>'+x+'</option>').join('')+'<option value="OTRA">✏️ Otra patente (escribir)</option>';$('pat-otra').style.display='none';$('pat-otra').value='';
-  $('acoplado').innerHTML='<option value="?" selected>Elige acoplado</option>'+ACOPLADOS.map(x=>'<option value="'+x+'">'+(x||'Sin acoplado')+'</option>').join('')+'<option value="OTRA">✏️ Otro acoplado (escribir)</option>';$('aco-otra').style.display='none';$('aco-otra').value='';
+  $('acoplado').innerHTML='<option value="?" selected>Elige acoplado</option>'+patMem('a').filter(x=>!ACOPLADOS.includes(x)).concat(ACOPLADOS).map(x=>'<option value="'+x+'">'+(x||'Sin acoplado')+'</option>').join('')+'<option value="OTRA">✏️ Otro acoplado (escribir)</option>';$('aco-otra').style.display='none';$('aco-otra').value='';
   pintarPeoneta();
 }
 function pintarPeoneta(){
@@ -964,8 +966,8 @@ $('patente').addEventListener('change',pintarPeoneta);
 /* Otra patente escrita a mano (Carlos 16-11): se agrega a la lista y queda elegida */
 $('patente').addEventListener('change',()=>{const o=$('patente').value==='OTRA';$('pat-otra').style.display=o?'block':'none';if(o)$('pat-otra').focus()});
 $('acoplado').addEventListener('change',()=>{const o=$('acoplado').value==='OTRA';$('aco-otra').style.display=o?'block':'none';if(o)$('aco-otra').focus()});
-$('aco-otra').addEventListener('change',()=>{const v=$('aco-otra').value.toUpperCase().replace(/[^A-Z0-9]/g,'');if(v.length<5||v.length>7){toast('Patente no válida');return}const sel=$('acoplado');if(![...sel.options].some(o=>o.value===v)){const op=document.createElement('option');op.value=op.textContent=v;sel.insertBefore(op,sel.querySelector('option[value="OTRA"]'))}sel.value=v;$('aco-otra').style.display='none'});
-$('pat-otra').addEventListener('change',()=>{const v=$('pat-otra').value.toUpperCase().replace(/[^A-Z0-9]/g,'');if(v.length<5||v.length>7){toast('Patente no válida');return}const sel=$('patente');if(![...sel.options].some(o=>o.value===v)){const op=document.createElement('option');op.value=op.textContent=v;sel.insertBefore(op,sel.querySelector('option[value="OTRA"]'))}sel.value=v;$('pat-otra').style.display='none';pintarPeoneta()});
+$('aco-otra').addEventListener('change',()=>{const v=$('aco-otra').value.toUpperCase().replace(/[^A-Z0-9]/g,'');if(v.length<5||v.length>7){toast('Patente no válida');return}patMem('a',v);const sel=$('acoplado');if(![...sel.options].some(o=>o.value===v)){const op=document.createElement('option');op.value=op.textContent=v;sel.insertBefore(op,sel.querySelector('option[value="OTRA"]'))}sel.value=v;$('aco-otra').style.display='none'});
+$('pat-otra').addEventListener('change',()=>{const v=$('pat-otra').value.toUpperCase().replace(/[^A-Z0-9]/g,'');if(v.length<5||v.length>7){toast('Patente no válida');return}patMem('p',v);const sel=$('patente');if(![...sel.options].some(o=>o.value===v)){const op=document.createElement('option');op.value=op.textContent=v;sel.insertBefore(op,sel.querySelector('option[value="OTRA"]'))}sel.value=v;$('pat-otra').style.display='none';pintarPeoneta()});
 function pintarExtras(){
   const c=$('chips');c.innerHTML='';
   /* Servicios sin extras (DDC, Carlos 16-11): se oculta la sección Extras */const cd=c.closest('.card');if(svcSel&&svcSel.sinExtras){extrasSel.clear();if(cd)cd.style.display='none';document.querySelectorAll('.extra').forEach(e=>e.classList.remove('on'));return}if(cd)cd.style.display='';
