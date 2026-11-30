@@ -960,9 +960,12 @@ function pintarEquipo(){
   $('patente').innerHTML='<option value=""'+(def?'':' selected')+'>Elige patente</option>'+pats.map(x=>'<option'+(x===def?' selected':'')+'>'+x+'</option>').join('')+'<option value="OTRA">✏️ Otra patente (escribir)</option>';$('pat-otra').style.display='none';$('pat-otra').value='';
   $('acoplado').innerHTML='<option value="?" selected>Elige acoplado</option>'+patMem('a').filter(x=>!ACOPLADOS.includes(x)).concat(user&&user.solo?['']:ACOPLADOS).map(x=>'<option value="'+x+'">'+(x||'Sin acoplado')+'</option>').join('')+'<option value="OTRA">✏️ Otro acoplado (escribir)</option>';$('aco-otra').style.display='none';$('aco-otra').value='';
   pintarPeoneta();
+  /* Tercero (Carlos 29-11): siempre pide tracto y thermo; si aún no hay patentes guardadas, las dos casillas aparecen abiertas para escribir */
+  if(user&&user.solo){$('pat-otra').placeholder='Patente del tracto (ej: CRGH71)';$('aco-otra').placeholder='Patente del thermo / acoplado (ej: JN4316)';
+    if(!patMem('p').length){$('patente').value='OTRA';$('pat-otra').style.display='block'}if(!patMem('a').length){$('acoplado').value='OTRA';$('aco-otra').style.display='block'}}
 }
 function pintarPeoneta(){
-  const pv=$('patente').value,esTracto=TRACTOS.includes(pv)||(!!pv&&pv!=='OTRA'&&!PATENTES.includes(pv)); /* patente escrita a mano: puede ser tracto de tercero → pide acoplado */
+  const pv=$('patente').value,esTracto=!!(user&&user.solo)||TRACTOS.includes(pv)||(!!pv&&pv!=='OTRA'&&!PATENTES.includes(pv)); /* patente escrita a mano: puede ser tracto de tercero → pide acoplado */
   $('acoplado').style.display=esTracto?'':'none';
   if(!esTracto){$('acoplado').value='';$('aco-otra').style.display='none'}else if($('acoplado').value==='')$('acoplado').value='?';
   const lista=PEONETAS[$('patente').value]||[];
