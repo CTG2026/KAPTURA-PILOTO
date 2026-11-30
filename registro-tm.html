@@ -3060,7 +3060,7 @@ function simCalc(){const S=_sim,cs=window._LCS||window._pilCS,EV=window._LEv||wi
    if(A&&CM.length){const h0=plus(cs.hasta,1),man=plus(hoyISO(),1),d0=man>h0?man:h0,d21=plus(d0,20),sim21=CM.filter(e=>e.f>=d0&&e.f<=d21).reduce((a,e)=>a-e.v,0)/21,k=sim21>0?Math.min(2,Math.max(0.2,A.dia/sim21)):1;window._simSim21=sim21;
      for(let i=L.length-1;i>=0;i--)if(/^Combustible ·/.test(L[i].t||''))L.splice(i,1);
      const cons={};CM.forEach(e=>{if(e.f>=d0)cons[e.f]=(cons[e.f]||0)-e.v*k});window._simComb=Object.entries(cons).map(([f,v])=>({f,t:'Combustible · consumo estimado',v:-v}));window._simCombK=k;
-     let s=A.saldo;Object.keys(cons).sort().forEach(f=>{s-=cons[f];while(s<300000){L.push({f:plus(f,-1)<d0?d0:plus(f,-1),t:'Recarga Aramco (proyectada)',v:-1000000});s+=1000000}})}
+     const fz=Object.keys(cons).sort().pop()||d0;for(let f=plus(hoyISO(),2);f<=fz;f=plus(f,2))if(f>=d0)L.push({f,t:'Recarga Aramco (proyectada)',v:-1000000})} /* Carlos 30-11: recarga fija de $1.000.000 cada 2 días desde hoy (antes: cuando el saldo proyectado bajaba de $300.000) */
    else window._simComb=CM.map(e=>({f:e.f,t:e.t,v:e.v}))}
   window._simEv=L;
   const fin=(window._LFin6&&window._LFin6>'2027-04-30'?'2027-04-30':window._LFin6)||window._pilFin6||'2026-12-27',ini=L.reduce((a,e)=>e.f<a?e.f:a,'9999');
@@ -3471,7 +3471,7 @@ async function pilProy(nw,quiet){nw=nw||6;const SETW=(k,v)=>{window[(quiet?'_L':
       const RECARGA=1000000,cDia=comb/6,AR={},hoyA=hoyISO();let sa=recT-sm(cg.filter(x=>x.fecha<=cs.hasta));
       for(let f=desde;f<=fin6;f=mas(f,1)){const o={parte:sa,rec:0,cons:0};
         if(f<=ultC)o.cons=sm(cg.filter(x=>x.fecha===f));
-        else{const cd=(PL&&PL.s&&PL.comb!=='real'&&f>=(PL.desde||desde))?(plCons[f]||0):(D(f).getDay()!==0?cDia:0);if(cd){while(sa<cd){o.rec+=RECARGA;sa+=RECARGA;const fr=f<hoyA?hoyA:f,w=wk(fr);EV.push({f:fr,t:'Recarga Aramco (saldo prepago)',v:-RECARGA});if(w)w.sal.push(['Recarga Aramco (saldo prepago)',RECARGA])}o.cons=cd}}
+        else{const cd=(PL&&PL.s&&PL.comb!=='real'&&f>=(PL.desde||desde))?(plCons[f]||0):(D(f).getDay()!==0?cDia:0);if(f>hoyA&&Math.round((D(f)-D(hoyA))/864e5)%2===0){o.rec+=RECARGA;sa+=RECARGA;const w=wk(f);EV.push({f,t:'Recarga Aramco (saldo prepago)',v:-RECARGA});if(w)w.sal.push(['Recarga Aramco (saldo prepago)',RECARGA])} /* Carlos 30-11: $1.000.000 cada 2 días desde hoy */if(cd)o.cons=cd}
         sa-=o.cons;o.queda=sa;AR[f]=o}
       SETW('AR',AR)}
     {const opd=var_/6;for(let f=desde;f<=fin6;f=mas(f,1)){const wd=D(f).getDay();if(wd>=1&&wd<=5){EV.push({f,t:'Viáticos y peajes (40.000 lun-vie)',v:-VIA_DIA});EV.push({f,t:'Anticipos trabajadores (60.000 lun-vie)'+(f===antPrim&&antPend?' + pendiente semana':''),v:-(ANT_DIA+(f===antPrim?antPend:0))})}if(wd===5&&ret_)EV.push({f,t:'Retiros Claudio (170.000 semanal)',v:-ret_});const dd=+f.slice(8);if(dd===5&&s5)EV.push({f,t:'Sueldos: saldo del mes',v:-s5});if(dd===15&&s15)EV.push({f,t:'Sueldos: anticipo',v:-s15})}}
