@@ -965,6 +965,9 @@ function pintarEquipo(){
   pintarPeoneta();
   /* Tercero (Carlos 29-11): siempre pide tracto y thermo; si aún no hay patentes guardadas, las dos casillas aparecen abiertas para escribir */
   ['lb-tr','lb-th'].forEach(id=>{const d=$(id);if(d)d.style.display='none'});
+  /* Conductores de tracto (licencia A5, Carlos 29-11): Tracto y Thermo uno debajo del otro, con su nombre */
+  {const a5=!!(user&&LIC_A5.includes(user.pin)),rw=$('patente').parentNode;rw.style.display=a5?'block':'';$('patente').style.width=$('acoplado').style.width=a5?'100%':'';
+    [['lb-tr2','Tracto','patente'],['lb-th2','Thermo','acoplado']].forEach(([id,t,sel])=>{let d=$(id);if(!d&&a5){d=document.createElement('div');d.id=id;d.style.cssText='font-size:18px;font-weight:800;color:var(--text);margin:10px 0 4px';d.textContent=t;rw.insertBefore(d,$(sel))}if(d)d.style.display=a5?'block':'none'});pintarPeoneta()}
   /* Tercero (Carlos 29-11): solo DOS casillas, Tracto y Thermo. Se escribe o se elige de las guardadas (sugerencias) */
   if(user&&user.solo){const po=$('pat-otra'),ao=$('aco-otra');if(po.compareDocumentPosition(ao)&Node.DOCUMENT_POSITION_PRECEDING)ao.parentNode.insertBefore(po,ao);
     $('patente').style.display='none';$('acoplado').style.display='none';
@@ -974,8 +977,8 @@ function pintarEquipo(){
     [['lb-tr','Tracto',po],['lb-th','Thermo',ao]].forEach(([id,t,el])=>{if(!$(id)){const d=document.createElement('div');d.id=id;d.style.cssText='font-size:18px;font-weight:800;color:var(--text);margin:10px 0 4px';d.textContent=t;el.parentNode.insertBefore(d,el)}$(id).style.display='block'})}
 }
 function pintarPeoneta(){
-  const pv=$('patente').value,esTracto=!!(user&&user.solo)||TRACTOS.includes(pv)||(!!pv&&pv!=='OTRA'&&!PATENTES.includes(pv)); /* patente escrita a mano: puede ser tracto de tercero → pide acoplado */
-  $('acoplado').style.display=esTracto&&!(user&&user.solo)?'':'none';
+  const pv=$('patente').value,esA5=!!(user&&LIC_A5.includes(user.pin)),esTracto=!!(user&&user.solo)||(esA5&&(!pv||pv==='OTRA'))||TRACTOS.includes(pv)||(!!pv&&pv!=='OTRA'&&!PATENTES.includes(pv)); /* patente escrita a mano: puede ser tracto de tercero → pide acoplado */
+  $('acoplado').style.display=esTracto&&!(user&&user.solo)?'':'none';{const l=$('lb-th2');if(l)l.style.display=esA5&&esTracto?'block':'none'} /* conductores de tracto: Thermo visible desde el inicio (Carlos 29-11) */
   if(!esTracto){$('acoplado').value='';$('aco-otra').style.display='none'}else if($('acoplado').value==='')$('acoplado').value='?';
   const lista=PEONETAS[$('patente').value]||[];
   $('peo-box').style.display=lista.length?'block':'none';
