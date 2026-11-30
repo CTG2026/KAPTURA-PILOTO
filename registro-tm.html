@@ -648,7 +648,7 @@ const USUARIOS={
   '0005':{nombre:'Alfonso Medina',rol:'conductor',patente:'ZV7780',acoplado:'JB6234'},
   '0006':{nombre:'EBLOOMS',rol:'cliente',cliente:'EBLOOMS',patente:'',acoplado:''},
   '0007':{nombre:'Fredy Fuentes',rol:'conductor',patente:'SP7736',acoplado:''}, /* tío de Claudio, maneja SP7736 (Carlos 22-11) */
-  '0010':{nombre:'Francisco Fuentes',rol:'conductor',patente:'',acoplado:'',full:true,solo:'reg'}, /* tercero (Carlos 29-11): solo registra servicios; en pantalla nombre y apellido; sin patente por defecto: el teléfono recuerda las que escribe */
+  '0010':{nombre:'Francisco Fuentes',rol:'conductor',patente:'',acoplado:'',full:true,solo:'reg',clis:['DDC','Ateuro / Zuria']}, /* tercero (Carlos 29-11): solo registra servicios; en pantalla nombre y apellido; sin patente por defecto: el teléfono recuerda las que escribe */
   '0008':{nombre:'Alexis Morales',rol:'conductor',patente:'',acoplado:''}, /* conductor temporal, solo afurgonados (Carlos 25-11) */
   '0009':{nombre:'Jaime Vergara',rol:'conductor',patente:'',acoplado:''}, /* conductor temporal, solo afurgonados (Carlos 25-11) */
   '1313':{nombre:'Administración',rol:'administracion',patente:'',acoplado:''},
@@ -936,7 +936,7 @@ function pintarServicios(cli){
   const o=$('opts');o.innerHTML='';svcSel=null;pintarExtras();
   const btn=(t,f,cls)=>{const b=document.createElement('button');b.className=cls||'opt';b.textContent=t;b.onclick=f;o.appendChild(b);return b};
   /* Clientes en acordeón (Carlos 29-11): tocar el cliente despliega sus servicios debajo; tocarlo de nuevo los contrae. Sin botón "Cambiar cliente" */
-  const ALL=CLIENTES_REG.concat(['Otro']),lab=c=>c==='Otro'?'OTRO / SPOT':c.toUpperCase(),cb=c=>btn((c===cli?'▾ ':'▸ ')+lab(c),()=>pintarServicios(c===cli?undefined:c),'opt cli');
+  const ALL=((user&&user.clis)||CLIENTES_REG).concat(['Otro']) /* clis: clientes que ve ese usuario (Francisco Fuentes: DDC y Ateuro, Carlos 29-11) */,lab=c=>c==='Otro'?'OTRO / SPOT':c.toUpperCase(),cb=c=>btn((c===cli?'▾ ':'▸ ')+lab(c),()=>pintarServicios(c===cli?undefined:c),'opt cli');
   if(!cli){ALL.forEach(cb);return} /* nombres de clientes en mayúsculas (Carlos 16-11) */
   const ix=ALL.indexOf(cli);ALL.slice(0,ix+1).forEach(cb);
   const freq=JSON.parse(ls('tm_freq_'+user.pin)||'{}');
