@@ -695,6 +695,7 @@ const EXTRAS=[{id:'trasp',txt:'Traspaleteo'},{id:'trasv',txt:'Trasvasije'},{id:'
 const TARIFA_IFCO=85000;
 /* Cobros adicionales para TODOS los servicios (Carlos 23-11): retiro IFCO = $85.000 neto y rechazo = 39,7% de la tarifa (flete), una vez por servicio. Vale la marca del servicio (✏️ Editar), la de sus entregas o el extra del registro */
 const TARIFA_RECH=0.397;
+const LIQ_MANUAL=['2026-12-05']; /* liquidación de sueldos del día 5 reemplazada por compromiso manual (Carlos 30-11) */
 function extrasSvc(r){const n=r._n||parseNotas(r.notas),e=n.extras||{},m=n.marcas||{},me=n.marcas_ent||null,E=me?[]:(r._ents||n.entregas||[]),base=+r.tarifa_neta||0;
   const rech=!!(m.rechazo||(me&&me.rechazo)||e.retorno||E.some(x=>x&&x.rechazo)),ret=!!(m.retiro||(me&&me.retiro)||e.retiro_ifco||E.some(x=>x&&x.retiro_ifco));
   return {base,rech:rech?Math.round(base*TARIFA_RECH):0,ifco:ret?TARIFA_IFCO:0}}
@@ -3458,7 +3459,7 @@ async function pilProy(nw,quiet){nw=nw||6;const SETW=(k,v)=>{window[(quiet?'_L':
         /* Desde 24-11 (Carlos): no hay anticipo fijo el 15; los anticipos son $60.000 diarios lun-vie. Liquidación del 5 = liquidaciones − anticipos del mes (pagados en cartola + proyectados) */
         finM=iso(new Date(y,m,0,12)),hab=(a,b)=>{let n=0;for(let f=a;f<=b;f=mas(f,1)){const wd=D(f).getDay();if(wd>=1&&wd<=5)n++}return n},antM=(cur?SU.T.reduce((t,x)=>t+x.pm,0):0)+ANT_DIA*hab(cur?desde:ym+'-01',finM),
         l5=Math.max(0,SU.T.reduce((t,x)=>t+x.liq,0)-antM);
-        [[f5,'Sueldos: liquidación '+MNs[m-1]+' (menos anticipos)',l5]].forEach(([f,t,v])=>{v=Math.round(v);if(v<=0||f<desde||f>fin6)return;const w=wk(f);if(w)w.sal.push([t,v]);EV.push({f,t,v:-v})});
+        [[f5,'Sueldos: liquidación '+MNs[m-1]+' (menos anticipos)',l5]].forEach(([f,t,v])=>{v=Math.round(v);if(v<=0||f<desde||f>fin6||LIQ_MANUAL.includes(f))return; /* LIQ_MANUAL: meses con liquidación cargada a mano en Compromisos (Carlos 30-11: nov = $4.000.000 el 04-12) */const w=wk(f);if(w)w.sal.push([t,v]);EV.push({f,t,v:-v})});
         ym=iso(new Date(y,m,1,12)).slice(0,7)}}
     /* Anticipos trabajadores y viáticos (Carlos 24-11): lun-vie $60.000 anticipos + $40.000 viáticos y peajes. Lo que no salió en días ya pasados de esta semana se pasa al día siguiente */
     let antPend=0;try{const hoyLun=lun0,dias=[];for(let f=hoyLun;f<=cs.hasta;f=mas(f,1)){const wd=D(f).getDay();if(wd>=1&&wd<=5)dias.push(f)}
