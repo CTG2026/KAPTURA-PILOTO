@@ -97,7 +97,7 @@ h1{font-size:26px;font-weight:900;margin-bottom:6px}
 .opts{display:flex;flex-direction:column;gap:8px}
 .opt{border:2px solid var(--border);background:var(--surface2);color:var(--text);border-radius:12px;padding:14px;text-align:left;font-size:16px;font-weight:700;font-family:inherit}
 .opt.sel{border-color:var(--gold);background:#2a2300}
-#opts .opt.cli{font-weight:800}#opts>.opt:not(.cli),#opts>#pal-box{margin-left:16px;width:calc(100% - 16px)} /* servicios bajo su cliente (Carlos 29-11) */
+#opts .opt.cli{font-weight:800}#opts>.opt:not(.cli),#opts>#pal-box,#opts>#spot-box{margin-left:16px;width:calc(100% - 16px)} /* servicios bajo su cliente (Carlos 29-11) */
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip{border:2px solid var(--border);background:var(--surface2);color:var(--text);border-radius:30px;padding:10px 14px;font-size:14px;font-weight:700;font-family:inherit}
 .chip.sel{border-color:var(--gold);background:#2a2300}
@@ -680,7 +680,7 @@ const SERVICIOS=[
   {txt:'Ateuro: El Trébol → Clee · 20 bins',servicio:'Ateuro: El Trébol → Clee · 20 bins',cliente:'Ateuro / Zuria',origen:'EL TRÉBOL',destino:'CLEE',tarifa:350000},
   {txt:'Ateuro: Santa Elena → Clee · 66 bins',servicio:'Ateuro: Santa Elena → Clee · 66 bins',cliente:'Ateuro / Zuria',origen:'SANTA ELENA',destino:'CLEE',tarifa:650000,soloTracto:true},
   {txt:'Ateuro: Las Petacas → Clee · 66 bins',servicio:'Ateuro: Las Petacas → Clee · 66 bins',cliente:'Ateuro / Zuria',origen:'LAS PETACAS',destino:'CLEE',tarifa:450000,soloTracto:true},
-  {txt:'Otro (escribir en observación)',servicio:'SPOT – viaje puntual (escriba la tarifa en Servicios reales)',cliente:'',origen:'',destino:'',tarifa:0}
+  {txt:'✏️ Otro servicio (escribir)',servicio:'SPOT – viaje puntual (escriba la tarifa en Servicios reales)',cliente:'',origen:'',destino:'',tarifa:0}
 ];
 const PATENTES=['DSBZ64','ZV7780','SP7736','CWVH32-9','DZZW14','XJ3908','GXYD90']; // SP7736: tracto de TM (Carlos 22-11) // GXYD90: afurgonado de TM que trabaja en otra sociedad (Carlos 13-11)
 // peonetas por patente (afurgonados)
@@ -941,7 +941,9 @@ function pintarServicios(cli){
   const ix=ALL.indexOf(cli);ALL.slice(0,ix+1).forEach(cb);
   const freq=JSON.parse(ls('tm_freq_'+user.pin)||'{}');
   const lista=SERVICIOS.filter(s=>cli==='Otro'?!CLIENTES_REG.includes(s.cliente):s.cliente===cli).sort((a,b)=>(freq[b.servicio]||0)-(freq[a.servicio]||0));
-  lista.forEach(s=>{const b=btn(s.txt,()=>{svcSel=s;o.querySelectorAll('.opt:not(.cli)').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');const pb=$('pal-box');if(pb)pb.remove();
+  lista.forEach(s=>{const b=btn(s.txt,()=>{svcSel=s;o.querySelectorAll('.opt:not(.cli)').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');const pb=$('pal-box');if(pb)pb.remove();const sbx=$('spot-box');if(sbx)sbx.remove();
+    /* Servicio spot escrito (Carlos 29-11): al tocarlo aparece la casilla para escribir el servicio */
+    if(s.cliente===''&&s.tarifa===0){const box=document.createElement('div');box.id='spot-box';box.style.cssText='border:2px solid var(--gold);border-radius:12px;padding:10px;margin:6px 0 10px';box.innerHTML='<div style="font-weight:800;margin-bottom:6px">Escribe el servicio</div><input id="spot-svc" placeholder="Ej: Fundo X → Curicó, cliente Y" style="width:100%;box-sizing:border-box;font-size:18px;padding:12px;border-radius:10px;border:2px solid var(--border);background:var(--surface2);color:var(--text)">';b.after(box);setTimeout(()=>{const i=$('spot-svc');if(i)i.focus()},50)}
     /* Servicio con tarifa por pallets (Carlos 17-11): al elegirlo aparece la cantidad de pallets */
     if(s.pallets){const box=document.createElement('div');box.id='pal-box';box.style.cssText='border:2px solid var(--gold);border-radius:12px;padding:10px;margin:6px 0 10px';box.innerHTML='<div style="font-weight:800;margin-bottom:6px">¿Cuántos pallets?</div>';
       s.pallets.forEach(([t,v,st])=>{const p=document.createElement('button');p.className='opt';p.textContent=t+' pallets';p.onclick=()=>{box.querySelectorAll('.opt').forEach(x=>x.classList.remove('sel'));p.classList.add('sel');svcSel={...s,servicio:s.servicio+' · '+t+' pallets',tarifa:v,soloTracto:!!st,_tramo:t};pintarExtras()};box.appendChild(p)});
@@ -1028,7 +1030,9 @@ async function guardar2(){
   const ex=leerExtras();
   if(ex.traspaleteo&&!ex.traspaleteo.pallets){err.textContent='Indica los pallets del traspaleteo';return}
   if(extrasSel.has('reemp')&&!ex.acoplado_reemplazo){err.textContent='Indica la patente del acoplado de reemplazo';return}
-  if(svcSel.tarifa===0&&!$('obs').value.trim()){err.textContent='En "Otro" escribe el servicio en la observación';return}
+  const esSpotTx=svcSel.cliente===''&&svcSel.tarifa===0,spotTx=(($('spot-svc')||{}).value||'').trim();
+  if(esSpotTx&&!spotTx){err.textContent='Escribe el servicio en la casilla de "Otro servicio"';const i=$('spot-svc');if(i)i.focus();return}
+  if(!esSpotTx&&svcSel.tarifa===0&&!$('obs').value.trim()){err.textContent='Elige la cantidad de pallets o escribe el detalle en la observación';return}
   err.textContent='';
   // Bloqueo de duplicados: si este conductor ya registró hoy este mismo servicio, se ofrece agregar las fotos a ese servicio
   if(!_dupOk&&svcSel.tarifa!==0){let dup=null;try{const r=await conTope(supa.from('servicios_piloto').select('servicio_id,notas').eq('empresa',EMPRESA).eq('modo','registro_tm').neq('estado','anulado').eq('fecha',FR).eq('conductor',user.nombre),8000);dup=(r.data||[]).find(x=>parseNotas(x.notas).servicio_sistema===svcSel.servicio)||null}catch(e){}
@@ -1042,7 +1046,7 @@ async function guardar2(){
     servicio_id:id, patente:$('patente').value, conductor:user.nombre, cliente:svcSel.cliente||null,
     origen:svcSel.origen||null, destino:svcSel.destino||null, fecha:FR, estado:'registrado',
     empresa:EMPRESA, modo:'registro_tm', tarifa_neta:svcSel.tarifa||null,
-    notas:JSON.stringify({servicio_sistema:svcSel.servicio, acoplado:$('acoplado').value||null, peoneta:($('peo-box').style.display!=='none'&&$('peoneta').value)||null, extras:ex, observacion:$('obs').value.trim()||null, guias:[...new Set(fotos.map(f=>f.num).concat(entsHoy.map(e=>e.obs)).filter(Boolean))], fotos_ts:fotos.map(f=>f.ts?new Date(f.ts).toISOString():null), entregas:entsHoy, pin:user.pin, registrado:ahora.toISOString(), fotos:[]})
+    notas:JSON.stringify({servicio_sistema:esSpotTx?'SPOT · '+spotTx:svcSel.servicio, spot:esSpotTx||undefined, acoplado:$('acoplado').value||null, peoneta:($('peo-box').style.display!=='none'&&$('peoneta').value)||null, extras:ex, observacion:$('obs').value.trim()||null, guias:[...new Set(fotos.map(f=>f.num).concat(entsHoy.map(e=>e.obs)).filter(Boolean))], fotos_ts:fotos.map(f=>f.ts?new Date(f.ts).toISOString():null), entregas:entsHoy, pin:user.pin, registrado:ahora.toISOString(), fotos:[]})
   };
   const freq=JSON.parse(ls('tm_freq_'+user.pin)||'{}');freq[svcSel.servicio]=(freq[svcSel.servicio]||0)+1;ls('tm_freq_'+user.pin,JSON.stringify(freq));
   ultimo={reg,ex,svc:svcSel,nfotos:fotos.length,ahora};
