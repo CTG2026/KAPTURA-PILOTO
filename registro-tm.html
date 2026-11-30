@@ -969,7 +969,7 @@ function pintarEquipo(){
     const dl=(id,a)=>{let d=$(id);if(!d){d=document.createElement('datalist');d.id=id;document.body.appendChild(d)}d.innerHTML=a.map(x=>'<option value="'+x+'">').join('')};dl('dl-pat',patMem('p'));dl('dl-aco',patMem('a'));
     po.setAttribute('list','dl-pat');ao.setAttribute('list','dl-aco');po.placeholder='🚛 Patente del tracto';ao.placeholder='❄️ Patente del thermo';po.style.display=ao.style.display='block';
     po.value='';ao.value='';$('patente').value='OTRA';$('acoplado').value='OTRA';
-    [['lb-tr','Tracto',po],['lb-th','Thermo',ao]].forEach(([id,t,el])=>{if(!$(id)){const d=document.createElement('div');d.id=id;d.style.cssText='font-size:13px;font-weight:800;color:var(--muted);margin:8px 0 2px';d.textContent=t+' (toca para elegir una guardada o escribe una nueva)';el.parentNode.insertBefore(d,el)}$(id).style.display='block'})}
+    [['lb-tr','Tracto',po],['lb-th','Thermo',ao]].forEach(([id,t,el])=>{if(!$(id)){const d=document.createElement('div');d.id=id;d.style.cssText='font-size:18px;font-weight:800;color:var(--text);margin:10px 0 4px';d.textContent=t;el.parentNode.insertBefore(d,el)}$(id).style.display='block'})}
 }
 function pintarPeoneta(){
   const pv=$('patente').value,esTracto=!!(user&&user.solo)||TRACTOS.includes(pv)||(!!pv&&pv!=='OTRA'&&!PATENTES.includes(pv)); /* patente escrita a mano: puede ser tracto de tercero → pide acoplado */
