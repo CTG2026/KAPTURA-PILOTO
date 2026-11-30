@@ -850,11 +850,11 @@ const bTodas=()=>bOp('readonly',st=>st.getAll());
 async function bLimpiar(){const t=await bTodas()||[];for(const x of t)if(x.pin===user.pin)await bDel(x.k)}
 let fechaReg=null; // fecha del servicio cuando se registra uno de un día anterior (aviso de servicio sin registrar)
 function otroDia(v){if(!v)return;const h=hoyISO(),d0=new Date();d0.setDate(d0.getDate()-7);if(v>h||v<hoyISO(d0)){toast('Solo hasta 7 días atrás');$('reg-dia').value='';return}
-  fechaReg=v===h?null:v;$('reg-fecha').style.display=fechaReg?'block':'none';$('reg-fecha').textContent=fechaReg?'⚠ Registrando el servicio del '+fCL(fechaReg):''}
+  fechaReg=v===h?null:v;$('reg-fecha').style.display=fechaReg?'block':'none';$('reg-fecha').textContent=fechaReg?'⚠ Registrando un servicio del '+fCL(fechaReg):''}
 async function nuevoRegistro(fecha){
   if(esCliente())return;fechaReg=(typeof fecha==='string'&&fecha)?fecha:null;
   $('reg-dia').value=fechaReg||hoyISO();$('reg-dia').style.display='block';
-  $('reg-fecha').style.display=fechaReg?'block':'none';$('reg-fecha').textContent=fechaReg?'⚠ Registrando el servicio del '+fechaReg.split('-').reverse().join('-')+' (sus entregas quedan asociadas)':'';
+  $('reg-fecha').style.display=fechaReg?'block':'none';$('reg-fecha').textContent=fechaReg?'⚠ Registrando un servicio del '+fechaReg.split('-').reverse().join('-')+' (sus entregas quedan asociadas)':'';
   fotos=[];const guard=(await bTodas()||[]).filter(x=>x.pin===user.pin).sort((a,b)=>a.ts-b.ts);
   guard.forEach(x=>fotos.push({k:x.k,blob:x.blob,url:URL.createObjectURL(x.blob),num:x.num||'',estado:x.num?'ok':'no',ts:x.ft||x.ts}));
   if(guard.length)toast('Se recuperaron '+guard.length+' foto(s) guardadas');
