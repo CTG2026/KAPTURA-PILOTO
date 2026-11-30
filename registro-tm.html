@@ -946,7 +946,7 @@ function pintarServicios(cli){
   const lista=SERVICIOS.filter(s=>cli==='Otro'?!CLIENTES_REG.includes(s.cliente):s.cliente===cli).sort((a,b)=>(freq[b.servicio]||0)-(freq[a.servicio]||0));
   lista.forEach(s=>{const b=btn(s.txt,()=>{svcSel=s;o.querySelectorAll('.opt:not(.cli)').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');const pb=$('pal-box');if(pb)pb.remove();const sbx=$('spot-box');if(sbx)sbx.remove();
     /* Servicio spot escrito (Carlos 29-11): al tocarlo aparece la casilla para escribir el servicio */
-    if(s.cliente===''&&s.tarifa===0){const box=document.createElement('div');box.id='spot-box';box.style.cssText='border:2px solid var(--gold);border-radius:12px;padding:10px;margin:6px 0 10px 16px';box.innerHTML='<div style="font-weight:800;margin-bottom:6px">Escribe el servicio</div><input id="spot-svc" placeholder="Ej: Fundo X → Curicó, cliente Y" style="width:100%;box-sizing:border-box;font-size:18px;padding:12px;border-radius:10px;border:2px solid var(--border);background:var(--surface2);color:var(--text)">';b.after(box);setTimeout(()=>{const i=$('spot-svc');if(i)i.focus()},50)}
+    if(s.cliente===''&&s.tarifa===0){const box=document.createElement('div');box.id='spot-box';box.style.cssText='border:2px solid var(--gold);border-radius:12px;padding:10px;margin:6px 0 10px 16px';box.innerHTML='<div style="font-weight:800;margin-bottom:6px">Escribe el servicio</div><input id="spot-svc" placeholder="Ej: Fundo X → Curicó" style="width:100%;box-sizing:border-box;font-size:18px;padding:12px;border-radius:10px;border:2px solid var(--border);background:var(--surface2);color:var(--text)"><div style="font-weight:800;margin:10px 0 6px">Cliente (opcional)</div><input id="spot-cli" list="dl-cli" placeholder="Ej: Dole" style="width:100%;box-sizing:border-box;font-size:18px;padding:12px;border-radius:10px;border:2px solid var(--border);background:var(--surface2);color:var(--text)"><datalist id="dl-cli">'+patMem('c').map(x=>'<option value="'+empEsc(x)+'">').join('')+'</datalist>';b.after(box);setTimeout(()=>{const i=$('spot-svc');if(i)i.focus()},50)}
     /* Servicio con tarifa por pallets (Carlos 17-11): al elegirlo aparece la cantidad de pallets */
     if(s.pallets){const box=document.createElement('div');box.id='pal-box';box.style.cssText='border:2px solid var(--gold);border-radius:12px;padding:10px;margin:6px 0 10px 16px';box.innerHTML='<div style="font-weight:800;margin-bottom:6px">¿Cuántos pallets?</div>';
       s.pallets.forEach(([t,v,st])=>{const p=document.createElement('button');p.className='opt';p.textContent=t+' pallets';p.onclick=()=>{box.querySelectorAll('.opt').forEach(x=>x.classList.remove('sel'));p.classList.add('sel');svcSel={...s,servicio:s.servicio+' · '+t+' pallets',tarifa:v,soloTracto:!!st,_tramo:t};pintarExtras()};box.appendChild(p)});
@@ -1045,7 +1045,7 @@ async function guardar2(){
   const ex=leerExtras();
   if(ex.traspaleteo&&!ex.traspaleteo.pallets){err.textContent='Indica los pallets del traspaleteo';return}
   if(extrasSel.has('reemp')&&!ex.acoplado_reemplazo){err.textContent='Indica la patente del acoplado de reemplazo';return}
-  const esSpotTx=svcSel.cliente===''&&svcSel.tarifa===0,spotTx=(($('spot-svc')||{}).value||'').trim();
+  const esSpotTx=svcSel.cliente===''&&svcSel.tarifa===0,spotTx=(($('spot-svc')||{}).value||'').trim(),spotCli=(($('spot-cli')||{}).value||'').trim();if(esSpotTx&&spotCli)patMem('c',spotCli); /* cliente del spot, opcional (Carlos 29-11) */
   if(esSpotTx&&!spotTx){err.textContent='Escribe el servicio en la casilla de "Otro servicio"';const i=$('spot-svc');if(i)i.focus();return}
   if(!esSpotTx&&svcSel.tarifa===0&&!$('obs').value.trim()){err.textContent='Elige la cantidad de pallets o escribe el detalle en la observación';return}
   err.textContent='';
@@ -1058,7 +1058,7 @@ async function guardar2(){
   _dupOk=false;
   const ahora=new Date(), id='TM-'+hoyISO(ahora).replace(/-/g,'')+'-'+String(ahora.getHours()).padStart(2,'0')+String(ahora.getMinutes()).padStart(2,'0')+String(ahora.getSeconds()).padStart(2,'0')+'-'+user.pin;
   const reg={
-    servicio_id:id, patente:$('patente').value, conductor:user.nombre, cliente:svcSel.cliente||null,
+    servicio_id:id, patente:$('patente').value, conductor:user.nombre, cliente:(esSpotTx&&spotCli)||svcSel.cliente||null,
     origen:svcSel.origen||null, destino:svcSel.destino||null, fecha:FR, estado:'registrado',
     empresa:EMPRESA, modo:'registro_tm', tarifa_neta:svcSel.tarifa||null,
     notas:JSON.stringify({servicio_sistema:esSpotTx?'SPOT · '+spotTx:svcSel.servicio, spot:esSpotTx||undefined, acoplado:$('acoplado').value||null, peoneta:($('peo-box').style.display!=='none'&&$('peoneta').value)||null, extras:ex, observacion:$('obs').value.trim()||null, guias:[...new Set(fotos.map(f=>f.num).concat(entsHoy.map(e=>e.obs)).filter(Boolean))], fotos_ts:fotos.map(f=>f.ts?new Date(f.ts).toISOString():null), entregas:entsHoy, pin:user.pin, registrado:ahora.toISOString(), fotos:[]})
