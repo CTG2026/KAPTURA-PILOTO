@@ -851,7 +851,7 @@ const bDel=(k)=>k!=null&&bOp('readwrite',st=>st.delete(k));
 const bTodas=()=>bOp('readonly',st=>st.getAll());
 async function bLimpiar(){const t=await bTodas()||[];for(const x of t)if(x.pin===user.pin)await bDel(x.k)}
 let fechaReg=null; // fecha del servicio cuando se registra uno de un día anterior (aviso de servicio sin registrar)
-function otroDia(v){if(!v)return;const h=hoyISO(),d0=new Date();d0.setDate(d0.getDate()-7);if(v>h||v<hoyISO(d0)){toast('Solo hasta 7 días atrás');$('reg-dia').value='';return}
+function otroDia(v){if(!v)return;const h=hoyISO(),d0=new Date();d0.setDate(d0.getDate()-31);if(v>h||v<hoyISO(d0)){toast('Solo hasta 31 días atrás');$('reg-dia').value='';return}
   fechaReg=v===h?null:v;$('reg-fecha').style.display=fechaReg?'block':'none';$('reg-fecha').textContent=fechaReg?'⚠ Registrando un servicio del '+fCL(fechaReg):''}
 async function nuevoRegistro(fecha){
   if(esCliente())return;fechaReg=(typeof fecha==='string'&&fecha)?fecha:null;
