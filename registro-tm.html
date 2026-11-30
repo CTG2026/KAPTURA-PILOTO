@@ -4068,7 +4068,7 @@ async function cargarProforma(){
 }
 // ═══ PROFORMA ATEURO / ZURIA: formato de la planilla Zuria de la temporada pasada (Carlos 31-10) ═══
 let profAFilas=[],profATit='';
-const HEAD_A=['Fecha','N° de Guia','Transporte','Chofer','Origen ','Destino','Tipo Camión','Movimiento','Neto','Iva','Total'];
+const HEAD_A=['ID TM','Fecha','N° de Guia','Transporte','Chofer','Origen ','Destino','Tipo Camión','Movimiento','Neto','Iva','Total'];
 const ATE_QUIN='2026-12';
 function verProformaA(){if(!esAdmin())return;ir('s-profA');const sel=$('profA-q');
   if(!sel.options.length){llenarMeses('profA-q');sel.innerHTML=[...sel.options].map(o=>o.value>=ATE_QUIN?'<option value="'+o.value+'-2">'+o.text+' · 16 al fin</option><option value="'+o.value+'-1">'+o.text+' · 1 al 15</option>':'<option value="'+o.value+'">'+o.text+'</option>').join('');sel.onchange=cargarProformaA}
@@ -4082,18 +4082,18 @@ async function cargarProformaA(){
   if(error){$('profA-sub').textContent='Error: '+error.message;return}
   profAFilas=(data||[]).map(r=>{const n=parseNotas(r.notas),sv=(n.servicio_sistema||'').replace(/^Ateuro:\s*/,'').replace(/\s*·.*$/,''),[o,d]=sv.split('→').map(x=>(x||'').trim());
     const neto=precioSvc(r),iva=Math.round(neto*0.19),tipo=TRACTOS.includes(r.patente)?'Thermo':'Afurgonado';
-    return {fecha:r.fecha,cells:[r.fecha.split('-').reverse().join('-'),(n.guias||[]).join(' - '),'Transportes Madrid Gaete',r.conductor,o||r.origen||'',d||r.destino||'',tipo,'Fruta',neto,iva,neto+iva]}});
-  const PX=await profPlanExtra('Ateuro',desde,hasta,data);PX.rows.forEach(x=>{const sv=x.s.replace(/^Ateuro:\s*/,'').replace(/\s*·.*$/,''),[o,d]=sv.split('→').map(z=>(z||'').trim()),iva=Math.round(x.t*0.19);profAFilas.push({fecha:x.fecha,plan:1,cells:[x.fecha.split('-').reverse().join('-'),'',x.ter?'Tercero'+(x.tp?' '+x.tp:''):'Transportes Madrid Gaete',x.tc||'',o,d,'Thermo','Fruta',x.t,iva,x.t+iva]})});profAFilas.sort((a,b)=>a.fecha<b.fecha?-1:a.fecha>b.fecha?1:0);
-  const tn=profAFilas.reduce((t,f)=>t+f.cells[8],0),ti=profAFilas.reduce((t,f)=>t+f.cells[9],0);
-  $('profA-tbl').innerHTML='<tr>'+HEAD_A.map(h=>'<th>'+h+'</th>').join('')+'</tr>'+profAFilas.map(f=>'<tr'+(f.plan?' style="background:rgba(37,99,235,.10)"':'')+'>'+f.cells.map((c,i)=>'<td'+(i>=8?' class="n"':'')+'>'+(i>=8?Number(c).toLocaleString('es-CL'):c)+(i===0&&f.plan?'<br><small style="color:#2563EB">plan Claudio</small>':'')+'</td>').join('')+'</tr>').join('')+
-    '<tr class="tot"><td colspan="8">Total '+profATit+'</td><td class="n">'+tn.toLocaleString('es-CL')+'</td><td class="n">'+ti.toLocaleString('es-CL')+'</td><td class="n">'+(tn+ti).toLocaleString('es-CL')+'</td></tr>';
+    return {fecha:r.fecha,cells:[n.codigo||'',r.fecha.split('-').reverse().join('-'),(n.guias||[]).join(' - '),'Transportes Madrid Gaete',r.conductor,o||r.origen||'',d||r.destino||'',tipo,'Fruta',neto,iva,neto+iva]}}); /* ID TM a la izquierda de Fecha (Carlos 30-11) */
+  const PX=await profPlanExtra('Ateuro',desde,hasta,data);PX.rows.forEach(x=>{const sv=x.s.replace(/^Ateuro:\s*/,'').replace(/\s*·.*$/,''),[o,d]=sv.split('→').map(z=>(z||'').trim()),iva=Math.round(x.t*0.19);profAFilas.push({fecha:x.fecha,plan:1,cells:['',x.fecha.split('-').reverse().join('-'),'',x.ter?'Tercero'+(x.tp?' '+x.tp:''):'Transportes Madrid Gaete',x.tc||'',o,d,'Thermo','Fruta',x.t,iva,x.t+iva]})});profAFilas.sort((a,b)=>a.fecha<b.fecha?-1:a.fecha>b.fecha?1:0);
+  const tn=profAFilas.reduce((t,f)=>t+f.cells[9],0),ti=profAFilas.reduce((t,f)=>t+f.cells[10],0);
+  $('profA-tbl').innerHTML='<tr>'+HEAD_A.map(h=>'<th>'+h+'</th>').join('')+'</tr>'+profAFilas.map(f=>'<tr'+(f.plan?' style="background:rgba(37,99,235,.10)"':'')+'>'+f.cells.map((c,i)=>'<td'+(i>=9?' class="n"':'')+'>'+(i>=9?Number(c).toLocaleString('es-CL'):c)+(i===1&&f.plan?'<br><small style="color:#2563EB">plan Claudio</small>':'')+'</td>').join('')+'</tr>').join('')+
+    '<tr class="tot"><td colspan="9">Total '+profATit+'</td><td class="n">'+tn.toLocaleString('es-CL')+'</td><td class="n">'+ti.toLocaleString('es-CL')+'</td><td class="n">'+(tn+ti).toLocaleString('es-CL')+'</td></tr>';
   $('profA-sub').innerHTML=profAFilas.length+' viaje(s) · neto $'+tn.toLocaleString('es-CL')+' · total $'+(tn+ti).toLocaleString('es-CL')+(PX.rows.length?' · <span style="color:#2563EB">'+PX.rows.length+' desde el plan de Claudio</span>':'')+profAlerta(PX.al);$('btn-profA-xls').disabled=!profAFilas.length}
 function descargarProformaA(){if(!profAFilas.length||!window.XLSX)return;
-  const rows=profAFilas.map(f=>{const c=f.cells.slice();const [y,m,d]=f.fecha.split('-').map(Number);c[0]=(Date.UTC(y,m-1,d)-Date.UTC(1899,11,30))/86400000;return c});
+  const rows=profAFilas.map(f=>{const c=f.cells.slice();const [y,m,d]=f.fecha.split('-').map(Number);c[1]=(Date.UTC(y,m-1,d)-Date.UTC(1899,11,30))/86400000;return c});
   const ws=XLSX.utils.aoa_to_sheet([HEAD_A,...rows]);const nR=rows.length+1;
-  for(let i=2;i<=nR;i++){ws['A'+i].t='n';ws['A'+i].z='dd-mm-yyyy';['I','J','K'].forEach(c=>ws[c+i].z='#,##0')}
-  const t=nR+1;ws['A'+t]={t:'s',v:'Total'};['I','J','K'].forEach((c,j)=>ws[c+t]={t:'n',f:'SUM('+c+'2:'+c+nR+')',v:rows.reduce((a,r)=>a+r[8+j],0),z:'#,##0'});ws['!ref']='A1:K'+t;
-  estiloXLS(ws,rows.length,11,t);ws['!cols']=[{wch:11},{wch:12},{wch:24},{wch:24},{wch:20},{wch:16},{wch:11},{wch:11},{wch:11},{wch:10},{wch:11}];
+  for(let i=2;i<=nR;i++){ws['B'+i].t='n';ws['B'+i].z='dd-mm-yyyy';['J','K','L'].forEach(c=>ws[c+i].z='#,##0')}
+  const t=nR+1;ws['A'+t]={t:'s',v:'Total'};['J','K','L'].forEach((c,j)=>ws[c+t]={t:'n',f:'SUM('+c+'2:'+c+nR+')',v:rows.reduce((a,r)=>a+r[9+j],0),z:'#,##0'});ws['!ref']='A1:L'+t;
+  estiloXLS(ws,rows.length,12,t);ws['!cols']=[{wch:8},{wch:11},{wch:12},{wch:24},{wch:24},{wch:20},{wch:16},{wch:11},{wch:11},{wch:11},{wch:10},{wch:11}];
   const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,profATit.slice(0,31));XLSX.writeFile(wb,'PROFORMA_Zuria_Transportes_Madrid_'+profATit.replace(/\s+/g,'_')+'_'+$('profA-q').value.split('-')[0]+'.xlsx')}
 // ═══ PROFORMA DDC (Carlos 23-11): por liquidación, formato Ateuro. Incluye borradores DDC (marcados). "Aprobada" congela los servicios (notas.liq_ddc) y crea en Facturación la liquidación por facturar; la siguiente parte con lo no liquidado. Guías adjuntas con 📎 ═══
 let profDFilas=[],profDTit='',profDLiq=[],_profDSv=null;
