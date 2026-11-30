@@ -955,10 +955,10 @@ function pintarServicios(cli){
 /* Patentes escritas a mano: el teléfono las recuerda por conductor y las ofrece arriba la próxima vez (Carlos 29-11) */
 function patMem(k,v){const key='tm_pm_'+k+'_'+((user&&user.nombre)||'');let a=[];try{a=JSON.parse(ls(key)||'[]')}catch(e){}if(v){a=[v].concat(a.filter(x=>x!==v)).slice(0,8);ls(key,JSON.stringify(a))}return a}
 function pintarEquipo(){
-  const pats0=(user&&user.rol==='conductor'&&!LIC_A5.includes(user.pin))?PATENTES.filter(x=>!TRACTOS.includes(x)&&x!=='XJ3908'):PATENTES,pm=patMem('p'),pats=pm.concat(pats0.filter(x=>!pm.includes(x)));
+  const pats0=(user&&user.rol==='conductor'&&!LIC_A5.includes(user.pin))?PATENTES.filter(x=>!TRACTOS.includes(x)&&x!=='XJ3908'):PATENTES,pm=patMem('p'),pats=pm.concat(user&&user.solo?[]:pats0.filter(x=>!pm.includes(x))); /* tercero: solo sus patentes escritas, no las de TM (Carlos 29-11) */
   /* Sin patente por defecto: el conductor elige su tracto en cada servicio (Carlos 22-11; antes venía la asignada, 13-11) */const def='';
   $('patente').innerHTML='<option value=""'+(def?'':' selected')+'>Elige patente</option>'+pats.map(x=>'<option'+(x===def?' selected':'')+'>'+x+'</option>').join('')+'<option value="OTRA">✏️ Otra patente (escribir)</option>';$('pat-otra').style.display='none';$('pat-otra').value='';
-  $('acoplado').innerHTML='<option value="?" selected>Elige acoplado</option>'+patMem('a').filter(x=>!ACOPLADOS.includes(x)).concat(ACOPLADOS).map(x=>'<option value="'+x+'">'+(x||'Sin acoplado')+'</option>').join('')+'<option value="OTRA">✏️ Otro acoplado (escribir)</option>';$('aco-otra').style.display='none';$('aco-otra').value='';
+  $('acoplado').innerHTML='<option value="?" selected>Elige acoplado</option>'+patMem('a').filter(x=>!ACOPLADOS.includes(x)).concat(user&&user.solo?['']:ACOPLADOS).map(x=>'<option value="'+x+'">'+(x||'Sin acoplado')+'</option>').join('')+'<option value="OTRA">✏️ Otro acoplado (escribir)</option>';$('aco-otra').style.display='none';$('aco-otra').value='';
   pintarPeoneta();
 }
 function pintarPeoneta(){
