@@ -146,7 +146,7 @@ body.pc .tv{display:none}body:not(.pc) .tp{display:none}
 input[type=date]{color-scheme:dark;cursor:pointer}body.pubclaro input[type=date]{color-scheme:light}
 input[type=date]::-webkit-calendar-picker-indicator{opacity:1;cursor:pointer}
 /* iPhone: la fecha salía en negro sobre fondo oscuro (Carlos 28-11) */
-/* iPhone (Carlos 28-11): el calendario que se despliega salía negro; campo y calendario en claro */@supports (-webkit-touch-callout:none){input[type=date]{color-scheme:light!important;-webkit-appearance:none;appearance:none;color:#111!important;-webkit-text-fill-color:#111;background:#fff!important;min-height:42px;display:flex;align-items:center}input[type=date]::-webkit-date-and-time-value{color:#111;-webkit-text-fill-color:#111;text-align:left}}
+/* iPhone (Carlos 28-11): el calendario que se despliega salía negro; campo y calendario en claro */@supports (-webkit-touch-callout:none){input[type=date]{color-scheme:light!important;-webkit-appearance:none;appearance:none;color:#111!important;-webkit-text-fill-color:#111;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23111' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='18' rx='2'/%3E%3Cline x1='16' y1='2' x2='16' y2='6'/%3E%3Cline x1='8' y1='2' x2='8' y2='6'/%3E%3Cline x1='3' y1='10' x2='21' y2='10'/%3E%3C/svg%3E") no-repeat right 12px center/20px 20px!important;padding-right:42px!important;min-height:42px;display:flex;align-items:center} /* ícono de calendario visible en iPhone (Carlos 29-11) */input[type=date]::-webkit-date-and-time-value{color:#111;-webkit-text-fill-color:#111;text-align:left}}
 </style>
 </head>
 <body>
@@ -304,7 +304,7 @@ input[type=date]::-webkit-calendar-picker-indicator{opacity:1;cursor:pointer}
     <input id="pat-otra" placeholder="Escribe la patente (ej: ABCD12)" autocapitalize="characters" style="display:none;width:100%;margin-top:8px;font-size:18px;padding:10px;border-radius:10px;border:2px solid var(--yellow,#F5B800);background:var(--surface2);color:var(--text)">
     <div id="peo-box" style="display:none;margin-top:8px"><select id="peoneta" style="width:100%"></select></div>
   </div>
-  <div class="card">
+  <div class="card" id="card-extras">
     <div class="lbl">4 · Extras (si hubo)</div>
     <div class="chips" id="chips"></div>
     <div class="extra" id="x-trasp"><div class="row2"><input type="number" inputmode="numeric" id="trasp-pallets" placeholder="N° pallets"><input type="number" inputmode="numeric" id="trasp-monto" placeholder="$ pagado"></div></div>
@@ -314,7 +314,7 @@ input[type=date]::-webkit-calendar-picker-indicator{opacity:1;cursor:pointer}
     <div class="extra" id="x-reemp"><input type="text" id="reemp-patente" placeholder="Patente del acoplado de reemplazo" style="text-transform:uppercase"></div>
   </div>
   <div class="card">
-    <div class="lbl">5 · Observación (opcional)</div>
+    <div class="lbl" id="lbl-obs">5 · Observación (opcional)</div>
     <textarea id="obs" rows="2" placeholder="Algo más que contar"></textarea>
   </div>
   <div class="err" id="reg-err"></div>
@@ -741,6 +741,7 @@ function entrar(p,auto){
   user={pin:p,...u}; ls('tm_pin',p); if(!auto)ls('tm_ult',String(Date.now())); uso._u=null; uso(auto?'recarga':'entrada'); // auto = reentrada por recarga (versión nueva): no cuenta como actividad ni como ingreso (Carlos 11-11)
   $('saludo').textContent='Hola '+(u.gsc||u.full?u.nombre:u.nombre.split(' ')[0]); /* usuarios de empresa: nombre y apellido (Carlos 21-11) */
   $('btn-salir').style.display='block'; $('hdr-user').textContent='👤 '+(u.gsc||u.full?u.nombre:u.nombre.split(' ')[0]); $('btn-ver').style.display='block';$('btn-ver').textContent=esAdmin()?'📋 Servicios registrados':esCliente()?'📋 Ver mis servicios':'📋 Mis servicios registrados';$('btn-reg').style.display=esCliente()?'none':'block';$('btn-ent').style.display=esCliente()?'none':'block';$('btn-misent').style.display='block';$('btn-fcomb').style.display=esCliente()?'none':'block';$('btn-fcadm').style.display=esAdmin()?'block':'none';$('btn-cargas').style.display=esAdmin()?'block':'none';contarSvc();$('btn-res').style.display=verResultado()?'block':'none';$('btn-cos').style.display=verResultado()?'block':'none';$('btn-profA').style.display=esAdmin()?'block':'none';if($('btn-profD'))$('btn-profD').style.display=esAdmin()?'block':'none';if($('btn-sdia'))$('btn-sdia').style.display=esAdmin()&&!esCliente()?'block':'none';$('btn-rsv').style.display=esAdmin()?'block':'none';$('btn-cxc').style.display=esAdmin()?'block':'none';$('btn-emp').style.display=esAdmin()?'block':'none';if($('btn-ctc'))$('btn-ctc').style.display=esAdmin()?'block':'none';$('btn-pil').style.display=esAdminTotal()?'block':'none';$('btn-spot').style.display=(esAdminTotal()||user.rol==='coordinador')?'block':'none';if($('btn-spotm'))$('btn-spotm').style.display=esAdminTotal()?'block':'none';if($('btn-links'))$('btn-links').style.display=(user.rol==='administrador'||user.rol==='administracion')?'block':'none';if($('btn-borr'))$('btn-borr').style.display=(user.rol==='administrador'||user.rol==='administracion')?'block':'none';$('btn-caja').style.display=esAdminTotal()?'block':'none';ordenHome();contarEnt();const vg=(esAdmin()||esCliente())?'block':'none';$('btn-gps').style.display=vg;$('btn-prof').style.display=esCliente()?'none':vg; /* Proforma oculta para el cliente por ahora (Carlos 30-10) */ $('btn-ifco').style.display='block';contarIfco(); EMP_ACT=EMPRESA;hdrBrand(EMPRESA);document.body.classList.remove('global');aplicarVista(); if(user.rol==='administracion'){EMP_ELEGIDA=false;aplicarVista();ir('s-emp')} else if(u.empresa&&EMP_NOM[u.empresa])elegirEmp(u.empresa); else ir('s-home'); revisarPendientes();
+  $('card-extras').style.display=u.solo?'none':'';$('lbl-obs').textContent=(u.solo?'4':'5')+' · Observación (opcional)'; /* tercero: sin extras, solo observación (Carlos 29-11) */
   if(u.solo==='reg')['btn-ent','btn-misent','btn-fcomb','btn-ifco','btn-gps','btn-prof'].forEach(id=>{const b=$(id);if(b)b.style.display='none'}); /* tercero: solo Registrar servicio y ver sus servicios registrados (Carlos 29-11) */
   if(user.rol==='administrador'&&!u.empresa)setTimeout(resAbrir,300); /* el Resumen es la pantalla principal de Carlos (23-11) */
 }
@@ -980,7 +981,7 @@ $('aco-otra').addEventListener('change',()=>{const v=$('aco-otra').value.toUpper
 $('pat-otra').addEventListener('change',()=>{const v=$('pat-otra').value.toUpperCase().replace(/[^A-Z0-9]/g,'');if(v.length<5||v.length>7){toast('Patente no válida');return}patMem('p',v);const sel=$('patente');if(![...sel.options].some(o=>o.value===v)){const op=document.createElement('option');op.value=op.textContent=v;sel.insertBefore(op,sel.querySelector('option[value="OTRA"]'))}sel.value=v;$('pat-otra').style.display='none';pintarPeoneta()});
 function pintarExtras(){
   const c=$('chips');c.innerHTML='';
-  /* Servicios sin extras (DDC, Carlos 16-11): se oculta la sección Extras */const cd=c.closest('.card');if(svcSel&&svcSel.sinExtras){extrasSel.clear();if(cd)cd.style.display='none';document.querySelectorAll('.extra').forEach(e=>e.classList.remove('on'));return}if(cd)cd.style.display='';
+  /* Servicios sin extras (DDC, Carlos 16-11): se oculta la sección Extras */const cd=c.closest('.card');if(svcSel&&svcSel.sinExtras||user&&user.solo){extrasSel.clear();if(cd)cd.style.display='none';document.querySelectorAll('.extra').forEach(e=>e.classList.remove('on'));return}if(cd)cd.style.display='';
   EXTRAS.forEach(x=>{ if(x.id==='retorno'&&!(svcSel&&svcSel.retorno)){extrasSel.delete('retorno');return}
     if(x.id==='ifco'&&!(svcSel&&svcSel.cliente==='EBLOOMS')){extrasSel.delete('ifco');return}
     const b=document.createElement('button');b.className='chip'+(extrasSel.has(x.id)?' sel':'');b.textContent=x.txt;
