@@ -97,6 +97,7 @@ h1{font-size:26px;font-weight:900;margin-bottom:6px}
 .opts{display:flex;flex-direction:column;gap:8px}
 .opt{border:2px solid var(--border);background:var(--surface2);color:var(--text);border-radius:12px;padding:14px;text-align:left;font-size:16px;font-weight:700;font-family:inherit}
 .opt.sel{border-color:var(--gold);background:#2a2300}
+#opts .opt.cli{font-weight:800}#opts>.opt:not(.cli),#opts>#pal-box{margin-left:16px;width:calc(100% - 16px)} /* servicios bajo su cliente (Carlos 29-11) */
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip{border:2px solid var(--border);background:var(--surface2);color:var(--text);border-radius:30px;padding:10px 14px;font-size:14px;font-weight:700;font-family:inherit}
 .chip.sel{border-color:var(--gold);background:#2a2300}
@@ -934,17 +935,20 @@ const CLIENTES_REG=['EBLOOMS','Alimentos Valle Central','Ateuro / Zuria','DDC'];
 function pintarServicios(cli){
   const o=$('opts');o.innerHTML='';svcSel=null;pintarExtras();
   const btn=(t,f,cls)=>{const b=document.createElement('button');b.className=cls||'opt';b.textContent=t;b.onclick=f;o.appendChild(b);return b};
-  if(!cli){CLIENTES_REG.forEach(c=>btn(c.toUpperCase(),()=>pintarServicios(c)));btn('OTRO / SPOT',()=>pintarServicios('Otro'));return} /* nombres de clientes en mayúsculas (Carlos 16-11) */
-  btn('← Cambiar cliente ('+String(cli).toUpperCase()+')',()=>pintarServicios(),'btn2');
+  /* Clientes en acordeón (Carlos 29-11): tocar el cliente despliega sus servicios debajo; tocarlo de nuevo los contrae. Sin botón "Cambiar cliente" */
+  const ALL=CLIENTES_REG.concat(['Otro']),lab=c=>c==='Otro'?'OTRO / SPOT':c.toUpperCase(),cb=c=>btn((c===cli?'▾ ':'▸ ')+lab(c),()=>pintarServicios(c===cli?undefined:c),'opt cli');
+  if(!cli){ALL.forEach(cb);return} /* nombres de clientes en mayúsculas (Carlos 16-11) */
+  const ix=ALL.indexOf(cli);ALL.slice(0,ix+1).forEach(cb);
   const freq=JSON.parse(ls('tm_freq_'+user.pin)||'{}');
   const lista=SERVICIOS.filter(s=>cli==='Otro'?!CLIENTES_REG.includes(s.cliente):s.cliente===cli).sort((a,b)=>(freq[b.servicio]||0)-(freq[a.servicio]||0));
-  lista.forEach(s=>{const b=btn(s.txt,()=>{svcSel=s;o.querySelectorAll('.opt').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');const pb=$('pal-box');if(pb)pb.remove();
+  lista.forEach(s=>{const b=btn(s.txt,()=>{svcSel=s;o.querySelectorAll('.opt:not(.cli)').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');const pb=$('pal-box');if(pb)pb.remove();
     /* Servicio con tarifa por pallets (Carlos 17-11): al elegirlo aparece la cantidad de pallets */
     if(s.pallets){const box=document.createElement('div');box.id='pal-box';box.style.cssText='border:2px solid var(--gold);border-radius:12px;padding:10px;margin:6px 0 10px';box.innerHTML='<div style="font-weight:800;margin-bottom:6px">¿Cuántos pallets?</div>';
       s.pallets.forEach(([t,v,st])=>{const p=document.createElement('button');p.className='opt';p.textContent=t+' pallets';p.onclick=()=>{box.querySelectorAll('.opt').forEach(x=>x.classList.remove('sel'));p.classList.add('sel');svcSel={...s,servicio:s.servicio+' · '+t+' pallets',tarifa:v,soloTracto:!!st,_tramo:t};pintarExtras()};box.appendChild(p)});
       b.after(box)}
     pintarExtras()})});
-  if(lista.length===1)lista.length&&o.querySelector('.opt').click();
+  ALL.slice(ix+1).forEach(cb);
+  if(lista.length===1)lista.length&&o.querySelector('.opt:not(.cli)').click();
 }
 /* Patentes escritas a mano: el teléfono las recuerda por conductor y las ofrece arriba la próxima vez (Carlos 29-11) */
 function patMem(k,v){const key='tm_pm_'+k+'_'+((user&&user.nombre)||'');let a=[];try{a=JSON.parse(ls(key)||'[]')}catch(e){}if(v){a=[v].concat(a.filter(x=>x!==v)).slice(0,8);ls(key,JSON.stringify(a))}return a}
