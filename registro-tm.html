@@ -4094,11 +4094,11 @@ async function cargarProformaA(){
     '<tr class="tot"><td colspan="9">Total '+profATit+'</td><td class="n">'+tn.toLocaleString('es-CL')+'</td><td class="n">'+ti.toLocaleString('es-CL')+'</td><td class="n">'+(tn+ti).toLocaleString('es-CL')+'</td><td></td></tr>';
   $('profA-sub').innerHTML=profAFilas.length+' viaje(s) · neto $'+tn.toLocaleString('es-CL')+' · total $'+(tn+ti).toLocaleString('es-CL')+(PX.rows.length?' · <span style="color:#2563EB">'+PX.rows.length+' desde el plan de Claudio</span>':'')+profAlerta(PX.al);$('btn-profA-xls').disabled=!profAFilas.length}
 function descargarProformaA(){if(!profAFilas.length||!window.XLSX)return;
-  const rows=profAFilas.map(f=>{const c=f.cells.slice();const [y,m,d]=f.fecha.split('-').map(Number);c[1]=(Date.UTC(y,m-1,d)-Date.UTC(1899,11,30))/86400000;c.push(f.obs||'');return c}); /* TEMPORAL (Carlos 30-11): columna Observaciones también en el Excel para revisarla con Claudio; quitar al cerrar la liquidación */
-  const ws=XLSX.utils.aoa_to_sheet([HEAD_A.concat(['Observaciones']),...rows]);const nR=rows.length+1;
+  const rows=profAFilas.map(f=>{const c=f.cells.slice();const [y,m,d]=f.fecha.split('-').map(Number);c[1]=(Date.UTC(y,m-1,d)-Date.UTC(1899,11,30))/86400000;return c}); /* Excel al cliente: con ID TM y sin Observaciones (Carlos 01-12, liquidación cerrada) */
+  const ws=XLSX.utils.aoa_to_sheet([HEAD_A,...rows]);const nR=rows.length+1;
   for(let i=2;i<=nR;i++){ws['B'+i].t='n';ws['B'+i].z='dd-mm-yyyy';['J','K','L'].forEach(c=>ws[c+i].z='#,##0')}
-  const t=nR+1;ws['A'+t]={t:'s',v:'Total'};['J','K','L'].forEach((c,j)=>ws[c+t]={t:'n',f:'SUM('+c+'2:'+c+nR+')',v:rows.reduce((a,r)=>a+r[9+j],0),z:'#,##0'});ws['!ref']='A1:M'+t;
-  estiloXLS(ws,rows.length,13,t);ws['!cols']=[{wch:8},{wch:11},{wch:12},{wch:24},{wch:24},{wch:20},{wch:16},{wch:11},{wch:11},{wch:11},{wch:10},{wch:11},{wch:60}];
+  const t=nR+1;ws['A'+t]={t:'s',v:'Total'};['J','K','L'].forEach((c,j)=>ws[c+t]={t:'n',f:'SUM('+c+'2:'+c+nR+')',v:rows.reduce((a,r)=>a+r[9+j],0),z:'#,##0'});ws['!ref']='A1:L'+t;
+  estiloXLS(ws,rows.length,12,t);ws['!cols']=[{wch:8},{wch:11},{wch:12},{wch:24},{wch:24},{wch:20},{wch:16},{wch:11},{wch:11},{wch:11},{wch:10},{wch:11}];
   const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,profATit.slice(0,31));XLSX.writeFile(wb,'PROFORMA_Zuria_Transportes_Madrid_'+profATit.replace(/\s+/g,'_')+'_'+$('profA-q').value.split('-')[0]+'.xlsx')}
 // ═══ PROFORMA DDC (Carlos 23-11): por liquidación, formato Ateuro. Incluye borradores DDC (marcados). "Aprobada" congela los servicios (notas.liq_ddc) y crea en Facturación la liquidación por facturar; la siguiente parte con lo no liquidado. Guías adjuntas con 📎 ═══
 let profDFilas=[],profDTit='',profDLiq=[],_profDSv=null;
