@@ -3405,7 +3405,7 @@ async function pilProy(nw,quiet){nw=nw||6;const SETW=(k,v)=>{window[(quiet?'_L':
     const desde=mas(cs.hasta,1),lun0=(()=>{const d=D(desde);d.setDate(d.getDate()-((d.getDay()+6)%7));return iso(d)})();
     const W=[...Array(nw)].map((_,i)=>({ini:mas(lun0,7*i),fin:mas(lun0,7*i+6),ent:[],sal:[]}));const fin6=W[nw-1].fin;
     const wk=f=>W.find(w=>f>=w.ini&&f<=w.fin);
-    const [rp,rx,rc,ra,rh]=await Promise.all([conTope(supa.from('cxp_compromisos').select('fecha,acreedor,concepto,categoria,monto,estado').eq('empresa',EMPRESA).neq('estado','pagado').lte('fecha',fin6),10000),
+    const [rp,rx,rc,ra,rh]=await Promise.all([conTope(supa.from('cxp_compromisos').select('fecha,acreedor,concepto,categoria,monto,estado,nota').eq('empresa',EMPRESA).neq('estado','pagado').lte('fecha',fin6),10000),
       conTope(supa.from('cxc_facturas').select('cliente,folio,total,vence,etapa,periodo_hasta,fecha_emision,solo_contable,sin_monto').eq('empresa',EMPRESA).neq('etapa','cobrada'),10000),
       conTope(supa.from('cartola_movimientos').select('fecha,monto,categoria,nota').eq('empresa',EMPRESA).gt('fecha',mas(cs.hasta,-35)).lte('fecha',cs.hasta),10000),
       conTope(supa.from('combustible_cargas').select('fecha,total').eq('empresa',EMPRESA).eq('fuente','aramco').gt('fecha',mas(cs.hasta,-28)).lte('fecha',cs.hasta),10000),
