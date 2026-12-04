@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nexus Comercial</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600;800;900&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<style>
+:root{--bg:#F4F6F9;--surface:#FFFFFF;--surface2:#F1F4F8;--border:#DDE3EA;--text:#1E2B3A;--muted:#5B6B7D;--blue:#2563EB;--navy:#1F3A5F;--green:#2E8B57;--amber:#B7791F}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--bg);color:var(--text);font-family:'DM Sans',system-ui,sans-serif;font-size:14px}
+.hdr{position:fixed;top:0;left:226px;right:0;height:56px;background:var(--navy);color:#fff;display:flex;align-items:center;padding:0 24px;z-index:60;box-shadow:0 1px 4px rgba(0,0,0,.15)}
+.brand{font-weight:900;letter-spacing:.12em;font-size:13px;line-height:1.3}
+.hdr .right{margin-left:auto;display:flex;gap:16px;align-items:center;font-size:13px}
+.hdr a{color:#C9D6E8;text-decoration:underline;cursor:pointer}
+#nav{position:fixed;left:0;top:0;bottom:0;width:226px;background:#fff;border-right:1px solid var(--border);padding:18px 12px;display:flex;flex-direction:column;gap:4px;overflow-y:auto;z-index:50}
+#nav .t{font-weight:900;letter-spacing:.1em;font-size:12px;color:var(--navy);margin:0 6px 14px}
+#nav .g{font-size:11px;font-weight:800;letter-spacing:.08em;color:var(--muted);text-transform:uppercase;margin:12px 8px 4px}
+#nav button{background:none;border:none;color:#3B4A5C;text-align:left;font:600 13px 'DM Sans',sans-serif;padding:9px 10px;border-radius:8px;cursor:pointer}
+#nav button:hover{background:var(--surface2);color:var(--navy)}
+#nav button.on{background:#E8F0FB;color:var(--navy);font-weight:800}
+#nav button:disabled{opacity:.45;cursor:default}
+main{padding:80px 28px 40px 254px;max-width:1400px}
+h1{font-size:22px;font-weight:900;margin-bottom:4px}
+.sub{color:var(--muted);margin-bottom:18px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:0 0 16px}
+.kpi{background:#fff;border:1px solid var(--border);border-radius:12px;padding:12px}
+.kpi .l{font-size:12px;color:var(--muted);font-weight:700}.kpi .v{font-size:22px;font-weight:900;margin-top:4px}.kpi .p{font-size:11px;color:var(--blue);margin-top:2px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.chip{border:1px solid var(--border);background:#fff;border-radius:999px;padding:6px 12px;font:700 12px 'DM Sans';cursor:pointer;color:var(--text)}
+.chip.sel{border-color:var(--blue);background:#E8F0FB;color:var(--navy)}
+.card{background:#fff;border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:14px;box-shadow:0 1px 2px rgba(16,24,40,.04)}
+.tbl{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--border);border-radius:12px;overflow:hidden}
+.tbl th{background:var(--navy);color:#fff;text-align:left;font-size:12px;padding:9px 10px;font-weight:800}
+.tbl td{padding:9px 10px;border-bottom:1px solid var(--border);vertical-align:top;font-size:13px}
+.tbl tr:last-child td{border-bottom:0}
+.hz{display:inline-block;font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.hz.c{background:#E3F4EA;color:#1F6B43}.hz.m{background:#FFF4D6;color:#8A5A00}.hz.l{background:#E6EEFB;color:#23498A}
+.muted{color:var(--muted)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.pkgs{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 14px}
+.pk{border:1px solid var(--border);background:#fff;border-radius:10px;padding:10px 14px;font:800 13px 'DM Sans';cursor:pointer}
+.pk.sel{border-color:var(--blue);background:#E8F0FB;color:var(--navy)}
+label{font-size:12px;font-weight:800;color:var(--muted);letter-spacing:.04em;text-transform:uppercase}
+input[type=number]{width:120px;padding:8px 10px;border:1px solid #CBD5E1;border-radius:8px;font:700 15px 'DM Sans';margin-top:4px}
+.res{font-size:26px;font-weight:900;color:var(--navy)}
+.inc li{margin:6px 0 6px 18px}
+.warn{font-size:12px;color:var(--amber);margin-top:6px}
+.person{display:flex;flex-direction:column;gap:3px}
+.rgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.person b{font-size:14px}
+.banner{background:#FFF4D6;border:1px solid #F0D58A;color:#6B4A00;border-radius:10px;padding:10px 14px;margin-bottom:16px;font-size:13px}
+.lock{max-width:420px;margin:120px auto;text-align:center}
+.screen{display:none}.screen.on{display:block}
+@media (max-width:900px){#nav{position:static;width:auto;flex-direction:row;flex-wrap:wrap;border-right:0;border-bottom:1px solid var(--border)}#nav .t,#nav .g{display:none}.hdr{position:static;left:0}main{padding:16px}.grid2{grid-template-columns:1fr}.tbl{font-size:12px}}
+</style>
+</head>
+<body>
+<nav id="nav">
+  <div class="t">NEXUS COMERCIAL</div>
+  <div class="g" style="margin-top:2px;color:var(--navy)">Somos B2B</div>
+  <button data-s="cartera" class="on" onclick="ir('cartera')">📊 Cartera de oportunidades</button>
+  <button data-s="oferta" onclick="ir('oferta')">🧮 Oferta y calculadora</button>
+  <button data-s="red" onclick="ir('red')">🤝 Red de contactos</button>
+  <div class="g">Otras representaciones</div>
+  <button disabled>＋ Próximamente</button>
+  <div style="margin-top:auto"></div>
+  <button onclick="volver()">← Volver a elegir empresa</button>
+</nav>
+<div class="hdr"><div class="brand">NEXUS COMERCIAL</div><div class="right"><span>👤 Administración</span><a onclick="salirNexus()" title="Cierra Nexus en este equipo">Salir</a></div></div>
+<main>
+  <div id="lock" class="lock" style="display:none"><h1>Clave Nexus</h1><p class="sub">Ingresa tu clave Nexus. Este equipo la recordará.</p>
+    <input id="k-in" type="password" autocomplete="current-password" style="width:100%;padding:12px;border:1px solid #CBD5E1;border-radius:10px;font:700 16px 'DM Sans';text-align:center" onkeydown="if(event.key==='Enter')entrar()">
+    <button onclick="entrar()" style="width:100%;margin-top:10px;background:var(--blue);color:#fff;border:none;border-radius:10px;padding:12px;font:800 15px 'DM Sans';cursor:pointer">Entrar</button>
+    <div id="k-err" style="color:#D64545;font-weight:700;margin-top:10px;min-height:20px"></div></div>
+  <div id="app">
+  <div id="aviso" class="banner" style="display:none"></div>
+
+  <section id="s-cartera" class="screen on">
+    <h1>Cartera de oportunidades</h1>
+    <div class="sub">Somos B2B · BlackGPS · corto, mediano y largo plazo</div>
+    <div class="kpis" id="c-kpis"></div>
+    <div class="chips" id="c-chips"></div>
+    <table class="tbl"><thead><tr><th>Horizonte</th><th>Oportunidad</th><th>Qué vendemos</th><th>Vía</th><th>Tamaño</th><th>Ingreso estimado</th><th>Próximo paso</th></tr></thead><tbody id="c-body"></tbody></table>
+  </section>
+
+  <section id="s-oferta" class="screen">
+    <h1>Oferta y calculadora</h1>
+    <div class="sub">Lo que paga el cliente y lo que se lleva incluido · valores en UF + IVA por vehículo</div>
+    <div class="pkgs" id="o-pkgs"></div>
+    <div class="grid2">
+      <div class="card">
+        <label>Número de vehículos</label><br>
+        <input type="number" id="o-n" value="10" min="1" oninput="calc()">
+        <div class="kpis" style="margin-top:14px">
+          <div class="kpi"><div class="l">Instalación total</div><div class="v" id="o-ins">—</div><div class="p" id="o-ins1"></div></div>
+          <div class="kpi"><div class="l">Mensual total</div><div class="v" id="o-men">—</div><div class="p" id="o-men1"></div></div>
+          <div class="kpi"><div class="l">Total 24 meses</div><div class="v" id="o-24">—</div><div class="p">instalación + 24 meses</div></div>
+          <div class="kpi"><div class="l">Tu comisión estimada</div><div class="v" id="o-com">—</div><div class="p">al mes · proporcional a $7.500 por GPS de 0,35 UF</div></div>
+        </div>
+        <div class="warn" id="o-warn"></div>
+      </div>
+      <div class="card">
+        <div style="font-weight:900;margin-bottom:8px">Pagas</div>
+        <table class="tbl" style="border:0"><thead><tr><th>Ítem</th><th>Instalación</th><th>Mensual</th></tr></thead><tbody id="o-items"></tbody></table>
+        <div style="font-weight:900;margin:14px 0 6px">Te llevas incluido</div>
+        <ul class="inc" id="o-inc"></ul>
+      </div>
+    </div>
+  </section>
+
+  <section id="s-red" class="screen">
+    <h1>Red de contactos</h1>
+    <div class="sub">Quién puede abrir qué puertas</div>
+    <div class="rgrid" id="r-grid"></div>
+  </section>
+  </div>
+</main>
+<script>
+const SUPA_URL='https://aqunzrukuruwzwywnurq.supabase.co';
+const SUPA_KEY='sb_publishable_70t9UxFlcqYDj7AMybsrHg__IMGNA8C';
+const PREVIEW=false;
+const SNAP={cartera:[],oferta:[],red:[]};
+let D={cartera:[],oferta:[],red:[]};
+const $=id=>document.getElementById(id);
+const esc=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const uf=v=>v==null?'—':(Math.round(v*100)/100).toLocaleString('es-CL',{minimumFractionDigits:2,maximumFractionDigits:2})+' UF';
+const clp=v=>'$'+Math.round(v).toLocaleString('es-CL');
+
+function volver(){location.href='registro-tm.html'}
+function ir(s){document.querySelectorAll('.screen').forEach(x=>x.classList.toggle('on',x.id==='s-'+s));document.querySelectorAll('#nav button[data-s]').forEach(b=>b.classList.toggle('on',b.dataset.s===s))}
+
+function getK(){try{return localStorage.getItem('nexus_clave')}catch(e){return null}}
+async function cargar(k){
+  if(PREVIEW){D=SNAP;$('aviso').style.display='block';$('aviso').textContent='Vista previa con datos al 04-12-2026. La versión publicada leerá los datos en línea desde GL Nexus.';return true}
+  try{
+    const supa=window.supabase.createClient(SUPA_URL,SUPA_KEY);
+    const r=await supa.rpc('nexus_comercial_datos',{p_clave:k});
+    if(r.error)throw r.error;
+    if(!r.data)return false;
+    D=r.data;return true;
+  }catch(e){$('k-err').textContent='No se pudo conectar. Revisa tu internet e intenta de nuevo.';return null}
+}
+function pedirClave(msg){$('app').style.display='none';$('lock').style.display='block';$('k-err').textContent=msg||'';setTimeout(()=>$('k-in').focus(),50)}
+async function entrar(){
+  const k=$('k-in').value.trim();if(!k)return;
+  $('k-err').textContent='Verificando…';
+  const ok=await cargar(k);
+  if(ok===true){try{localStorage.setItem('nexus_clave',k)}catch(e){}mostrar()}
+  else if(ok===false){$('k-err').textContent='Clave incorrecta.'}
+}
+function mostrar(){$('lock').style.display='none';$('app').style.display='block';pintarCartera();pintarOferta();pintarRed()}
+function salirNexus(){try{localStorage.removeItem('nexus_clave')}catch(e){}volver()}
+
+/* ── Cartera ── */
+let HZ='Todos';
+function hzClass(h){return h.startsWith('Corto')?'c':h.startsWith('Mediano')?'m':'l'}
+function pintarCartera(){
+  const c=D.cartera||[];
+  const n=k=>c.filter(x=>x.horizonte.startsWith(k)).length;
+  $('c-kpis').innerHTML=[['Oportunidades',c.length,'abiertas'],['Corto plazo',n('Corto'),'0 a 6 meses'],['Mediano plazo',n('Mediano'),'6 a 24 meses'],['Largo plazo',n('Largo'),'2 a 5 años']].map(k=>'<div class="kpi"><div class="l">'+k[0]+'</div><div class="v">'+k[1]+'</div><div class="p">'+k[2]+'</div></div>').join('');
+  $('c-chips').innerHTML=['Todos','Corto','Mediano','Largo'].map(h=>'<button class="chip'+(HZ===h?' sel':'')+'" onclick="HZ=\''+h+'\';pintarCartera()">'+h+'</button>').join('');
+  const f=HZ==='Todos'?c:c.filter(x=>x.horizonte.startsWith(HZ));
+  $('c-body').innerHTML=f.map(x=>'<tr><td><span class="hz '+hzClass(x.horizonte)+'">'+esc(x.horizonte)+'</span></td><td><b>'+esc(x.oportunidad)+'</b><div class="muted" style="font-size:12px">'+esc(x.tipo)+' · '+esc(x.region)+'</div></td><td>'+esc(x.que_vendemos)+'</td><td>'+esc(x.via)+'</td><td>'+esc(x.tamano)+'</td><td>'+esc(x.ingreso_estimado)+'</td><td>'+esc(x.proximo_paso)+'</td></tr>').join('');
+}
+
+/* ── Oferta ── */
+const PAQ={'Base':['Base (todos)'],'Frío':['Base (todos)','Frío'],'Faena':['Base (todos)','Faena'],'Carga pesada':['Base (todos)','Carga pesada']};
+let PK='Frío';
+function pintarOferta(){
+  $('o-pkgs').innerHTML=Object.keys(PAQ).map(p=>'<button class="pk'+(PK===p?' sel':'')+'" onclick="PK=\''+p+'\';pintarOferta()">'+p+'</button>').join('');
+  const it=(D.oferta||[]).filter(x=>PAQ[PK].includes(x.paquete)).sort((a,b)=>a.orden-b.orden);
+  $('o-items').innerHTML=it.map(x=>'<tr><td>'+esc(x.item_que_paga)+(x.precio_estado&&!/^Cotizaci/.test(x.precio_estado)?'<div class="warn" style="margin:2px 0 0">'+esc(x.precio_estado)+'</div>':'')+'</td><td>'+uf(x.instalacion_uf)+'</td><td>'+uf(x.mensual_uf)+'</td></tr>').join('');
+  $('o-inc').innerHTML=it.map(x=>'<li>'+esc(x.te_llevas_incluido)+'</li>').join('');
+  calc();
+}
+function calc(){
+  const n=Math.max(1,Number($('o-n').value)||1);
+  const it=(D.oferta||[]).filter(x=>PAQ[PK].includes(x.paquete));
+  const ins=it.reduce((s,x)=>s+(x.instalacion_uf||0),0), men=it.reduce((s,x)=>s+(x.mensual_uf||0),0);
+  $('o-ins').textContent=uf(ins*n);$('o-ins1').textContent=uf(ins)+' por vehículo';
+  $('o-men').textContent=uf(men*n);$('o-men1').textContent=uf(men)+' por vehículo';
+  $('o-24').textContent=uf((ins+men*24)*n);
+  $('o-com').textContent=clp(7500*men/0.35*n);
+  const pend=it.filter(x=>x.instalacion_uf==null||x.mensual_uf==null||/stimado|endiente/.test(x.precio_estado||''));
+  $('o-warn').textContent=pend.length?'Ojo: '+pend.map(x=>x.item_que_paga).join(', ')+' con precio estimado o pendiente de Diego; el total puede cambiar.':'';
+}
+
+/* ── Red ── */
+function pintarRed(){
+  $('r-grid').innerHTML=(D.red||[]).map(p=>'<div class="card person" style="margin:0"><b>'+esc(p.nombre)+'</b><span class="muted">'+esc(p.donde_esta_hoy_cargo)+'</span>'+(p.minera_faena_area?'<span style="font-size:12px">'+esc(p.minera_faena_area)+'</span>':'')+(p.puede_abrir_puertas_a?'<span style="font-size:12px;color:var(--blue);font-weight:700">→ '+esc(p.puede_abrir_puertas_a)+'</span>':'')+'</div>').join('');
+}
+
+(async()=>{
+  if(PREVIEW){await cargar();mostrar();return}
+  const k=getK();
+  if(!k){pedirClave();return}
+  const ok=await cargar(k);
+  if(ok===true)mostrar();else pedirClave(ok===false?'La clave guardada ya no es válida.':'');
+})();
+</script>
+</body>
+</html>
