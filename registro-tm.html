@@ -268,6 +268,7 @@ input[type=date]::-webkit-calendar-picker-indicator{opacity:1;cursor:pointer}
   <button class="btn2" id="btn-pil" style="display:none" onclick="verRep('pilares')">📈 Pilares: rentabilidad, liquidez y solvencia</button>
   <button class="btn2" id="btn-caja" style="display:none" onclick="verRep('caja_semana')">💵 Caja de la semana (real y presupuesto)</button>
   <button class="btn2" id="btn-cxc" style="display:none" onclick="verCxc()">💰 Facturación y cobranza</button>
+  <button class="btn2" id="btn-lcom" style="display:none" onclick="verLcom()">Liquidación comisión comercial</button>
   <button class="btn2" id="btn-res" style="display:none" onclick="verResMes()">📊 Ver resultados del mes</button>
   <button class="btn2" id="btn-cos" style="display:none" onclick="verCostos()">🧾 Informe de costos</button>
   <button class="btn2" id="btn-flu" style="display:none" onclick="verFlujo()">💧 Flujo de caja</button>
@@ -430,6 +431,13 @@ input[type=date]::-webkit-calendar-picker-indicator{opacity:1;cursor:pointer}
   <div class="sub" id="efe-sub">Cargando…</div>
   <button class="btn" onclick="efeNuevo()">+ Registrar ingreso en efectivo</button>
   <div id="efe-box"></div>
+  <button class="btn2" onclick="atras()"><span class="tv">← Volver</span><span class="tp">← Atrás</span></button>
+</section>
+<section class="screen" id="s-lcom">
+  <h1>Liquidación comisión comercial</h1>
+  <select id="lcom-mes" style="width:100%;font-size:16px;padding:8px;border-radius:10px;border:2px solid var(--border);background:var(--surface);color:var(--text);margin:8px 0 4px"></select>
+  <div class="sub" id="lcom-sub">Cargando…</div>
+  <div id="lcom-box"></div>
   <button class="btn2" onclick="atras()"><span class="tv">← Volver</span><span class="tp">← Atrás</span></button>
 </section>
 <section class="screen" id="s-cos">
@@ -1614,6 +1622,30 @@ function expEdit(b,inf,key){const k=inf+'|'+key,n=_expN[k],t=n?n.texto:(_expD[k]
 /* Ingresos en efectivo: solo registro de ingresos, solo Carlos (administrador / Administración) (Carlos 06-11). El resultado interno los usa como venta; el contable no. */
 function esCarlos(){return !!(user&&(user.rol==='administrador'||user.rol==='administracion'))}
 let _efe=[];
+/* Liquidación comisión comercial (Carlos 04-12): 3% del neto de DDC, Ateuro (Zuria/Cullinco) y EBLOOMS del mes, más los SPOT de otros clientes en línea aparte. Base por cliente: lo facturado o en proforma del período (Facturación y cobranza); si no hay, los servicios registrados en Kaptura. Pagado: transferencias de la cartola con categoría "Comisión asesor (Carlos Torres)" entre el 6 del mes y el 5 del mes siguiente (anticipo del 15 y saldo del 5) */
+const LCOM_PCT=0.03,LCOM_CAT='Comisión asesor (Carlos Torres)',LCOM_G=[['DDC',c=>/^DDC/i.test(c||'')],['Ateuro',c=>/^Ateuro/i.test(c||'')],['EBLOOMS',c=>/^EBLOOMS/i.test(c||'')]];
+async function lcomCalc(ym){const desde=ym+'-01',hasta=finMes(ym),[y,m]=ym.split('-').map(Number),pd=ym+'-06',ph=hoyISO(new Date(y,m,5));
+  const [rs,rc,rm]=await Promise.all([conTope(supa.from('servicios_piloto').select('fecha,cliente,tarifa_neta,adicionales,notas,patente,conductor').eq('empresa',EMPRESA).eq('modo','registro_tm').neq('estado','anulado').gte('fecha',desde).lte('fecha',hasta),10000),
+    supa.from('cxc_facturas').select('id,cliente,periodo_desde,periodo_hasta,neto,etapa,solo_contable').eq('empresa',EMPRESA).lte('periodo_desde',hasta).gte('periodo_hasta',desde),
+    supa.from('cartola_movimientos').select('fecha,monto').eq('empresa',EMPRESA).eq('categoria',LCOM_CAT).gte('fecha',pd).lte('fecha',ph)]);
+  const S=(rs&&rs.data)||[],C=((rc&&rc.data)||[]).filter(x=>!x.solo_contable&&+x.neto>0),L=[];
+  LCOM_G.forEach(([g,f])=>{const sv=S.filter(r=>f(r.cliente)),fc=C.filter(x=>f(x.cliente)),k=sv.reduce((t,r)=>t+precioSvc(r),0),b=fc.length?fc.reduce((t,x)=>t+(+x.neto),0):k;
+    L.push({g,n:sv.length,base:b,fuente:fc.length?'Facturado / proforma':'Registrado en Kaptura',kap:k})});
+  const sp=S.filter(r=>!LCOM_G.some(([,f])=>f(r.cliente))),st=sp.filter(r=>!(+r.tarifa_neta>0)).length;
+  L.push({g:'SPOT (otros clientes)',n:sp.length,base:sp.reduce((t,r)=>t+precioSvc(r),0),fuente:'Registrado en Kaptura',st});
+  const base=L.reduce((t,x)=>t+x.base,0),com=Math.round(base*LCOM_PCT),pag=-((rm&&rm.data)||[]).reduce((t,x)=>t+(+x.monto),0);
+  return {L,base,com,pag,saldo:com-pag,pd,ph}}
+async function verLcom(){if(!esCarlos())return;ir('s-lcom');navMarcar('s-lcom');llenarMeses('lcom-mes');const sel=$('lcom-mes');if(!sel.dataset.ini){const d=new Date();d.setMonth(d.getMonth()-1);const v=hoyISO(d).slice(0,7);if([...sel.options].some(o=>o.value===v))sel.value=v;sel.dataset.ini='1'}sel.onchange=verLcom;
+  $('lcom-box').innerHTML='';$('lcom-sub').textContent='Cargando…';
+  try{const ym=sel.value,R=await lcomCalc(ym),td='padding:6px 8px;border-bottom:1px solid var(--border)',tn=td+';text-align:right;white-space:nowrap';
+    $('lcom-sub').textContent='Comisión 3% sobre el neto del mes. Pagos considerados: del '+fCL(R.pd)+' al '+fCL(R.ph)+'.';
+    $('lcom-box').innerHTML='<div class="card" style="padding:0;overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:14px"><tr><th style="'+td+';text-align:left">Cliente</th><th style="'+tn+'">Viajes</th><th style="'+tn+'">Base neta</th><th style="'+td+';text-align:left">Origen del dato</th></tr>'+
+      R.L.map(x=>'<tr><td style="'+td+'">'+x.g+'</td><td style="'+tn+'">'+x.n+'</td><td style="'+tn+'">'+fmt$(x.base)+'</td><td style="'+td+';color:var(--muted)">'+x.fuente+(x.st?' · '+x.st+' sin tarifa':'')+'</td></tr>').join('')+
+      '<tr style="font-weight:700"><td style="'+td+'">Base total</td><td style="'+tn+'"></td><td style="'+tn+'">'+fmt$(R.base)+'</td><td style="'+td+'"></td></tr>'+
+      '<tr><td style="'+td+'">Comisión 3%</td><td style="'+tn+'"></td><td style="'+tn+'">'+fmt$(R.com)+'</td><td style="'+td+'"></td></tr>'+
+      '<tr><td style="'+td+'">Pagado (anticipo y otros)</td><td style="'+tn+'"></td><td style="'+tn+'">'+fmt$(R.pag)+'</td><td style="'+td+'"></td></tr>'+
+      '<tr style="font-weight:800"><td style="'+td+'">Saldo por pagar</td><td style="'+tn+'"></td><td style="'+tn+'">'+fmt$(R.saldo)+'</td><td style="'+td+'"></td></tr></table></div>'}
+  catch(e){$('lcom-sub').textContent='No se pudo calcular: '+(e&&e.message||e)}}
 async function verEfe(){if(!esCarlos())return;ir('s-efe');navMarcar('s-efe');llenarMeses('efe-mes');$('efe-mes').onchange=verEfe;$('efe-box').innerHTML='';$('efe-sub').textContent='Cargando…';
   const ym=$('efe-mes').value,ini=ym+'-01',fin=finMes(ym);
   const r=await conTope(supa.from('caja_efectivo').select('*').eq('empresa',EMPRESA).eq('anulado',false).gte('fecha',ini).lte('fecha',fin).order('fecha',{ascending:false}).order('id',{ascending:false}),10000);
@@ -2366,12 +2398,12 @@ async function archSubirArchivos(fs,dest,forzar){if(!esAdminTotal())return;
 })();
 // ═══ MODO ESCRITORIO (Carlos 02-11): administración en PC, con menú lateral, tablero por pilar y tareas del día ═══
 const NAV_BTNS=['btn-spot','btn-pil','btn-caja','btn-reg','btn-ver','btn-misent','btn-ifco','btn-gps','btn-prof','btn-profA','btn-profD','btn-rsv','btn-cxc','btn-flu','btn-res','btn-cos','btn-efe','btn-emp'];
-const NAV_SCR={'btn-emp':'s-empresa','btn-pil':'s-rep','btn-caja':'s-rep','btn-ver':'s-list','btn-misent':'s-misent','btn-ifco':'s-ifco','btn-gps':'s-gps','btn-prof':'s-prof','btn-profA':'s-profA','btn-profD':'s-profD','btn-rsv':'s-rsv','btn-cxc':'s-cxc','btn-res':'s-res','btn-cos':'s-cos','btn-efe':'s-efe','btn-flu':'s-flu','btn-reg':'s-reg'};
+const NAV_SCR={'btn-emp':'s-empresa','btn-pil':'s-rep','btn-caja':'s-rep','btn-ver':'s-list','btn-misent':'s-misent','btn-ifco':'s-ifco','btn-gps':'s-gps','btn-prof':'s-prof','btn-profA':'s-profA','btn-profD':'s-profD','btn-rsv':'s-rsv','btn-cxc':'s-cxc','btn-res':'s-res','btn-cos':'s-cos','btn-efe':'s-efe','btn-lcom':'s-lcom','btn-flu':'s-flu','btn-reg':'s-reg'};
 function aplicarVista(){if(!(user&&['administrador','administracion','coordinador'].includes(user.rol))){document.body.classList.remove('pc','movnav','navabierto');['btn-piloto','btn-res','btn-cos','btn-efe','btn-flu','btn-pil','btn-spot','btn-caja','btn-links','btn-borr'].forEach(i=>{if($(i))$(i).style.display='none'});const bv=$('btn-vista');if(bv)bv.remove();return} // vista PC solo Carlos y Administración; Claudio no (Carlos 02-11)
   const pref=ls('tm_vista'),pc=pref==='pc'||(pref!=='tel'&&window.innerWidth>=1024);document.body.classList.toggle('pc',pc);document.body.classList.toggle('movnav',!pc);document.body.classList.remove('navabierto');document.body.classList.toggle('navoculto',pc&&ls('tm_navoculto')==='1');
   let bv=$('btn-vista');if(!bv){bv=document.createElement('button');bv.id='btn-vista';bv.className='link';bv.style.marginRight='10px';bv.onclick=()=>{ls('tm_vista',document.body.classList.contains('pc')?'tel':'pc');aplicarVista();ir('s-home')};$('btn-salir').before(bv)}
   bv.textContent=pc?'📱 Vista teléfono':'🖥 Vista PC';
-  ['btn-res','btn-cos'].forEach(i=>{if($(i))$(i).style.display=verResultado()?'block':'none'});if($('btn-efe'))$('btn-efe').style.display=esCarlos()?'block':'none';if($('btn-piloto'))$('btn-piloto').style.display=esCarlos()?'block':'none';if($('btn-flu'))$('btn-flu').style.display=esCarlos()?'block':'none';['btn-pil','btn-spot','btn-caja'].forEach(i=>{if($(i))$(i).style.display=(esAdminTotal()||(i==='btn-spot'&&user&&user.rol==='coordinador'))?'block':'none'});
+  ['btn-res','btn-cos'].forEach(i=>{if($(i))$(i).style.display=verResultado()?'block':'none'});if($('btn-efe'))$('btn-efe').style.display=esCarlos()?'block':'none';if($('btn-lcom'))$('btn-lcom').style.display=esCarlos()?'block':'none';if($('btn-piloto'))$('btn-piloto').style.display=esCarlos()?'block':'none';if($('btn-flu'))$('btn-flu').style.display=esCarlos()?'block':'none';['btn-pil','btn-spot','btn-caja'].forEach(i=>{if($(i))$(i).style.display=(esAdminTotal()||(i==='btn-spot'&&user&&user.rol==='coordinador'))?'block':'none'});
   const cambiar=user&&user.rol==='administracion'?'<button onclick="EMP_ELEGIDA=false;aplicarVista();ir(\'s-emp\')">🔄 Cambiar empresa</button>':'';
   if(user.rol==='administracion'&&!EMP_ELEGIDA){$('pcnav').innerHTML='<div class="t">KAPTURA</div><div class="m" style="padding:10px">Elige una empresa para ver su menú.</div>';return} /* sin menú hasta elegir empresa (Carlos 06-11) */
   if(EMP_ACT!==EMPRESA&&user&&user.gsc){$('pcnav').innerHTML='<div class="t">KAPTURA · '+EMP_NOM[EMP_ACT].toUpperCase()+'</div><button data-s="s-home" onclick="ir(\'s-home\')">🏠 Inicio</button>';return}
@@ -2384,7 +2416,7 @@ function aplicarVista(){if(!(user&&['administrador','administracion','coordinado
   const subAc=(t,L)=>'<details class="sac"><summary style="list-style:none;cursor:pointer;padding:8px 10px 8px 24px;font-size:14px">▸ '+t+'</summary>'+L.map(([k,x])=>'<button data-s="s-car-'+k+'" onclick="verCar(\''+k+'\')" style="padding-left:44px">'+x+'</button>').join('')+'</details>';
   const prf=['btn-prof','btn-profA','btn-profD'].map(bt).filter(Boolean).map(h=>h.replace('style="','style="padding-left:44px;')).join(''),com=['btn-spot','btn-spotm','btn-links','btn-borr'].map(bt).join('')+(prf?'<details class="sac"><summary style="list-style:none;cursor:pointer;padding:8px 10px 8px 24px;font-size:14px">▸ 🧾 Proformas</summary>'+prf+'</details>':'')+(esCarlos()?['ATEURO','DDC'].map(c=>'<details class="sac"><summary style="list-style:none;cursor:pointer;padding:8px 10px 8px 24px;font-size:14px">▸ 📁 '+c+'</summary><button data-s="s-tarc" onclick="verTarifa(\''+c+'\')" style="padding-left:44px;'+sb+'">💲 Tarifario</button></details>').join(''):'')+['btn-rsv'].map(bt).join('')+(esCarlos()?'<button data-s="s-calc" onclick="verCalc()" style="'+sb+'">🧮 Calculadora de servicios</button><button data-s="s-cst" onclick="verCostos()" style="'+sb+'">📊 Estructura de costos</button><button data-s="s-lug" onclick="verLugares()" style="'+sb+'">📍 Lugares y distancias</button><button onclick="verNotasReu()" style="'+sb+'">🎙 Notas de reunión</button><button data-s="s-carp" onclick="verCarp()" style="'+sb+'">📁 Carpeta de arranque TM</button><button data-s="s-pipe" onclick="verPipe()" style="'+sb+'">🎯 Pipeline comercial</button>':'')+(esCarlos()?subAc('📥 Subir archivos',[['ppto','Presupuesto de ventas']]):'');
   const ope=['btn-reg','btn-ver','btn-misent','btn-ifco','btn-gps','btn-fcadm','btn-cargas'].map(bt).join('');
-  const fin=(esCarlos()?subAc('📥 Cartolas',[['santander','Santander'],['aramco','Aramco'],['sii','SII (ventas y compras)'],['cla','Clasificar movimientos']]):'')/* Cartolas primero: es lo que más se usa (Carlos 23-11) */+(adm?'<button data-s="s-cxp-s" onclick="verCxp(\'semana\')" style="'+sb+'">💸 Compromisos: semana</button><button data-s="s-cxp-m" onclick="verCxp(\'mes\')" style="'+sb+'">💸 Compromisos: mes actual</button><button data-s="s-deu" onclick="verDeu()" style="'+sb+'">🏦 Deudas</button>':'')+['btn-flu','btn-caja','btn-cxc','btn-res','btn-cos','btn-efe','btn-pil'].map(bt).join('');
+  const fin=(esCarlos()?subAc('📥 Cartolas',[['santander','Santander'],['aramco','Aramco'],['sii','SII (ventas y compras)'],['cla','Clasificar movimientos']]):'')/* Cartolas primero: es lo que más se usa (Carlos 23-11) */+(adm?'<button data-s="s-cxp-s" onclick="verCxp(\'semana\')" style="'+sb+'">💸 Compromisos: semana</button><button data-s="s-cxp-m" onclick="verCxp(\'mes\')" style="'+sb+'">💸 Compromisos: mes actual</button><button data-s="s-deu" onclick="verDeu()" style="'+sb+'">🏦 Deudas</button>':'')+['btn-flu','btn-caja','btn-cxc','btn-lcom','btn-res','btn-cos','btn-efe','btn-pil'].map(bt).join('');
   const org=(adm?'<button data-s="s-rem" onclick="verRep(\'remuneraciones\')" style="'+sb+'">💵 Remuneraciones</button>':'')+bt('btn-emp');
   $('pcnav').innerHTML='<div class="t">KAPTURA · TM</div><button data-s="s-home" onclick="ir(\'s-home\')">🏠 Inicio y tareas del día</button>'+(esCarlos()?'<button data-s="s-pil" onclick="verPiloto()">🧪 VISTA PILOTO</button>':'')+cambiar+grp('💼 Comercial',com)+grp('🚚 Operacional',ope)+grp('💰 Financiero',fin)+grp('👥 Organizacional',org)+archNav();archNavCargar()}
 document.addEventListener('click',e=>{if(document.body.classList.contains('navabierto')&&e.target.closest&&e.target.closest('#pcnav button'))document.body.classList.remove('navabierto')});
