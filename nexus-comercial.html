@@ -53,6 +53,19 @@ input[type=number]{width:120px;padding:8px 10px;border:1px solid #CBD5E1;border-
 .banner{background:#FFF4D6;border:1px solid #F0D58A;color:#6B4A00;border-radius:10px;padding:10px 14px;margin-bottom:16px;font-size:13px}
 .lock{max-width:420px;margin:120px auto;text-align:center}
 .screen{display:none}.screen.on{display:block}
+details.acc{background:#fff;border:1px solid var(--border);border-radius:12px;margin-bottom:8px;overflow:hidden}
+details.acc>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:12px;padding:12px 16px;font-weight:800}
+details.acc>summary::-webkit-details-marker{display:none}
+details.acc>summary::before{content:'▸';color:var(--muted);transition:transform .15s}
+details.acc[open]>summary::before{transform:rotate(90deg)}
+details.acc>summary .n{margin-left:auto;display:flex;gap:14px;font-size:12px;color:var(--muted);font-weight:700}
+details.acc>summary .p{font-size:11px;color:var(--blue);font-weight:800;min-width:34px;text-align:right}
+details.acc .body{border-top:1px solid var(--border)}
+.row{display:grid;grid-template-columns:1fr 90px 1.2fr 110px;gap:10px;padding:10px 16px;border-bottom:1px solid var(--surface2);font-size:13px;align-items:start}
+.row:last-child{border-bottom:0}.row .s{font-size:12px;color:var(--muted)}
+.empty{padding:10px 16px;color:var(--muted);font-size:12px}
+details.mini{margin-top:12px}details.mini>summary{cursor:pointer;font-weight:800;font-size:13px;color:var(--navy)}
+@media (max-width:900px){.row{grid-template-columns:1fr 70px}.row .hide-m{display:none}}
 @media (max-width:900px){#nav{position:static;width:auto;flex-direction:row;flex-wrap:wrap;border-right:0;border-bottom:1px solid var(--border)}#nav .t,#nav .g{display:none}.hdr{position:static;left:0}main{padding:16px}.grid2{grid-template-columns:1fr}.tbl{font-size:12px}}
 </style>
 </head>
@@ -60,9 +73,9 @@ input[type=number]{width:120px;padding:8px 10px;border:1px solid #CBD5E1;border-
 <nav id="nav">
   <div class="t">NEXUS COMERCIAL</div>
   <div class="g" style="margin-top:2px;color:var(--navy)">Somos B2B</div>
-  <button data-s="cartera" class="on" onclick="ir('cartera')">📊 Cartera de oportunidades</button>
-  <button data-s="oferta" onclick="ir('oferta')">🧮 Oferta y calculadora</button>
-  <button data-s="red" onclick="ir('red')">🤝 Red de contactos</button>
+  <button data-s="pipe" class="on" onclick="ir('pipe')">🎯 Pipeline</button>
+  <button data-s="red" onclick="ir('red')">🤝 Red</button>
+  <button data-s="oferta" onclick="ir('oferta')">🧮 Oferta</button>
   <div class="g">Otras representaciones</div>
   <button disabled>＋ Próximamente</button>
   <div style="margin-top:auto"></div>
@@ -77,12 +90,12 @@ input[type=number]{width:120px;padding:8px 10px;border:1px solid #CBD5E1;border-
   <div id="app">
   <div id="aviso" class="banner" style="display:none"></div>
 
-  <section id="s-cartera" class="screen on">
-    <h1>Cartera de oportunidades</h1>
-    <div class="sub">Somos B2B · BlackGPS · corto, mediano y largo plazo</div>
-    <div class="kpis" id="c-kpis"></div>
-    <div class="chips" id="c-chips"></div>
-    <table class="tbl"><thead><tr><th>Horizonte</th><th>Oportunidad</th><th>Qué vendemos</th><th>Vía</th><th>Tamaño</th><th>Ingreso estimado</th><th>Próximo paso</th></tr></thead><tbody id="c-body"></tbody></table>
+  <section id="s-pipe" class="screen on">
+    <h1>Pipeline</h1>
+    <div class="sub">Empresas que compran · toca una etapa para ver el detalle</div>
+    <div class="kpis" id="p-kpis"></div>
+    <div class="chips" id="p-chips"></div>
+    <div id="p-acc"></div>
   </section>
 
   <section id="s-oferta" class="screen">
@@ -104,16 +117,16 @@ input[type=number]{width:120px;padding:8px 10px;border:1px solid #CBD5E1;border-
       <div class="card">
         <div style="font-weight:900;margin-bottom:8px">Pagas</div>
         <table class="tbl" style="border:0"><thead><tr><th>Ítem</th><th>Instalación</th><th>Mensual</th></tr></thead><tbody id="o-items"></tbody></table>
-        <div style="font-weight:900;margin:14px 0 6px">Te llevas incluido</div>
-        <ul class="inc" id="o-inc"></ul>
+        <details class="mini"><summary>Te llevas incluido</summary><ul class="inc" id="o-inc"></ul></details>
       </div>
     </div>
   </section>
 
   <section id="s-red" class="screen">
-    <h1>Red de contactos</h1>
-    <div class="sub">Quién puede abrir qué puertas</div>
-    <div class="rgrid" id="r-grid"></div>
+    <h1>Red</h1>
+    <div class="sub">Personas que abren puertas · no son clientes</div>
+    <div class="kpis" id="r-kpis"></div>
+    <div id="r-acc"></div>
   </section>
   </div>
 </main>
@@ -153,16 +166,27 @@ async function entrar(){
 function mostrar(){$('lock').style.display='none';$('app').style.display='block';pintarCartera();pintarOferta();pintarRed()}
 function salirNexus(){try{localStorage.removeItem('nexus_clave')}catch(e){}volver()}
 
-/* ── Cartera ── */
+/* ── Pipeline ── */
+const ETAPAS=[['Identificada',5],['Contactada',10],['Calificada',25],['Propuesta',50],['Negociación',70],['Ganada',90],['Facturando',100],['Perdida',0]];
+const COM_EQ=10700; /* comisión estimada por equipo GPS+CAN al mes */
 let HZ='Todos';
 function hzClass(h){return h.startsWith('Corto')?'c':h.startsWith('Mediano')?'m':'l'}
+function hzCorto(h){return h.split(' ')[0]}
 function pintarCartera(){
-  const c=D.cartera||[];
-  const n=k=>c.filter(x=>x.horizonte.startsWith(k)).length;
-  $('c-kpis').innerHTML=[['Oportunidades',c.length,'abiertas'],['Corto plazo',n('Corto'),'0 a 6 meses'],['Mediano plazo',n('Mediano'),'6 a 24 meses'],['Largo plazo',n('Largo'),'2 a 5 años']].map(k=>'<div class="kpi"><div class="l">'+k[0]+'</div><div class="v">'+k[1]+'</div><div class="p">'+k[2]+'</div></div>').join('');
-  $('c-chips').innerHTML=['Todos','Corto','Mediano','Largo'].map(h=>'<button class="chip'+(HZ===h?' sel':'')+'" onclick="HZ=\''+h+'\';pintarCartera()">'+h+'</button>').join('');
-  const f=HZ==='Todos'?c:c.filter(x=>x.horizonte.startsWith(HZ));
-  $('c-body').innerHTML=f.map(x=>'<tr><td><span class="hz '+hzClass(x.horizonte)+'">'+esc(x.horizonte)+'</span></td><td><b>'+esc(x.oportunidad)+'</b><div class="muted" style="font-size:12px">'+esc(x.tipo)+' · '+esc(x.region)+'</div></td><td>'+esc(x.que_vendemos)+'</td><td>'+esc(x.via)+'</td><td>'+esc(x.tamano)+'</td><td>'+esc(x.ingreso_estimado)+'</td><td>'+esc(x.proximo_paso)+'</td></tr>').join('');
+  const all=D.cartera||[];
+  const c=HZ==='Todos'?all:all.filter(x=>x.horizonte.startsWith(HZ));
+  const prob=e=>(ETAPAS.find(x=>x[0]===e)||[0,0])[1]/100;
+  const abiertas=c.filter(x=>!['Facturando','Perdida'].includes(x.etapa||'Identificada'));
+  const eq=abiertas.reduce((s,x)=>s+(x.equipos||0),0);
+  const pond=abiertas.reduce((s,x)=>s+(x.equipos||0)*prob(x.etapa||'Identificada'),0);
+  $('p-kpis').innerHTML=[['Negocios abiertos',abiertas.length],['Equipos en juego',eq||'—'],['Comisión ponderada',pond?clp(pond*COM_EQ)+'/mes':'—']].map(k=>'<div class="kpi"><div class="l">'+k[0]+'</div><div class="v">'+k[1]+'</div></div>').join('');
+  $('p-chips').innerHTML=['Todos','Corto','Mediano','Largo'].map(h=>'<button class="chip'+(HZ===h?' sel':'')+'" onclick="HZ=\''+h+'\';pintarCartera()">'+h+'</button>').join('');
+  $('p-acc').innerHTML=ETAPAS.map(([e,p])=>{
+    const g=c.filter(x=>(x.etapa||'Identificada')===e);
+    const ge=g.reduce((s,x)=>s+(x.equipos||0),0);
+    const rows=g.length?g.map(x=>'<div class="row"><div><b>'+esc(x.oportunidad)+'</b><div class="s"><span class="hz '+hzClass(x.horizonte)+'">'+esc(hzCorto(x.horizonte))+'</span> · origen: '+esc(x.origen||x.via)+'</div></div><div>'+(x.equipos?x.equipos+' eq.':'<span class="s">— eq.</span>')+'</div><div class="hide-m">'+esc(x.proximo_paso)+(x.prox_fecha?'<div class="s">'+esc(x.prox_fecha)+'</div>':'')+'</div><div class="hide-m s">'+esc(x.responsable||'')+'</div></div>').join(''):'<div class="empty">Sin negocios en esta etapa</div>';
+    return '<details class="acc"'+''+'><summary>'+e+'<span class="n"><span>'+g.length+' negocios</span><span>'+(ge||'—')+' eq.</span></span><span class="p">'+p+'%</span></summary><div class="body">'+rows+'</div></details>';
+  }).join('');
 }
 
 /* ── Oferta ── */
@@ -188,8 +212,15 @@ function calc(){
 }
 
 /* ── Red ── */
+const RED_ET=[['Mapeado','En la lista'],['Reconectado','Volvimos a hablar'],['Aliado','Acepta ayudar'],['Activo','Ya presentó una empresa'],['Socio','Comparte comisión']];
 function pintarRed(){
-  $('r-grid').innerHTML=(D.red||[]).map(p=>'<div class="card person" style="margin:0"><b>'+esc(p.nombre)+'</b><span class="muted">'+esc(p.donde_esta_hoy_cargo)+'</span>'+(p.minera_faena_area?'<span style="font-size:12px">'+esc(p.minera_faena_area)+'</span>':'')+(p.puede_abrir_puertas_a?'<span style="font-size:12px;color:var(--blue);font-weight:700">→ '+esc(p.puede_abrir_puertas_a)+'</span>':'')+'</div>').join('');
+  const r=D.red||[];
+  $('r-kpis').innerHTML=[['Contactos',r.length],['Aliados o más',r.filter(x=>['Aliado','Activo','Socio'].includes(x.etapa)).length],['Activos y socios',r.filter(x=>['Activo','Socio'].includes(x.etapa)).length]].map(k=>'<div class="kpi"><div class="l">'+k[0]+'</div><div class="v">'+k[1]+'</div></div>').join('');
+  $('r-acc').innerHTML=RED_ET.map(([e,d])=>{
+    const g=r.filter(x=>(x.etapa||'Mapeado')===e);
+    const rows=g.length?g.map(p=>'<div class="row"><div><b>'+esc(p.nombre)+'</b><div class="s">'+esc(p.donde_esta_hoy_cargo)+'</div></div><div class="s">'+(p.prox_contacto?esc(p.prox_contacto):'')+'</div><div class="hide-m" style="color:var(--blue);font-weight:700">→ '+esc(p.puede_abrir_puertas_a||'')+'</div><div class="hide-m s">'+esc(p.pregunta||'')+'</div></div>').join(''):'<div class="empty">Nadie en esta etapa</div>';
+    return '<details class="acc"><summary>'+e+' <span class="s" style="font-weight:600;color:var(--muted);font-size:12px">'+d+'</span><span class="n"><span>'+g.length+'</span></span></summary><div class="body">'+rows+'</div></details>';
+  }).join('');
 }
 
 (async()=>{
