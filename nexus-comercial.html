@@ -84,12 +84,22 @@ details.ficha>summary{list-style:none;cursor:pointer}details.ficha>summary::-web
 details.mini{margin-top:12px}details.mini>summary{cursor:pointer;font-weight:800;font-size:13px;color:var(--navy)}
 @media (max-width:900px){.row{grid-template-columns:1fr 70px}.row .hide-m{display:none}}
 @media (max-width:900px){#nav{position:static;width:auto;flex-direction:row;flex-wrap:wrap;border-right:0;border-bottom:1px solid var(--border)}#nav .t,#nav .g{display:none}.hdr{position:static;left:0}main{padding:16px}.grid2{grid-template-columns:1fr}.tbl{font-size:12px}}
+.mod{display:grid;grid-template-columns:repeat(4,1fr);gap:0;align-items:stretch;margin:8px 0 0}
+.mstep{background:#fff;border:1px solid var(--border);border-radius:12px;padding:14px;cursor:pointer;position:relative;box-shadow:0 1px 2px rgba(16,24,40,.04);margin:0 14px}
+.mstep:hover{border-color:var(--blue)}
+.mstep .nn{display:inline-flex;width:26px;height:26px;border-radius:50%;background:var(--navy);color:#fff;font-weight:900;align-items:center;justify-content:center;font-size:13px}
+.mstep h3{font-size:15px;font-weight:900;margin:8px 0 2px;color:var(--navy)}.mstep .d{font-size:12px;color:var(--muted);min-height:32px}
+.mstep .big{font-size:26px;font-weight:900;margin-top:10px}.mstep .bl{font-size:11px;color:var(--muted);font-weight:700}.mstep .ex{font-size:12px;margin-top:6px;color:var(--text)}
+.mstep:not(:last-child)::after{content:'►';position:absolute;right:-22px;top:50%;transform:translateY(-50%);color:var(--blue);font-size:16px}
+.mloop{margin:10px 14px 16px;border:2px dashed #9DB7E0;border-top:0;border-radius:0 0 14px 14px;padding:8px 14px;text-align:center;font-size:12px;font-weight:800;color:var(--navy)}
+@media (max-width:900px){.mod{grid-template-columns:1fr;gap:18px}.mstep{margin:0}.mstep:not(:last-child)::after{content:'▼';right:50%;top:auto;bottom:-19px;transform:translateX(50%)}.mloop{margin:10px 0 16px;border-top:2px dashed #9DB7E0;border-radius:14px}}
 </style>
 </head>
 <body>
 <nav id="nav">
   <div class="t">NEXUS COMERCIAL</div>
   <div class="g" style="margin-top:2px;color:var(--navy)">Somos B2B</div>
+  <button data-s="modelo" onclick="ir('modelo')">🔄 Modelo</button>
   <button data-s="hoy" class="on" onclick="ir('hoy')">☀️ Hoy</button>
   <button data-s="foco" onclick="ir('foco')">🧭 Foco</button>
   <button data-s="pipe" onclick="ir('pipe')">🎯 Pipeline</button>
@@ -110,6 +120,12 @@ details.mini{margin-top:12px}details.mini>summary{cursor:pointer;font-weight:800
     <div id="k-err" style="color:#D64545;font-weight:700;margin-top:10px;min-height:20px"></div></div>
   <div id="app">
   <div id="aviso" class="banner" style="display:none"></div>
+
+  <section id="s-modelo" class="screen">
+    <h1>Modelo comercial</h1>
+    <div class="sub">La gran foto · toca un paso para ir al detalle</div>
+    <div id="m-mod"></div>
+  </section>
 
   <section id="s-hoy" class="screen on">
     <h1>Hoy</h1>
@@ -193,7 +209,7 @@ details.mini{margin-top:12px}details.mini>summary{cursor:pointer;font-weight:800
 const SUPA_URL='https://aqunzrukuruwzwywnurq.supabase.co';
 const SUPA_KEY='sb_publishable_70t9UxFlcqYDj7AMybsrHg__IMGNA8C';
 const PREVIEW=false;
-const SNAP={cartera:[],oferta:[],red:[]};
+const SNAP={};
 let D={cartera:[],oferta:[],red:[]};
 const $=id=>document.getElementById(id);
 const esc=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
@@ -222,9 +238,31 @@ async function entrar(){
   if(ok===true){try{localStorage.setItem('nexus_clave',k)}catch(e){}mostrar()}
   else if(ok===false){$('k-err').textContent='PIN incorrecto. Tras 5 intentos fallidos se bloquea 15 minutos.'}
 }
-function pintarTodo(){llenarSelects();pintarHoy();pintarFoco();pintarCartera();pintarOferta();pintarRed();pintarAct();pintarPrecios();pintarCots()}
+function pintarTodo(){llenarSelects();pintarModelo();pintarHoy();pintarFoco();pintarCartera();pintarOferta();pintarRed();pintarAct();pintarPrecios();pintarCots()}
 function mostrar(){$('lock').style.display='none';$('app').style.display='block';pintarTodo()}
 function salirNexus(){try{localStorage.removeItem('nexus_clave')}catch(e){}volver()}
+
+
+/* ── Modelo comercial (Carlos 05-12-2026) ── */
+function pintarModelo(){
+  const red=D.red||[], act=D.actividades||[], car=D.cartera||[], rel=D.relacionados||[];
+  const mes=hoyISO().slice(0,7), actMes=act.filter(x=>String(x.fecha||'').startsWith(mes)).length;
+  const prob=e=>(ETAPAS.find(x=>x[0]===e)||[0,0])[1]/100;
+  const ab=car.filter(x=>!['Ganada','Facturando','Perdida'].includes(x.etapa||'Identificada'));
+  const eqAb=ab.reduce((s,x)=>s+(x.equipos||0),0), pond=ab.reduce((s,x)=>s+(x.equipos||0)*prob(x.etapa||'Identificada'),0);
+  const cli=car.filter(x=>['Ganada','Facturando'].includes(x.etapa)), fact=car.filter(x=>x.etapa==='Facturando');
+  const eqFact=fact.reduce((s,x)=>s+(x.equipos||0),0);
+  const porEt=RED_ET.map(([e])=>{const n=red.filter(x=>(x.etapa||'Mapeado')===e).length;return n?e+' '+n:''}).filter(Boolean).join(' · ');
+  const P=[
+    ['red','Tu red de contactos','Relaciones construidas durante años en minería y transporte',red.length,'contactos',porEt||'—'],
+    ['act','Conversaciones comerciales','Identificación de problemas y necesidades',actMes,'actividades este mes',act.length+' en total'],
+    ['pipe','Oportunidades y referidos','Contactos que te presentan nuevos decisores',ab.length,'negocios abiertos',(eqAb||'—')+' equipos en juego · '+rel.length+' referidos'+(pond?' · '+clp(pond*COM_EQ)+'/mes ponderado':'')],
+    ['pipe','Clientes BlackGPS','Ventas, relaciones y cartera recurrente',cli.length,'ganados o facturando',(eqFact||0)+' equipos facturando · '+clp(eqFact*COM_EQ)+'/mes']];
+  $('m-mod').innerHTML='<div class="mod">'+P.map((p,i)=>'<div class="mstep" onclick="ir(\''+p[0]+'\')"><span class="nn">'+(i+1)+'</span><h3>'+p[1]+'</h3><div class="d">'+p[2]+'</div><div class="big">'+p[3]+'</div><div class="bl">'+p[4]+'</div><div class="ex">'+esc(p[5])+'</div></div>').join('')+'</div>'
+    +'<div class="mloop">↺ Clientes satisfechos generan referidos y vuelven a alimentar tu red</div>'
+    +'<details class="acc"><summary>¿Qué mide cada paso?</summary><div class="body" style="padding:10px 16px;font-size:13px;line-height:1.6">'
+    +'<b>① Red:</b> contactos y en qué etapa están (Mapeado → Socio).<br><b>② Conversaciones:</b> actividades registradas en el mes.<br><b>③ Oportunidades y referidos:</b> negocios abiertos, equipos en juego y comisión ponderada por etapa.<br><b>④ Clientes:</b> negocios ganados o facturando y comisión mensual estimada ('+clp(COM_EQ)+' por equipo).</div></details>';
+}
 
 /* ── Pipeline ── */
 const ETAPAS=[['Identificada',5],['Contactada',10],['Calificada',25],['Propuesta',50],['Negociación',70],['Ganada',90],['Facturando',100],['Perdida',0]];
