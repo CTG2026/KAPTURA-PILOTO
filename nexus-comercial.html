@@ -322,6 +322,23 @@ function pintarPlan(){
     return '<details class="acc"'+(i===0?' open':'')+'><summary>'+t+'<span class="n"><span>'+l.length+' acciones</span><span>'+(eq||'—')+' eq.</span></span></summary><div class="body"><div class="s" style="padding:10px 16px 0">Objetivo: '+o+'</div>'+grupos(l,x=>x.segmento,filaPlan,'Sin acciones')+'</div></details>'}).join('');
 }
 
+
+/* ── Edición del historial de actividades (Carlos 05-12-2026) ── */
+const TIPOS_ACT=['Llamada','Reunión','WhatsApp','Correo','Visita','Plan'];
+function actItem(z){return '<div class="nota" data-ae="'+z.id+'"><b>'+esc(z.fecha)+' · '+esc(z.tipo||'')+'</b> '+esc(z.resumen||'')+(z.proximo_paso?'<div class="s">→ '+esc(z.proximo_paso)+(z.recordar_el?' · recordar '+esc(z.recordar_el):'')+(z.hecho?' · hecho':'')+'</div>':'')+'<div style="margin-top:4px"><button class="btn sec" style="padding:4px 10px;font-size:12px" onclick="editAct('+z.id+',this)">Editar</button></div></div>'}
+function editAct(id,btn){const z=(D.actividades||[]).find(a=>a.id==id);if(!z)return;const box=btn.closest('[data-ae]');const f='ef'+id;
+  box.outerHTML='<div class="frm" id="'+f+'" style="border:1px solid var(--graf);border-radius:10px;margin:8px 0;background:#fff">'
+  +'<div><label>Fecha</label><input type="date" id="'+f+'-fecha" value="'+esc(z.fecha||'')+'"></div>'
+  +'<div><label>Tipo</label><select id="'+f+'-tipo">'+TIPOS_ACT.map(t=>'<option'+(t===z.tipo?' selected':'')+'>'+t+'</option>').join('')+'</select></div>'
+  +'<div><label>Recordar el</label><input type="date" id="'+f+'-rec" value="'+esc(z.recordar_el||'')+'"></div>'
+  +'<div><label>Estado</label><select id="'+f+'-hecho"><option value="false"'+(z.hecho?'':' selected')+'>Pendiente</option><option value="true"'+(z.hecho?' selected':'')+'>Hecho</option></select></div>'
+  +'<div style="grid-column:1/-1"><label>Qué pasó</label><textarea id="'+f+'-res" rows="3">'+esc(z.resumen||'')+'</textarea></div>'
+  +'<div style="grid-column:1/-1"><label>Próximo paso</label><textarea id="'+f+'-prox" rows="2">'+esc(z.proximo_paso||'')+'</textarea></div>'
+  +'<div style="grid-column:1/-1;display:flex;gap:8px"><button class="btn" onclick="guardarEdit('+id+')">Guardar</button><button class="btn sec" onclick="pintarTodo()">Cancelar</button><button class="btn sec" style="margin-left:auto;color:#9B2C2C" onclick="borrarAct('+id+')">Eliminar</button></div></div>'}
+async function guardarEdit(id){const f='ef'+id,v=k=>$(f+'-'+k).value;
+  await guardar('actividad_editar',{id:id,fecha:v('fecha'),tipo:v('tipo'),recordar_el:v('rec'),hecho:v('hecho')==='true',resumen:v('res').trim(),proximo_paso:v('prox').trim()})}
+async function borrarAct(id){if(!confirm('¿Eliminar esta actividad? Queda un respaldo.'))return;await guardar('actividad_borrar',{id:id})}
+
 /* ── Pipeline ── */
 const ETAPAS=[['Identificada',5],['Contactada',10],['Calificada',25],['Propuesta',50],['Negociación',70],['Ganada',90],['Facturando',100],['Perdida',0]];
 const COM_EQ=10700; /* comisión estimada por equipo GPS+CAN al mes */
@@ -368,7 +385,7 @@ function fichaHTML(x){const pa=proxAct(x.id);const hist=(D.actividades||[]).filt
       +(rel.length?'<div><b>Contactos relacionados</b>'+rel.map(r=>esc(r.nombre)+' ('+esc(r.empresa||'')+')').join(', ')+'</div>':'')
       +'<div><b>Foco '+foco(x).toFixed(1)+' · '+QD[cuad(x)][0]+'</b>'+selNota(x.id,'Potencial',x.potencial,['<20 eq.','20-60 eq.','>60 eq.'])+'<br>'+selNota(x.id,'Acceso',x.acceso,['En frío','Me presentan','Directo al que decide'])+'<br>'+selNota(x.id,'Urgencia',x.urgencia,['Sin apuro','Lo exigirán','Exigido ya / vence'])+'</div>'
       +'<div style="grid-column:1/-1"><b>Notas</b><textarea id="n-'+x.id+'" rows="2" style="width:100%;margin-top:4px;padding:8px;border:1px solid #CBD5E1;border-radius:8px;font:600 13px DM Sans"></textarea><div style="margin:6px 0"><button class="btn sec" onclick="guardarNota('+x.id+',\'n-'+x.id+'\')">Guardar nota</button><button type="button" class="mic" onclick="dictar(\'n-'+x.id+'\',this)">Dictar</button></div>'+listaNotas(notasDe(x.id))+'</div>'
-      +'<div style="grid-column:1/-1"><b>Actividades ('+hist.length+')</b>'+(hist.length?hist.map(z=>'<div class="nota"><b>'+esc(z.fecha)+' · '+esc(z.tipo||'')+'</b> '+esc(z.resumen||'')+(z.proximo_paso?'<div class="s">→ '+esc(z.proximo_paso)+(z.recordar_el?' · recordar '+esc(z.recordar_el):'')+(z.hecho?' · hecho':'')+'</div>':'')+'</div>').join(''):'<div class="s">Sin actividades</div>')+'</div>'
+      +'<div style="grid-column:1/-1"><b>Actividades ('+hist.length+')</b>'+(hist.length?hist.map(actItem).join(''):'<div class="s">Sin actividades</div>')+'</div>'
       +'<div><b>Próximo paso (cartera)</b>'+esc(x.proximo_paso||'')+'</div><div style="display:flex;align-items:center"><button class="btn" onclick="actPara('+x.id+')">＋ Actividad</button></div></div></details>'}
 
 /* ── Hoy y negocios fríos ── */
@@ -420,6 +437,8 @@ async function guardar(tipo,datos){
     if(tipo==='etapa'){(D.cartera||[]).forEach(c=>{if(c.id==datos.id)c.etapa=datos.etapa})}
     if(tipo==='nota'){D.notas=D.notas||[];D.notas.unshift({id:Date.now(),oportunidad_id:datos.oportunidad_id===''?null:Number(datos.oportunidad_id),red_id:null,texto:datos.texto,creado:new Date().toISOString()})}
     if(tipo==='foco'){(D.cartera||[]).forEach(c=>{if(c.id==datos.id)['potencial','acceso','urgencia'].forEach(k=>{if(datos[k])c[k]=Number(datos[k])})})}
+    if(tipo==='actividad_editar'){(D.actividades||[]).forEach(a=>{if(a.id==datos.id)Object.assign(a,datos,{recordar_el:datos.recordar_el||null})})}
+    if(tipo==='actividad_borrar'){D.actividades=(D.actividades||[]).filter(a=>a.id!=datos.id)}
     if(tipo==='etapa_red'){(D.red||[]).forEach(c=>{if(c.id==datos.id)c.etapa=datos.etapa})}
     pintarTodo();return true}
   try{
@@ -445,7 +464,7 @@ function pintarAct(){
   const pend=a.filter(x=>!x.hecho&&x.recordar_el);
   const atr=pend.filter(x=>x.recordar_el<hoy), prox=pend.filter(x=>x.recordar_el>=hoy&&x.recordar_el<=en7), luego=pend.filter(x=>x.recordar_el>en7);
   $('a-kpis').innerHTML=[['Atrasados',atr.length],['Próximos 7 días',prox.length],['Registradas',a.length]].map(k=>'<div class="kpi"><div class="l">'+k[0]+'</div><div class="v"'+(k[0]==='Atrasados'&&k[1]?' style="color:#D64545"':'')+'>'+k[1]+'</div></div>').join('');
-  const fila=(x,btn)=>'<div class="row"><div><b>'+esc(x.tipo||'')+'</b> · '+esc(x.resumen||'')+'<div class="s">'+esc([opNombre(x.oportunidad_id),redNombre(x.red_id)].filter(Boolean).join(' · '))+'</div></div><div class="s">'+esc(x.recordar_el||x.fecha||'')+'</div><div class="hide-m">'+esc(x.proximo_paso||'')+'</div><div>'+(btn?'<button class="btn sec" onclick="guardar(\'actividad_hecha\',{id:'+x.id+'})">Hecho</button>':'<span class="s">'+esc(x.fecha||'')+'</span>')+'</div></div>';
+  const fila=(x,btn)=>'<div class="row" data-ae="'+x.id+'"><div><b>'+esc(x.tipo||'')+'</b> · '+esc(x.resumen||'')+'<div class="s">'+esc([opNombre(x.oportunidad_id),redNombre(x.red_id)].filter(Boolean).join(' · '))+'</div></div><div class="s">'+esc(x.recordar_el||x.fecha||'')+'</div><div class="hide-m">'+esc(x.proximo_paso||'')+'</div><div>'+(btn?'<button class="btn sec" onclick="guardar(\'actividad_hecha\',{id:'+x.id+'})">Hecho</button> ':'')+'<button class="btn sec" onclick="editAct('+x.id+',this)">Editar</button></div></div>';
   const acc=(t,l,btn,open)=>'<details class="acc"'+(open&&l.length?' open':'')+'><summary>'+t+'<span class="n"><span>'+l.length+'</span></span></summary><div class="body">'+(l.length?l.map(x=>fila(x,btn)).join(''):'<div class="empty">Nada por aquí</div>')+'</div></details>';
   $('a-acc').innerHTML=acc('Atrasados',atr,true,true)+acc('Próximos 7 días',prox,true,false)+acc('Más adelante',luego,true,false)+acc('Historial',a,false,false);
 }
