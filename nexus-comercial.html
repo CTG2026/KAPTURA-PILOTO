@@ -66,6 +66,9 @@ details.acc .body{border-top:1px solid var(--border)}
 .q{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle}
 .q.ya{background:#2E8B57}.q.acc{background:#E0A800}.q.rap{background:#2563EB}.q.esp{background:#B8C2CC}
 .nota{padding:8px 0;border-bottom:1px dashed var(--border);font-size:13px}.nota .s{font-size:11px}
+.mic{border:1px solid var(--border);background:#fff;border-radius:8px;padding:6px 10px;font:800 13px 'DM Sans';cursor:pointer;margin-left:6px;vertical-align:middle}
+.mic.on{background:#D64545;color:#fff;border-color:#D64545;animation:pulso 1s infinite}
+@keyframes pulso{50%{opacity:.6}}
 .frio{color:#D64545;font-weight:800;font-size:11px}
 details.ficha>summary{list-style:none;cursor:pointer}details.ficha>summary::-webkit-details-marker{display:none}
 .ficha .det{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;padding:6px 16px 14px;background:var(--surface2)}
@@ -165,7 +168,7 @@ details.mini{margin-top:12px}details.mini>summary{cursor:pointer;font-weight:800
         <div><label>Negocio</label><select id="a-op"></select></div>
         <div><label>Persona de la red</label><select id="a-red"></select></div>
         <div><label>Recordar el</label><input type="date" id="a-rec"></div>
-        <div style="grid-column:1/-1"><label>Qué pasó</label><textarea id="a-res" rows="2"></textarea></div>
+        <div style="grid-column:1/-1"><label>Qué pasó</label> <button type="button" class="mic" data-mic="a-res" onclick="dictar('a-res',this)">🎤 Dictar</button><textarea id="a-res" rows="3"></textarea></div>
         <div style="grid-column:1/-1"><label>Próximo paso</label><input id="a-prox"></div>
         <div><button class="btn" onclick="guardarAct()">Guardar</button> <span id="a-msg" class="s"></span></div>
       </div></div></details>
@@ -246,7 +249,7 @@ function pintarCartera(){
       +'<div class="det"><div><b>Negocio</b>'+esc(x.oportunidad)+'</div><div><b>Equipos</b>'+(x.equipos||'—')+'</div><div><b>Valor mensual</b>'+(x.equipos?uf(x.equipos*UF_BASE)+' <span class="s">(base)</span>':'—')+'</div><div><b>Etapa</b>'+esc(x.etapa||'Identificada')+'</div><div><b>Próxima actividad</b>'+(pa?esc(pa.recordar_el)+' · '+esc(pa.proximo_paso||pa.resumen):'—')+'</div><div><b>Origen</b>'+esc(x.origen||x.via||'—')+'</div>'
       +(rel.length?'<div><b>Contactos relacionados</b>'+rel.map(r=>esc(r.nombre)+' ('+esc(r.empresa||'')+')').join(', ')+'</div>':'')
       +'<div><b>Foco '+foco(x).toFixed(1)+' · '+QD[cuad(x)][0]+'</b>'+selNota(x.id,'Potencial',x.potencial,['<20 eq.','20-60 eq.','>60 eq.'])+'<br>'+selNota(x.id,'Acceso',x.acceso,['En frío','Me presentan','Directo al que decide'])+'<br>'+selNota(x.id,'Urgencia',x.urgencia,['Sin apuro','Lo exigirán','Exigido ya / vence'])+'</div>'
-      +'<div style="grid-column:1/-1"><b>📝 Notas</b><textarea id="n-'+x.id+'" rows="2" style="width:100%;margin-top:4px;padding:8px;border:1px solid #CBD5E1;border-radius:8px;font:600 13px DM Sans"></textarea><div style="margin:6px 0"><button class="btn sec" onclick="guardarNota('+x.id+',\'n-'+x.id+'\')">Guardar nota</button></div>'+listaNotas(notasDe(x.id))+'</div>'
+      +'<div style="grid-column:1/-1"><b>📝 Notas</b><textarea id="n-'+x.id+'" rows="2" style="width:100%;margin-top:4px;padding:8px;border:1px solid #CBD5E1;border-radius:8px;font:600 13px DM Sans"></textarea><div style="margin:6px 0"><button class="btn sec" onclick="guardarNota('+x.id+',\'n-'+x.id+'\')">Guardar nota</button><button type="button" class="mic" onclick="dictar(\'n-'+x.id+'\',this)">🎤 Dictar</button></div>'+listaNotas(notasDe(x.id))+'</div>'
       +'<div><b>Próximo paso (cartera)</b>'+esc(x.proximo_paso||'')+'</div><div style="display:flex;align-items:center"><button class="btn" onclick="actPara('+x.id+')">＋ Actividad</button></div></div></details>'}).join(''):'<div class="empty">Sin negocios en esta etapa</div>';
     return '<details class="acc"'+''+'><summary>'+e+'<span class="n"><span>'+g.length+' negocios</span><span>'+(ge||'—')+' eq.</span></span><span class="p">'+p+'%</span></summary><div class="body">'+rows+'</div></details>';
   }).join('');
@@ -265,7 +268,7 @@ function pintarFoco(){
 }
 function selNota(id,campo,v,labels){return '<label style="font-size:11px">'+campo+'</label><select class="sel" onclick="event.stopPropagation()" onchange="guardar(\'foco\',{id:'+id+','+campo.toLowerCase()+':this.value})">'+[1,2,3].map(n=>'<option value="'+n+'"'+(n==v?' selected':'')+'>'+n+' · '+labels[n-1]+'</option>').join('')+'</select>'}
 function notasDe(opId){return (D.notas||[]).filter(n=>opId==null?(n.oportunidad_id==null&&n.red_id==null):n.oportunidad_id==opId)}
-function listaNotas(l){return l.length?l.map(n=>'<div class="nota">'+esc(n.texto)+'<div class="s">'+esc((n.creado||'').slice(0,10))+'</div></div>').join(''):'<div class="s">Sin notas</div>'}
+function listaNotas(l){return l.length?l.map(n=>'<div class="nota">'+esc(n.texto)+'<div class="s">'+esc(n.creado?new Date(n.creado).toLocaleDateString('es-CL'):'')+'</div></div>').join(''):'<div class="s">Sin notas</div>'}
 async function guardarNota(opId,inputId){const el=$(inputId);const v=el.value.trim();if(!v)return;if(await guardar('nota',{oportunidad_id:opId==null?'':opId,texto:v}))el.value=''}
 
 /* ── Hoy y negocios fríos ── */
@@ -287,9 +290,24 @@ function pintarHoy(){
   const top=abiertos.slice().sort((p,q)=>foco(q)-foco(p)).slice(0,5);
   const ft=x=>'<div class="row"><div><span class="q '+cuad(x)+'"></span><b>'+esc(x.oportunidad)+'</b><div class="s">'+esc(x.etapa||'Identificada')+' · foco '+foco(x).toFixed(1)+'</div></div><div></div><div class="hide-m">'+(proxAct(x.id)?esc(proxAct(x.id).recordar_el):'<span class="frio">Sin próxima actividad</span>')+'</div><div><button class="btn sec" onclick="actPara('+x.id+')">＋ Actividad</button></div></div>';
   $('h-acc').innerHTML=acc('🎯 Top 5 foco',top,ft,true)+acc('⏰ Atrasados',atr,fa,true)+acc('📌 Para hoy',hoyL,fa,true)+acc('🔴 Negocios fríos (más de '+DIAS_FRIO+' días sin actividad)',frios,fo,false)+acc('➡️ Negocios sin próxima actividad',sinProx,fo,false)
-    +'<details class="acc"><summary>📝 Nota rápida<span class="n"><span>'+notasDe(null).length+'</span></span></summary><div class="body" style="padding:12px 16px"><textarea id="n-libre" rows="2" style="width:100%;padding:8px;border:1px solid #CBD5E1;border-radius:8px;font:600 13px DM Sans"></textarea><div style="margin:8px 0"><button class="btn" onclick="guardarNota(null,\'n-libre\')">Guardar nota</button></div>'+listaNotas(notasDe(null))+'</div></details>';
+    +'<details class="acc"><summary>📝 Nota rápida<span class="n"><span>'+notasDe(null).length+'</span></span></summary><div class="body" style="padding:12px 16px"><textarea id="n-libre" rows="2" style="width:100%;padding:8px;border:1px solid #CBD5E1;border-radius:8px;font:600 13px DM Sans"></textarea><div style="margin:8px 0"><button class="btn" onclick="guardarNota(null,\'n-libre\')">Guardar nota</button><button type="button" class="mic" onclick="dictar(\'n-libre\',this)">🎤 Dictar</button></div>'+listaNotas(notasDe(null))+'</div></details>';
 }
 function actPara(opId){ir('act');const d=document.querySelector('#s-act details.acc');if(d)d.open=true;$('a-op').value=String(opId);$('a-res').focus()}
+
+/* ── Dictado por voz ── */
+let REC=null, REC_BTN=null;
+function dictar(id,btn){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){alert('Este navegador no permite dictar. Usa Chrome o el iPhone (Safari).');return}
+  if(REC){REC.stop();return}
+  const el=$(id), base=el.value?el.value.replace(/\s*$/,' '):'';
+  REC=new SR();REC.lang='es-CL';REC.continuous=true;REC.interimResults=true;REC_BTN=btn;
+  let fin='';
+  REC.onresult=e=>{let tmp='';for(let i=e.resultIndex;i<e.results.length;i++){const r=e.results[i];if(r.isFinal)fin+=r[0].transcript+' ';else tmp+=r[0].transcript}el.value=base+fin+tmp};
+  REC.onerror=e=>{if(e.error==='not-allowed')alert('Debes permitir el uso del micrófono.')};
+  REC.onend=()=>{if(REC_BTN){REC_BTN.classList.remove('on');REC_BTN.textContent='🎤 Dictar'}REC=null;REC_BTN=null;el.value=el.value.trim()};
+  btn.classList.add('on');btn.textContent='■ Detener';REC.start();
+}
 
 /* ── Guardar ── */
 let SUPA=null;
@@ -330,7 +348,7 @@ function pintarAct(){
   $('a-acc').innerHTML=acc('⏰ Atrasados',atr,true,true)+acc('📅 Próximos 7 días',prox,true,false)+acc('🗓️ Más adelante',luego,true,false)+acc('📚 Historial',a,false,false);
 }
 async function guardarAct(){
-  const d={tipo:$('a-tipo').value,oportunidad_id:$('a-op').value,red_id:$('a-red').value,resumen:$('a-res').value.trim(),proximo_paso:$('a-prox').value.trim(),recordar_el:$('a-rec').value};
+  const d={fecha:hoyISO(),tipo:$('a-tipo').value,oportunidad_id:$('a-op').value,red_id:$('a-red').value,resumen:$('a-res').value.trim(),proximo_paso:$('a-prox').value.trim(),recordar_el:$('a-rec').value};
   if(!d.resumen){$('a-msg').textContent='Escribe qué pasó.';return}
   $('a-msg').textContent='Guardando…';
   if(await guardar('actividad',d)){['a-res','a-prox','a-rec'].forEach(i=>$(i).value='');$('a-msg').textContent='Guardado ✓'}
