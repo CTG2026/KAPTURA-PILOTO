@@ -1646,6 +1646,13 @@ async function verLcom(){if(!esCarlos())return;ir('s-lcom');navMarcar('s-lcom');
       '<tr><td style="'+td+'">Pagado (anticipo y otros)</td><td style="'+tn+'"></td><td style="'+tn+'">'+fmt$(R.pag)+'</td><td style="'+td+'"></td></tr>'+
       '<tr style="font-weight:800"><td style="'+td+'">Saldo por pagar</td><td style="'+tn+'"></td><td style="'+tn+'">'+fmt$(R.saldo)+'</td><td style="'+td+'"></td></tr></table></div>'}
   catch(e){$('lcom-sub').textContent='No se pudo calcular: '+(e&&e.message||e)}}
+/* Menús sin emojis, solo títulos alineados (Carlos 04-12): se limpian los textos del menú lateral (PC y teléfono) y de los botones del inicio cada vez que se dibujan */
+const EMO_RE=/[\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}\u{FE0F}\u{200D}\u{20E3}]/gu;
+function sinEmoji(root){if(!root)return;const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;const L=[];while(n=w.nextNode())L.push(n);
+  L.forEach(t=>{const v=t.nodeValue;if(!EMO_RE.test(v))return;EMO_RE.lastIndex=0;t.nodeValue=v.replace(EMO_RE,'').replace(/^(\s*▸)?\s+/,(m,a)=>a?a+' ':'').replace(/\s{2,}/g,' ')})}
+function sinEmojiMenus(){['pcnav','s-home'].forEach(id=>{const el=document.getElementById(id);if(!el||el._emoObs)return;sinEmoji(el);
+  const o=new MutationObserver(()=>{o.disconnect();sinEmoji(el);o.observe(el,{childList:true,subtree:true,characterData:true})});o.observe(el,{childList:true,subtree:true,characterData:true});el._emoObs=o})}
+document.addEventListener('DOMContentLoaded',sinEmojiMenus);setTimeout(sinEmojiMenus,0);
 async function verEfe(){if(!esCarlos())return;ir('s-efe');navMarcar('s-efe');llenarMeses('efe-mes');$('efe-mes').onchange=verEfe;$('efe-box').innerHTML='';$('efe-sub').textContent='Cargando…';
   const ym=$('efe-mes').value,ini=ym+'-01',fin=finMes(ym);
   const r=await conTope(supa.from('caja_efectivo').select('*').eq('empresa',EMPRESA).eq('anulado',false).gte('fecha',ini).lte('fecha',fin).order('fecha',{ascending:false}).order('id',{ascending:false}),10000);
