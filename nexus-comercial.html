@@ -104,8 +104,8 @@ details.mini{margin-top:12px}details.mini>summary{cursor:pointer;font-weight:800
 </nav>
 <div class="hdr"><div class="brand">NEXUS COMERCIAL</div><div class="right"><span>👤 Administración</span><a onclick="salirNexus()" title="Cierra Nexus en este equipo">Salir</a></div></div>
 <main>
-  <div id="lock" class="lock" style="display:none"><h1>Clave Nexus</h1><p class="sub">Ingresa tu clave Nexus. Este equipo la recordará.</p>
-    <input id="k-in" type="password" autocomplete="current-password" style="width:100%;padding:12px;border:1px solid #CBD5E1;border-radius:10px;font:700 16px 'DM Sans';text-align:center" onkeydown="if(event.key==='Enter')entrar()">
+  <div id="lock" class="lock" style="display:none"><h1>PIN Nexus</h1><p class="sub">Ingresa tu PIN. Este equipo lo recordará.</p>
+    <input id="k-in" type="password" inputmode="numeric" maxlength="12" autocomplete="current-password" style="width:100%;padding:12px;border:1px solid #CBD5E1;border-radius:10px;font:700 16px 'DM Sans';text-align:center" onkeydown="if(event.key==='Enter')entrar()">
     <button onclick="entrar()" style="width:100%;margin-top:10px;background:var(--blue);color:#fff;border:none;border-radius:10px;padding:12px;font:800 15px 'DM Sans';cursor:pointer">Entrar</button>
     <div id="k-err" style="color:#D64545;font-weight:700;margin-top:10px;min-height:20px"></div></div>
   <div id="app">
@@ -220,7 +220,7 @@ async function entrar(){
   $('k-err').textContent='Verificando…';
   const ok=await cargar(k);
   if(ok===true){try{localStorage.setItem('nexus_clave',k)}catch(e){}mostrar()}
-  else if(ok===false){$('k-err').textContent='Clave incorrecta.'}
+  else if(ok===false){$('k-err').textContent='PIN incorrecto. Tras 5 intentos fallidos se bloquea 15 minutos.'}
 }
 function pintarTodo(){llenarSelects();pintarHoy();pintarFoco();pintarCartera();pintarOferta();pintarRed();pintarAct();pintarPrecios();pintarCots()}
 function mostrar(){$('lock').style.display='none';$('app').style.display='block';pintarTodo()}
@@ -421,7 +421,7 @@ function pintarRed(){
   const k=getK();
   if(!k){pedirClave();return}
   const ok=await cargar(k);
-  if(ok===true)mostrar();else pedirClave(ok===false?'La clave guardada ya no es válida.':'');
+  if(ok===true)mostrar();else pedirClave(ok===false?'El PIN guardado ya no es válido.':'');
 })();
 </script>
 </body>
