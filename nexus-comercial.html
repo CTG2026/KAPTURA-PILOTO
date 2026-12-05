@@ -100,8 +100,8 @@ details.mini{margin-top:12px}details.mini>summary{cursor:pointer;font-weight:800
 <nav id="nav">
   <div class="t">NEXUS COMERCIAL</div>
   <div class="g" style="margin-top:2px;color:var(--navy)">Somos B2B</div>
-  <button data-s="modelo" onclick="ir('modelo')">🔄 Modelo</button>
-  <button data-s="hoy" class="on" onclick="ir('hoy')">☀️ Hoy</button>
+  <button data-s="modelo" class="on" onclick="ir('modelo')">🔄 Modelo</button>
+  <button data-s="hoy" onclick="ir('hoy')">☀️ Hoy</button>
   <button data-s="foco" onclick="ir('foco')">🧭 Foco</button>
   <button data-s="pipe" onclick="ir('pipe')">🎯 Pipeline</button>
   <button data-s="red" onclick="ir('red')">🤝 Red</button>
@@ -122,13 +122,13 @@ details.mini{margin-top:12px}details.mini>summary{cursor:pointer;font-weight:800
   <div id="app">
   <div id="aviso" class="banner" style="display:none"></div>
 
-  <section id="s-modelo" class="screen">
+  <section id="s-modelo" class="screen on">
     <h1>Modelo comercial</h1>
     <div class="sub">La gran foto · toca un paso para ir al detalle</div>
     <div id="m-mod"></div>
   </section>
 
-  <section id="s-hoy" class="screen on">
+  <section id="s-hoy" class="screen">
     <h1>Hoy</h1>
     <div class="sub" id="h-fecha"></div>
     <div class="kpis" id="h-kpis"></div>
