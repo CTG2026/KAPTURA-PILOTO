@@ -95,12 +95,18 @@ details.mini{margin-top:12px}details.mini>summary{cursor:pointer;font-weight:800
 .mloop{text-align:center;font-size:12px;font-weight:700;color:var(--muted);margin:10px 0 14px}
 @media (max-width:900px){.nav-volver{display:none}}
 #r-kpis{grid-template-columns:repeat(3,170px);justify-content:start}
-#r-acc{max-width:560px}
+#r-acc{max-width:640px}
 @media (max-width:600px){#r-kpis{grid-template-columns:repeat(3,1fr)}#r-acc{max-width:none}}
 /* Bloques: borde fino grafito (Carlos 05-12) */
 :root{--graf:#3A3F44}
 .kpi,.card,details.acc,.tbl,.mwrap,.pk,.ficha .det>div,.person,#nav{border-color:var(--graf)!important;border-width:1px!important;border-style:solid!important}
 #nav{border-width:0 1px 0 0!important}
+details.acc.sub{margin:8px 12px;border-radius:10px}details.acc.sub>summary{padding:9px 14px;font-size:13px}
+.mx{display:grid;grid-template-columns:1.3fr 110px 150px;gap:8px;padding:10px 14px;border-bottom:1px solid var(--surface2);align-items:start;font-size:13px}
+.mx:last-child{border-bottom:0}.mx .inf{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap}
+.inf label{font:700 11px 'DM Sans';text-transform:none;letter-spacing:0;color:var(--text);border:1px solid var(--graf);border-radius:999px;padding:3px 9px;cursor:pointer}
+.inf label.on{background:var(--navy);color:#fff}.inf input{display:none}
+@media (max-width:600px){.mx{grid-template-columns:1fr 1fr}.mx>div:first-child{grid-column:1/-1}}
 </style>
 </head>
 <body>
@@ -120,7 +126,7 @@ details.mini{margin-top:12px}details.mini>summary{cursor:pointer;font-weight:800
   <div style="margin-top:auto"></div>
   <button class="nav-volver" onclick="volver()">← Volver a elegir empresa</button>
 </nav>
-<div class="hdr"><div class="brand">NEXUS COMERCIAL</div><div class="right"><span>Administración</span><a onclick="volver()">← Volver</a><a onclick="salirNexus()" title="Cierra Nexus en este equipo">Salir</a></div></div>
+<div class="hdr"><div class="brand">NEXUS COMERCIAL</div><div class="right"><span>Administración</span><a onclick="atras()">← Volver</a><a onclick="salirNexus()" title="Cierra Nexus en este equipo">Salir</a></div></div>
 <main>
   <div id="lock" class="lock" style="display:none"><h1>PIN Nexus</h1><p class="sub">Ingresa tu PIN. Este equipo lo recordará.</p>
     <input id="k-in" type="password" inputmode="numeric" maxlength="12" autocomplete="current-password" style="width:100%;padding:12px;border:1px solid #CBD5E1;border-radius:10px;font:700 16px 'DM Sans';text-align:center" onkeydown="if(event.key==='Enter')entrar()">
@@ -209,6 +215,7 @@ details.mini{margin-top:12px}details.mini>summary{cursor:pointer;font-weight:800
     <h1>Red</h1>
     <div class="sub">Personas que abren puertas · no son clientes</div>
     <div class="kpis" id="r-kpis"></div>
+    <div class="chips" id="r-chips"></div>
     <div id="r-acc"></div>
   </section>
   </div>
@@ -225,7 +232,14 @@ const uf=v=>v==null?'—':(Math.round(v*100)/100).toLocaleString('es-CL',{minimu
 const clp=v=>'$'+Math.round(v).toLocaleString('es-CL');
 
 function volver(){location.href='registro-tm.html'}
-function ir(s){document.querySelectorAll('.screen').forEach(x=>x.classList.toggle('on',x.id==='s-'+s));document.querySelectorAll('#nav button[data-s]').forEach(b=>b.classList.toggle('on',b.dataset.s===s))}
+function verPant(s){document.querySelectorAll('.screen').forEach(x=>x.classList.toggle('on',x.id==='s-'+s));document.querySelectorAll('#nav button[data-s]').forEach(b=>b.classList.toggle('on',b.dataset.s===s));window.scrollTo(0,0)}
+let PILA=[];
+function ir(s){const c=(document.querySelector('.screen.on')||{id:'s-'}).id.slice(2);if(c&&c!==s){PILA.push(c);try{history.pushState({s:s},'')}catch(e){}}verPant(s)}
+function atras(){if(PILA.length){try{history.back()}catch(e){verPant(PILA.pop())}}else volver()}
+window.addEventListener('popstate',()=>{if(PILA.length)verPant(PILA.pop())});
+/* agrupar en acordeones de segundo nivel */
+function grupos(l,clave,fila,vacio){const m={};l.forEach(x=>{const k=clave(x)||'Sin clasificar';(m[k]=m[k]||[]).push(x)});const ks=Object.keys(m).sort((a,b)=>a==='Sin clasificar'?1:b==='Sin clasificar'?-1:m[b].length-m[a].length||a.localeCompare(b));
+  return ks.length?ks.map(k=>'<details class="acc sub"><summary>'+esc(k)+'<span class="n"><span>'+m[k].length+'</span></span></summary><div class="body">'+m[k].map(fila).join('')+'</div></details>').join(''):'<div class="empty">'+(vacio||'Sin registros')+'</div>'}
 
 function getK(){try{return localStorage.getItem('nexus_clave')}catch(e){return null}}
 async function cargar(k){
@@ -298,7 +312,7 @@ function pintarCartera(){
   $('p-acc').innerHTML=ETAPAS.map(([e,p])=>{
     const g=c.filter(x=>(x.etapa||'Identificada')===e);if(ORD==='foco')g.sort((a,b)=>foco(b)-foco(a));
     const ge=g.reduce((s,x)=>s+(x.equipos||0),0);
-    const rows=g.length?g.map(fichaHTML).join(''):'<div class="empty">Sin negocios en esta etapa</div>';
+    const rows=grupos(g,x=>x.segmento,fichaHTML,'Sin negocios en esta etapa');
     return '<details class="acc"'+''+'><summary>'+e+'<span class="n"><span>'+g.length+' negocios</span><span>'+(ge||'—')+' eq.</span></span><span class="p">'+p+'%</span></summary><div class="body">'+rows+'</div></details>';
   }).join('');
 }
@@ -312,7 +326,7 @@ function abiertosF(){return (D.cartera||[]).filter(x=>!['Facturando','Perdida'].
 function pintarFoco(){
   const c=abiertosF().slice().sort((a,b)=>foco(b)-foco(a));
   $('f-acc').innerHTML=Object.keys(QD).map(k=>{const l=c.filter(x=>cuad(x)===k);
-    return '<details class="acc"'+(k==='ya'?' open':'')+'><summary><span class="q '+k+'"></span>'+QD[k][0]+' <span class="s" style="font-weight:600;color:var(--muted);font-size:12px">'+QD[k][1]+'</span><span class="n"><span>'+l.length+'</span></span></summary><div class="body">'+(l.length?l.map(x=>'<div class="row" style="grid-template-columns:1fr 70px 150px"><div><b>'+esc(x.oportunidad)+'</b><div class="s">'+esc(x.etapa||'Identificada')+' · '+esc(x.origen||x.via||'')+'</div></div><div><b>'+foco(x).toFixed(1)+'</b><div class="s">foco</div></div><div class="s">P '+(x.potencial||'-')+' · A '+(x.acceso||'-')+' · U '+(x.urgencia||'-')+'</div></div>').join(''):'<div class="empty">Nada aquí</div>')+'</div></details>'}).join('');
+    return '<details class="acc"'+(k==='ya'?' open':'')+'><summary><span class="q '+k+'"></span>'+QD[k][0]+' <span class="s" style="font-weight:600;color:var(--muted);font-size:12px">'+QD[k][1]+'</span><span class="n"><span>'+l.length+'</span></span></summary><div class="body">'+grupos(l,x=>x.segmento,x=>'<div class="row" style="grid-template-columns:1fr 70px 150px"><div><b>'+esc(x.oportunidad)+'</b><div class="s">'+esc(x.etapa||'Identificada')+' · '+esc(x.origen||x.via||'')+'</div></div><div><b>'+foco(x).toFixed(1)+'</b><div class="s">foco</div></div><div class="s">P '+(x.potencial||'-')+' · A '+(x.acceso||'-')+' · U '+(x.urgencia||'-')+'</div></div>','Sin negocios')+'</div></details>'}).join('');
 }
 function selNota(id,campo,v,labels){return '<label style="font-size:11px">'+campo+'</label><select class="sel" onclick="event.stopPropagation()" onchange="guardar(\'foco\',{id:'+id+','+campo.toLowerCase()+':this.value})">'+[1,2,3].map(n=>'<option value="'+n+'"'+(n==v?' selected':'')+'>'+n+' · '+labels[n-1]+'</option>').join('')+'</select>'}
 function notasDe(opId){return (D.notas||[]).filter(n=>opId==null?(n.oportunidad_id==null&&n.red_id==null):n.oportunidad_id==opId)}
@@ -370,6 +384,7 @@ function dictar(id,btn){
 /* ── Guardar ── */
 let SUPA=null;
 async function guardar(tipo,datos){
+  if(tipo==='red_matriz'&&PREVIEW)return true;
   if(PREVIEW){
     if(tipo==='actividad'){D.actividades=D.actividades||[];D.actividades.unshift(Object.assign({id:Date.now(),fecha:new Date().toISOString().slice(0,10),hecho:false},datos))}
     if(tipo==='actividad_hecha'){(D.actividades||[]).forEach(a=>{if(a.id==datos.id)a.hecho=true})}
@@ -383,6 +398,7 @@ async function guardar(tipo,datos){
     SUPA=SUPA||window.supabase.createClient(SUPA_URL,SUPA_KEY);
     const r=await SUPA.rpc('nexus_comercial_guardar',{p_clave:getK(),p_tipo:tipo,p_datos:datos});
     if(r.error||!r.data||!r.data.ok)throw r.error||new Error('no guardado');
+    if(tipo==='red_matriz')return true;
     await cargar(getK());pintarTodo();return true;
   }catch(e){alert('No se pudo guardar. Revisa tu conexión.');return false}
 }
@@ -460,15 +476,30 @@ async function guardarCot(){
 
 /* ── Red ── */
 const RED_ET=[['Mapeado','En la lista'],['Reconectado','Volvimos a hablar'],['Aliado','Acepta ayudar'],['Activo','Ya presentó una empresa'],['Socio','Comparte comisión']];
+let RVISTA='etapa', RINF='';
+const INF=['Decisor económico','Decisor técnico u operacional','Influenciador','Conector','Referente o referidor'];
+const INF_C=['Decisor $','Decisor técnico','Influenciador','Conector','Referente'];
+function filaRed(p){return '<div class="row"><div><b>'+esc(p.nombre)+'</b><div class="s">'+esc([p.cargo,p.empresa_actual].filter(Boolean).join(' · ')||p.donde_esta_hoy_cargo||'')+'</div></div><div class="s">'+esc(p.cercania_nivel||'')+'</div><div class="hide-m" style="color:var(--navy);font-weight:700">'+(p.puede_abrir_puertas_a?'→ '+esc(p.puede_abrir_puertas_a):'')+'</div><div class="hide-m s">'+esc(p.proximo_paso||p.pregunta||'')+'</div></div>'}
+function opts(l,v){return '<option value=""'+(v?'':' selected')+'>—</option>'+l.map(o=>'<option'+(o===v?' selected':'')+'>'+o+'</option>').join('')}
+function filaMx(p){const inf=p.influencia||[];return '<div class="mx"><div><b>'+esc(p.nombre)+'</b><div class="s">'+esc([p.cargo,p.empresa_actual].filter(Boolean).join(' · ')||p.donde_esta_hoy_cargo||'')+'</div></div>'
+  +'<div><label style="font-size:10px">Cercanía</label><select class="sel" onchange="guardarMx('+p.id+',{cercania_nivel:this.value})">'+opts(['Alta','Media','Baja'],p.cercania_nivel)+'</select></div>'
+  +'<div><label style="font-size:10px">Próximo paso</label><select class="sel" onchange="guardarMx('+p.id+',{proximo_paso:this.value})">'+opts(['Contactar','Pedir presentación','Investigar'],p.proximo_paso)+'</select></div>'
+  +'<div class="inf">'+INF.map((c,i)=>'<label class="'+(inf.includes(c)?'on':'')+'"><input type="checkbox"'+(inf.includes(c)?' checked':'')+' onchange="togInf('+p.id+',\''+c+'\',this)">'+INF_C[i]+'</label>').join('')+'</div></div>'}
+function togInf(id,c,el){const p=(D.red||[]).find(x=>x.id==id);if(!p)return;const s=new Set(p.influencia||[]);el.checked?s.add(c):s.delete(c);el.parentNode.classList.toggle('on',el.checked);guardarMx(id,{influencia:[...s]})}
+async function guardarMx(id,cambio){const p=(D.red||[]).find(x=>x.id==id);if(p)Object.assign(p,cambio);await guardar('red_matriz',Object.assign({id:id},cambio))}
 function pintarRed(){
   const r=D.red||[];
   $('r-kpis').innerHTML=[['Contactos',r.length],['Aliados o más',r.filter(x=>['Aliado','Activo','Socio'].includes(x.etapa)).length],['Activos y socios',r.filter(x=>['Activo','Socio'].includes(x.etapa)).length]].map(k=>'<div class="kpi"><div class="l">'+k[0]+'</div><div class="v">'+k[1]+'</div></div>').join('');
+  $('r-chips').innerHTML=[['etapa','Por etapa'],['matriz','Matriz']].map(v=>'<button class="chip'+(RVISTA===v[0]?' sel':'')+'" onclick="RVISTA=\''+v[0]+'\';pintarRed()">'+v[1]+'</button>').join('')
+    +(RVISTA==='matriz'?'<span style="width:12px"></span>'+['',...INF].map((c,i)=>'<button class="chip'+(RINF===c?' sel':'')+'" onclick="RINF=\''+c+'\';pintarRed()">'+(c?INF_C[i-1]:'Todas')+'</button>').join(''):'');
+  if(RVISTA==='matriz'){const l=RINF?r.filter(x=>(x.influencia||[]).includes(RINF)):r;
+    $('r-acc').innerHTML='<div class="s" style="margin:0 0 8px">Agrupado por industria · los cambios se guardan al instante</div>'+grupos(l,x=>x.industria,filaMx,'Nadie con esa influencia todavía');return}
   $('r-acc').innerHTML=RED_ET.map(([e,d])=>{
     const g=r.filter(x=>(x.etapa||'Mapeado')===e);
-    const rows=g.length?g.map(p=>'<div class="row"><div><b>'+esc(p.nombre)+'</b><div class="s">'+esc(p.donde_esta_hoy_cargo)+'</div></div><div class="s">'+(p.prox_contacto?esc(p.prox_contacto):'')+'</div><div class="hide-m" style="color:var(--blue);font-weight:700">→ '+esc(p.puede_abrir_puertas_a||'')+'</div><div class="hide-m s">'+esc(p.pregunta||'')+'</div></div>').join(''):'<div class="empty">Nadie en esta etapa</div>';
-    return '<details class="acc"><summary>'+e+' <span class="s" style="font-weight:600;color:var(--muted);font-size:12px">'+d+'</span><span class="n"><span>'+g.length+'</span></span></summary><div class="body">'+rows+'</div></details>';
+    return '<details class="acc"><summary>'+e+' <span class="s" style="font-weight:600;color:var(--muted);font-size:12px">'+d+'</span><span class="n"><span>'+g.length+'</span></span></summary><div class="body">'+grupos(g,x=>x.industria,filaRed,'Sin contactos en esta etapa')+'</div></details>';
   }).join('');
 }
+
 
 (async()=>{
   if(PREVIEW){await cargar();mostrar();return}
