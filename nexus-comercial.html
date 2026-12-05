@@ -261,8 +261,8 @@ function pintarModelo(){
   const eqFact=fact.reduce((s,x)=>s+(x.equipos||0),0);
   const porEt=RED_ET.map(([e])=>{const n=red.filter(x=>(x.etapa||'Mapeado')===e).length;return n?e+' '+n:''}).filter(Boolean).join(' · ');
   const P=[
-    ['red','Tu red de contactos','Relaciones construidas durante años en minería y transporte',red.length,'contactos',porEt||'—'],
-    ['act','Conversaciones comerciales','Identificación de problemas y necesidades',actMes,'actividades este mes',act.length+' en total'],
+    ['red','Red de contactos','Relaciones en minería y transporte',red.length,'contactos',porEt||'—'],
+    ['act','Conversaciones comerciales','Identificación de OPORTUNIDADES (problemas y necesidades)',actMes,'actividades este mes',act.length+' en total'],
     ['pipe','Oportunidades y referidos','Contactos que te presentan nuevos decisores',ab.length,'negocios abiertos',(eqAb||'—')+' equipos en juego · '+rel.length+' referidos'+(pond?' · '+clp(pond*COM_EQ)+'/mes ponderado':'')],
     ['pipe','Clientes BlackGPS','Ventas, relaciones y cartera recurrente',cli.length,'ganados o facturando',(eqFact||0)+' equipos facturando · '+clp(eqFact*COM_EQ)+'/mes']];
   const MAPA=['🗺️ Mapa de influencias: quién conoce a quién y qué puertas abre','','🎯 Mapa de decisores: quién decide, quién influye y quién usa en cada empresa',''];
