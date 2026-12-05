@@ -88,6 +88,7 @@ details.mini{margin-top:12px}details.mini>summary{cursor:pointer;font-weight:800
 .mstep{background:#E8F0FB;border-radius:10px;padding:12px 16px;text-align:center;cursor:pointer;border:1px solid transparent}
 .mstep:hover{border-color:var(--blue)}.mstep.fin{background:#E3F4EA}
 .mstep h3{font-size:15px;font-weight:800;color:var(--text);margin-bottom:3px}.mstep .d{font-size:13px;color:var(--muted)}
+.mstep .mp{display:inline-block;margin-top:8px;background:#fff;border:1px solid #C9D6E8;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;color:var(--navy)}
 .mstep .ex{font-size:12px;color:var(--navy);font-weight:700;margin-top:6px}
 .marr{text-align:center;color:var(--muted);font-size:14px;margin:6px 0}
 .mloop{text-align:center;font-size:12px;font-weight:700;color:var(--muted);margin:10px 0 14px}
@@ -256,10 +257,11 @@ function pintarModelo(){
     ['act','Conversaciones comerciales','Identificación de problemas y necesidades',actMes,'actividades este mes',act.length+' en total'],
     ['pipe','Oportunidades y referidos','Contactos que te presentan nuevos decisores',ab.length,'negocios abiertos',(eqAb||'—')+' equipos en juego · '+rel.length+' referidos'+(pond?' · '+clp(pond*COM_EQ)+'/mes ponderado':'')],
     ['pipe','Clientes BlackGPS','Ventas, relaciones y cartera recurrente',cli.length,'ganados o facturando',(eqFact||0)+' equipos facturando · '+clp(eqFact*COM_EQ)+'/mes']];
-  $('m-mod').innerHTML='<div class="mwrap">'+P.map((p,i)=>'<div class="mstep'+(i===3?' fin':'')+'" onclick="ir(\''+p[0]+'\')"><h3>'+(i+1)+'. '+p[1]+'</h3><div class="d">'+p[2]+'</div><div class="ex">'+p[3]+' '+p[4]+' · '+esc(p[5])+'</div></div>').join('<div class="marr">↓</div>')
+  const MAPA=['🗺️ Mapa de influencias: quién conoce a quién y qué puertas abre','','🎯 Mapa de decisores: quién decide, quién influye y quién usa en cada empresa',''];
+  $('m-mod').innerHTML='<div class="mwrap">'+P.map((p,i)=>'<div class="mstep'+(i===3?' fin':'')+'" onclick="ir(\''+p[0]+'\')"><h3>'+(i+1)+'. '+p[1]+'</h3><div class="d">'+p[2]+'</div><div class="ex">'+p[3]+' '+p[4]+' · '+esc(p[5])+'</div>'+(MAPA[i]?'<div class="mp">'+MAPA[i]+'</div>':'')+'</div>').join('<div class="marr">↓</div>')
     +'<div class="mloop">↺ Los clientes satisfechos generan referidos y vuelven a alimentar tu red</div>'
     +'<details class="acc"><summary>¿Qué mide cada paso?</summary><div class="body" style="padding:10px 16px;font-size:13px;line-height:1.6">'
-    +'<b>1. Red:</b> contactos y en qué etapa están (Mapeado → Socio).<br><b>2. Conversaciones:</b> actividades registradas en el mes.<br><b>3. Oportunidades y referidos:</b> negocios abiertos, equipos en juego y comisión ponderada por etapa.<br><b>4. Clientes:</b> negocios ganados o facturando y comisión mensual estimada ('+clp(COM_EQ)+' por equipo).</div></details></div>';
+    +'<b>1. Red:</b> contactos y en qué etapa están (Mapeado → Socio). <i>Mapa de influencias:</i> a quién llega cada contacto.<br><b>2. Conversaciones:</b> actividades registradas en el mes.<br><b>3. Oportunidades y referidos:</b> negocios abiertos, equipos en juego y comisión ponderada por etapa. <i>Mapa de decisores:</i> quién decide, quién influye y quién usa el sistema en cada empresa.<br><b>4. Clientes:</b> negocios ganados o facturando y comisión mensual estimada ('+clp(COM_EQ)+' por equipo).</div></details></div>';
 }
 
 /* ── Pipeline ── */
