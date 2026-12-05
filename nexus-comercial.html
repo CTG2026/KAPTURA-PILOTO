@@ -123,6 +123,7 @@ details.acc .body{background:#fff}
   <div class="t">NEXUS COMERCIAL</div>
   <div class="g" style="margin-top:2px;color:var(--navy)">Somos B2B</div>
   <button data-s="modelo" class="on" onclick="ir('modelo')">Modelo</button>
+  <button data-s="plan" onclick="ir('plan')">Plan</button>
   <button data-s="hoy" onclick="ir('hoy')">Hoy</button>
   <button data-s="foco" onclick="ir('foco')">Foco</button>
   <button data-s="pipe" onclick="ir('pipe')">Pipeline</button>
@@ -148,6 +149,12 @@ details.acc .body{background:#fff}
     <h1>Modelo comercial</h1>
     <div class="sub">La gran foto · toca un paso para ir al detalle</div>
     <div id="m-mod"></div>
+  </section>
+
+  <section id="s-plan" class="screen">
+    <h1>Plan de acción</h1>
+    <div class="sub">Corto, mediano y largo plazo · por segmento · una acción por negocio</div>
+    <div id="pl-acc" style="max-width:860px;margin:0 auto"></div>
   </section>
 
   <section id="s-hoy" class="screen">
@@ -269,7 +276,7 @@ async function entrar(){
   if(ok===true){try{localStorage.setItem('nexus_clave',k)}catch(e){}mostrar()}
   else if(ok===false){$('k-err').textContent='PIN incorrecto. Tras 5 intentos fallidos se bloquea 15 minutos.'}
 }
-function pintarTodo(){llenarSelects();pintarModelo();pintarHoy();pintarFoco();pintarCartera();pintarOferta();pintarRed();pintarAct();pintarPrecios();pintarCots()}
+function pintarTodo(){llenarSelects();pintarModelo();pintarPlan();pintarHoy();pintarFoco();pintarCartera();pintarOferta();pintarRed();pintarAct();pintarPrecios();pintarCots()}
 function mostrar(){$('lock').style.display='none';$('app').style.display='block';pintarTodo()}
 function salirNexus(){try{localStorage.removeItem('nexus_clave')}catch(e){}volver()}
 
@@ -301,6 +308,18 @@ function pintarModelo(){
     +'<details class="acc"><summary>Mapa de influencias y decisores: 5 categorías</summary><div class="body" style="padding:6px 16px 10px;font-size:13px">'+CATS.map((c,i)=>'<div class="cat"><span class="k">'+(i+1)+'</span><div><b>'+c[0]+'</b><div class="muted">'+c[1]+'</div><div>'+c[2]+'</div></div></div>').join('')+'<div class="warn" style="margin-top:8px">No son excluyentes: una misma persona puede ser influenciador y decisor. Hay que identificar su influencia real en cada empresa.</div></div></details>'
     +'<details class="acc"><summary>¿Qué mide cada paso?</summary><div class="body" style="padding:10px 16px;font-size:13px;line-height:1.6">'
     +'<b>1. Red:</b> contactos y en qué etapa están (Mapeado → Socio). <i>Mapa de influencias:</i> a quién llega cada contacto.<br><b>2. Conversaciones:</b> actividades registradas en el mes.<br><b>3. Oportunidades y referidos:</b> negocios abiertos, equipos en juego y comisión ponderada por etapa. <i>Mapa de decisores:</i> quién decide, quién influye y quién usa el sistema en cada empresa.<br><b>4. Clientes:</b> negocios ganados o facturando y comisión mensual estimada ('+clp(COM_EQ)+' por equipo).</div></details></div>';
+}
+
+
+/* ── Plan de acción (Carlos 05-12-2026) ── */
+const HZS=[['Corto','Corto plazo · 0 a 6 meses','Primeras ventas: transporte, refrigerados y contratistas que ya conoces'],
+['Mediano','Mediano plazo · 6 a 24 meses','Contratistas de proyectos mineros y energía; habilitación en Escondida'],
+['Largo','Largo plazo · 2 a 5 años','Grandes proyectos, central propia y nuevos negocios']];
+function filaPlan(x){return '<div class="row" style="grid-template-columns:1fr 110px"><div><b>'+esc(x.proximo_paso||'Definir próximo paso')+'</b><div class="s">'+esc(x.oportunidad)+'</div></div><div class="s" style="text-align:right">'+esc(x.responsable||'')+'<br>'+esc(x.etapa||'Identificada')+(x.prox_fecha?'<br>'+esc(x.prox_fecha):'')+'</div></div>'}
+function pintarPlan(){
+  const ab=(D.cartera||[]).filter(x=>!['Facturando','Perdida'].includes(x.etapa||'Identificada'));
+  $('pl-acc').innerHTML=HZS.map(([k,t,o],i)=>{const l=ab.filter(x=>(x.horizonte||'').startsWith(k));const eq=l.reduce((s,x)=>s+(x.equipos||0),0);
+    return '<details class="acc"'+(i===0?' open':'')+'><summary>'+t+'<span class="n"><span>'+l.length+' acciones</span><span>'+(eq||'—')+' eq.</span></span></summary><div class="body"><div class="s" style="padding:10px 16px 0">Objetivo: '+o+'</div>'+grupos(l,x=>x.segmento,filaPlan,'Sin acciones')+'</div></details>'}).join('');
 }
 
 /* ── Pipeline ── */
