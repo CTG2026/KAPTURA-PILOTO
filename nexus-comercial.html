@@ -100,20 +100,20 @@ details.mini{margin-top:12px}details.mini>summary{cursor:pointer;font-weight:800
 <nav id="nav">
   <div class="t">NEXUS COMERCIAL</div>
   <div class="g" style="margin-top:2px;color:var(--navy)">Somos B2B</div>
-  <button data-s="modelo" class="on" onclick="ir('modelo')">🔄 Modelo</button>
-  <button data-s="hoy" onclick="ir('hoy')">☀️ Hoy</button>
-  <button data-s="foco" onclick="ir('foco')">🧭 Foco</button>
-  <button data-s="pipe" onclick="ir('pipe')">🎯 Pipeline</button>
-  <button data-s="red" onclick="ir('red')">🤝 Red</button>
-  <button data-s="act" onclick="ir('act')">📝 Actividades</button>
-  <button data-s="oferta" onclick="ir('oferta')">🧮 Oferta</button>
-  <button data-s="precios" onclick="ir('precios')">💲 Precios</button>
+  <button data-s="modelo" class="on" onclick="ir('modelo')">Modelo</button>
+  <button data-s="hoy" onclick="ir('hoy')">Hoy</button>
+  <button data-s="foco" onclick="ir('foco')">Foco</button>
+  <button data-s="pipe" onclick="ir('pipe')">Pipeline</button>
+  <button data-s="red" onclick="ir('red')">Red</button>
+  <button data-s="act" onclick="ir('act')">Actividades</button>
+  <button data-s="oferta" onclick="ir('oferta')">Oferta</button>
+  <button data-s="precios" onclick="ir('precios')">Precios</button>
   <div class="g">Otras representaciones</div>
   <button disabled>＋ Próximamente</button>
   <div style="margin-top:auto"></div>
   <button class="nav-volver" onclick="volver()">← Volver a elegir empresa</button>
 </nav>
-<div class="hdr"><div class="brand">NEXUS COMERCIAL</div><div class="right"><span>👤 Administración</span><a onclick="volver()">← Volver</a><a onclick="salirNexus()" title="Cierra Nexus en este equipo">Salir</a></div></div>
+<div class="hdr"><div class="brand">NEXUS COMERCIAL</div><div class="right"><span>Administración</span><a onclick="volver()">← Volver</a><a onclick="salirNexus()" title="Cierra Nexus en este equipo">Salir</a></div></div>
 <main>
   <div id="lock" class="lock" style="display:none"><h1>PIN Nexus</h1><p class="sub">Ingresa tu PIN. Este equipo lo recordará.</p>
     <input id="k-in" type="password" inputmode="numeric" maxlength="12" autocomplete="current-password" style="width:100%;padding:12px;border:1px solid #CBD5E1;border-radius:10px;font:700 16px 'DM Sans';text-align:center" onkeydown="if(event.key==='Enter')entrar()">
@@ -185,7 +185,7 @@ details.mini{margin-top:12px}details.mini>summary{cursor:pointer;font-weight:800
         <div><label>Negocio</label><select id="a-op"></select></div>
         <div><label>Persona de la red</label><select id="a-red"></select></div>
         <div><label>Recordar el</label><input type="date" id="a-rec"></div>
-        <div style="grid-column:1/-1"><label>Qué pasó</label> <button type="button" class="mic" data-mic="a-res" onclick="dictar('a-res',this)">🎤 Dictar</button><textarea id="a-res" rows="3"></textarea></div>
+        <div style="grid-column:1/-1"><label>Qué pasó</label> <button type="button" class="mic" data-mic="a-res" onclick="dictar('a-res',this)">Dictar</button><textarea id="a-res" rows="3"></textarea></div>
         <div style="grid-column:1/-1"><label>Próximo paso</label><input id="a-prox"></div>
         <div><button class="btn" onclick="guardarAct()">Guardar</button> <span id="a-msg" class="s"></span></div>
       </div></div></details>
@@ -265,10 +265,10 @@ function pintarModelo(){
     ['act','Conversaciones comerciales','Identificación de OPORTUNIDADES (problemas y necesidades)',actMes,'actividades este mes',act.length+' en total'],
     ['pipe','Oportunidades y referidos','Contactos que te presentan nuevos decisores',ab.length,'negocios abiertos',(eqAb||'—')+' equipos en juego · '+rel.length+' referidos'+(pond?' · '+clp(pond*COM_EQ)+'/mes ponderado':'')],
     ['pipe','Clientes BlackGPS','Ventas, relaciones y cartera recurrente',cli.length,'ganados o facturando',(eqFact||0)+' equipos facturando · '+clp(eqFact*COM_EQ)+'/mes']];
-  const MAPA=['🗺️ Mapa de influencias: quién conoce a quién y qué puertas abre','','🎯 Mapa de decisores: quién decide, quién influye y quién usa en cada empresa',''];
+  const MAPA=['Mapa de influencias: quién conoce a quién y qué puertas abre','','Mapa de decisores: quién decide, quién influye y quién usa en cada empresa',''];
   $('m-mod').innerHTML='<div class="mwrap">'+P.map((p,i)=>'<div class="mstep'+(i===3?' fin':'')+'" onclick="ir(\''+p[0]+'\')"><h3>'+(i+1)+'. '+p[1]+'</h3><div class="d">'+p[2]+'</div><div class="ex">'+p[3]+' '+p[4]+' · '+esc(p[5])+'</div>'+(MAPA[i]?'<div class="mp">'+MAPA[i]+'</div>':'')+'</div>').join('<div class="marr">↓</div>')
     +'<div class="mloop">↺ Los clientes satisfechos generan referidos y vuelven a alimentar tu red</div>'
-    +'<details class="acc"><summary>🗺️ Mapa de influencias y decisores: 5 categorías</summary><div class="body" style="padding:6px 16px 10px;font-size:13px">'+CATS.map((c,i)=>'<div class="cat"><span class="k">'+(i+1)+'</span><div><b>'+c[0]+'</b><div class="muted">'+c[1]+'</div><div>'+c[2]+'</div></div></div>').join('')+'<div class="warn" style="margin-top:8px">No son excluyentes: una misma persona puede ser influenciador y decisor. Hay que identificar su influencia real en cada empresa.</div></div></details>'
+    +'<details class="acc"><summary>Mapa de influencias y decisores: 5 categorías</summary><div class="body" style="padding:6px 16px 10px;font-size:13px">'+CATS.map((c,i)=>'<div class="cat"><span class="k">'+(i+1)+'</span><div><b>'+c[0]+'</b><div class="muted">'+c[1]+'</div><div>'+c[2]+'</div></div></div>').join('')+'<div class="warn" style="margin-top:8px">No son excluyentes: una misma persona puede ser influenciador y decisor. Hay que identificar su influencia real en cada empresa.</div></div></details>'
     +'<details class="acc"><summary>¿Qué mide cada paso?</summary><div class="body" style="padding:10px 16px;font-size:13px;line-height:1.6">'
     +'<b>1. Red:</b> contactos y en qué etapa están (Mapeado → Socio). <i>Mapa de influencias:</i> a quién llega cada contacto.<br><b>2. Conversaciones:</b> actividades registradas en el mes.<br><b>3. Oportunidades y referidos:</b> negocios abiertos, equipos en juego y comisión ponderada por etapa. <i>Mapa de decisores:</i> quién decide, quién influye y quién usa el sistema en cada empresa.<br><b>4. Clientes:</b> negocios ganados o facturando y comisión mensual estimada ('+clp(COM_EQ)+' por equipo).</div></details></div>';
 }
@@ -318,8 +318,8 @@ function fichaHTML(x){const pa=proxAct(x.id);const hist=(D.actividades||[]).filt
       +'<div class="det"><div><b>Negocio</b>'+esc(x.oportunidad)+'</div><div><b>Equipos</b>'+(x.equipos||'—')+'</div><div><b>Valor mensual</b>'+(x.equipos?uf(x.equipos*UF_BASE)+' <span class="s">(base)</span>':'—')+'</div><div><b>Etapa</b>'+esc(x.etapa||'Identificada')+'</div><div><b>Próxima actividad</b>'+(pa?esc(pa.recordar_el)+' · '+esc(pa.proximo_paso||pa.resumen):'—')+'</div><div><b>Origen</b>'+esc(x.origen||x.via||'—')+'</div>'
       +(rel.length?'<div><b>Contactos relacionados</b>'+rel.map(r=>esc(r.nombre)+' ('+esc(r.empresa||'')+')').join(', ')+'</div>':'')
       +'<div><b>Foco '+foco(x).toFixed(1)+' · '+QD[cuad(x)][0]+'</b>'+selNota(x.id,'Potencial',x.potencial,['<20 eq.','20-60 eq.','>60 eq.'])+'<br>'+selNota(x.id,'Acceso',x.acceso,['En frío','Me presentan','Directo al que decide'])+'<br>'+selNota(x.id,'Urgencia',x.urgencia,['Sin apuro','Lo exigirán','Exigido ya / vence'])+'</div>'
-      +'<div style="grid-column:1/-1"><b>📝 Notas</b><textarea id="n-'+x.id+'" rows="2" style="width:100%;margin-top:4px;padding:8px;border:1px solid #CBD5E1;border-radius:8px;font:600 13px DM Sans"></textarea><div style="margin:6px 0"><button class="btn sec" onclick="guardarNota('+x.id+',\'n-'+x.id+'\')">Guardar nota</button><button type="button" class="mic" onclick="dictar(\'n-'+x.id+'\',this)">🎤 Dictar</button></div>'+listaNotas(notasDe(x.id))+'</div>'
-      +'<div style="grid-column:1/-1"><b>📝 Actividades ('+hist.length+')</b>'+(hist.length?hist.map(z=>'<div class="nota"><b>'+esc(z.fecha)+' · '+esc(z.tipo||'')+'</b> '+esc(z.resumen||'')+(z.proximo_paso?'<div class="s">→ '+esc(z.proximo_paso)+(z.recordar_el?' · recordar '+esc(z.recordar_el):'')+(z.hecho?' · ✓ hecho':'')+'</div>':'')+'</div>').join(''):'<div class="s">Sin actividades</div>')+'</div>'
+      +'<div style="grid-column:1/-1"><b>Notas</b><textarea id="n-'+x.id+'" rows="2" style="width:100%;margin-top:4px;padding:8px;border:1px solid #CBD5E1;border-radius:8px;font:600 13px DM Sans"></textarea><div style="margin:6px 0"><button class="btn sec" onclick="guardarNota('+x.id+',\'n-'+x.id+'\')">Guardar nota</button><button type="button" class="mic" onclick="dictar(\'n-'+x.id+'\',this)">Dictar</button></div>'+listaNotas(notasDe(x.id))+'</div>'
+      +'<div style="grid-column:1/-1"><b>Actividades ('+hist.length+')</b>'+(hist.length?hist.map(z=>'<div class="nota"><b>'+esc(z.fecha)+' · '+esc(z.tipo||'')+'</b> '+esc(z.resumen||'')+(z.proximo_paso?'<div class="s">→ '+esc(z.proximo_paso)+(z.recordar_el?' · recordar '+esc(z.recordar_el):'')+(z.hecho?' · hecho':'')+'</div>':'')+'</div>').join(''):'<div class="s">Sin actividades</div>')+'</div>'
       +'<div><b>Próximo paso (cartera)</b>'+esc(x.proximo_paso||'')+'</div><div style="display:flex;align-items:center"><button class="btn" onclick="actPara('+x.id+')">＋ Actividad</button></div></div></details>'}
 
 /* ── Hoy y negocios fríos ── */
@@ -335,13 +335,13 @@ function pintarHoy(){
   const sinProx=abiertos.filter(x=>!proxAct(x.id)), frios=abiertos.filter(esFrio);
   $('h-fecha').textContent=new Date().toLocaleDateString('es-CL',{weekday:'long',day:'numeric',month:'long'});
   $('h-kpis').innerHTML=[['Atrasados',atr.length,1],['Para hoy',hoyL.length,0],['Negocios fríos',frios.length,1]].map(k=>'<div class="kpi"><div class="l">'+k[0]+'</div><div class="v"'+(k[2]&&k[1]?' style="color:#D64545"':'')+'>'+k[1]+'</div></div>').join('');
-  const fa=x=>'<div class="row"><div><b>'+esc(x.tipo||'')+'</b> · '+esc(x.resumen||'')+'<div class="s">'+esc(opNombre(x.oportunidad_id)||redNombre(x.red_id)||'')+'</div></div><div class="s">'+esc(x.recordar_el)+'</div><div class="hide-m">'+esc(x.proximo_paso||'')+'</div><div><button class="btn sec" onclick="guardar(\'actividad_hecha\',{id:'+x.id+'})">✓ Hecho</button></div></div>';
+  const fa=x=>'<div class="row"><div><b>'+esc(x.tipo||'')+'</b> · '+esc(x.resumen||'')+'<div class="s">'+esc(opNombre(x.oportunidad_id)||redNombre(x.red_id)||'')+'</div></div><div class="s">'+esc(x.recordar_el)+'</div><div class="hide-m">'+esc(x.proximo_paso||'')+'</div><div><button class="btn sec" onclick="guardar(\'actividad_hecha\',{id:'+x.id+'})">Hecho</button></div></div>';
   const fo=fichaHTML;
-  const acc=(t,l,f,open)=>'<details class="acc"'+(open&&l.length?' open':'')+'><summary>'+t+'<span class="n"><span>'+l.length+'</span></span></summary><div class="body">'+(l.length?l.map(f).join(''):'<div class="empty">Nada por aquí ✓</div>')+'</div></details>';
+  const acc=(t,l,f,open)=>'<details class="acc"'+(open&&l.length?' open':'')+'><summary>'+t+'<span class="n"><span>'+l.length+'</span></span></summary><div class="body">'+(l.length?l.map(f).join(''):'<div class="empty">Nada por aquí </div>')+'</div></details>';
   const top=abiertos.slice().sort((p,q)=>foco(q)-foco(p)).slice(0,5);
   const ft=fichaHTML;
-  $('h-acc').innerHTML=acc('🎯 Top 5 foco',top,ft,true)+acc('⏰ Atrasados',atr,fa,true)+acc('📌 Para hoy',hoyL,fa,true)+acc('🔴 Negocios fríos (más de '+DIAS_FRIO+' días sin actividad)',frios,fo,false)+acc('➡️ Negocios sin próxima actividad',sinProx,fo,false)
-    +'<details class="acc"><summary>📝 Nota rápida<span class="n"><span>'+notasDe(null).length+'</span></span></summary><div class="body" style="padding:12px 16px"><textarea id="n-libre" rows="2" style="width:100%;padding:8px;border:1px solid #CBD5E1;border-radius:8px;font:600 13px DM Sans"></textarea><div style="margin:8px 0"><button class="btn" onclick="guardarNota(null,\'n-libre\')">Guardar nota</button><button type="button" class="mic" onclick="dictar(\'n-libre\',this)">🎤 Dictar</button></div>'+listaNotas(notasDe(null))+'</div></details>';
+  $('h-acc').innerHTML=acc('Top 5 foco',top,ft,true)+acc('Atrasados',atr,fa,true)+acc('Para hoy',hoyL,fa,true)+acc('Negocios fríos (más de '+DIAS_FRIO+' días sin actividad)',frios,fo,false)+acc('Negocios sin próxima actividad',sinProx,fo,false)
+    +'<details class="acc"><summary>Nota rápida<span class="n"><span>'+notasDe(null).length+'</span></span></summary><div class="body" style="padding:12px 16px"><textarea id="n-libre" rows="2" style="width:100%;padding:8px;border:1px solid #CBD5E1;border-radius:8px;font:600 13px DM Sans"></textarea><div style="margin:8px 0"><button class="btn" onclick="guardarNota(null,\'n-libre\')">Guardar nota</button><button type="button" class="mic" onclick="dictar(\'n-libre\',this)">Dictar</button></div>'+listaNotas(notasDe(null))+'</div></details>';
 }
 function actPara(opId){ir('act');const d=document.querySelector('#s-act details.acc');if(d)d.open=true;$('a-op').value=String(opId);$('a-res').focus()}
 
@@ -356,7 +356,7 @@ function dictar(id,btn){
   let fin='';
   REC.onresult=e=>{let tmp='';for(let i=e.resultIndex;i<e.results.length;i++){const r=e.results[i];if(r.isFinal)fin+=r[0].transcript+' ';else tmp+=r[0].transcript}el.value=base+fin+tmp};
   REC.onerror=e=>{if(e.error==='not-allowed')alert('Debes permitir el uso del micrófono.')};
-  REC.onend=()=>{if(REC_BTN){REC_BTN.classList.remove('on');REC_BTN.textContent='🎤 Dictar'}REC=null;REC_BTN=null;el.value=el.value.trim()};
+  REC.onend=()=>{if(REC_BTN){REC_BTN.classList.remove('on');REC_BTN.textContent='Dictar'}REC=null;REC_BTN=null;el.value=el.value.trim()};
   btn.classList.add('on');btn.textContent='■ Detener';REC.start();
 }
 
@@ -394,15 +394,15 @@ function pintarAct(){
   const pend=a.filter(x=>!x.hecho&&x.recordar_el);
   const atr=pend.filter(x=>x.recordar_el<hoy), prox=pend.filter(x=>x.recordar_el>=hoy&&x.recordar_el<=en7), luego=pend.filter(x=>x.recordar_el>en7);
   $('a-kpis').innerHTML=[['Atrasados',atr.length],['Próximos 7 días',prox.length],['Registradas',a.length]].map(k=>'<div class="kpi"><div class="l">'+k[0]+'</div><div class="v"'+(k[0]==='Atrasados'&&k[1]?' style="color:#D64545"':'')+'>'+k[1]+'</div></div>').join('');
-  const fila=(x,btn)=>'<div class="row"><div><b>'+esc(x.tipo||'')+'</b> · '+esc(x.resumen||'')+'<div class="s">'+esc([opNombre(x.oportunidad_id),redNombre(x.red_id)].filter(Boolean).join(' · '))+'</div></div><div class="s">'+esc(x.recordar_el||x.fecha||'')+'</div><div class="hide-m">'+esc(x.proximo_paso||'')+'</div><div>'+(btn?'<button class="btn sec" onclick="guardar(\'actividad_hecha\',{id:'+x.id+'})">✓ Hecho</button>':'<span class="s">'+esc(x.fecha||'')+'</span>')+'</div></div>';
+  const fila=(x,btn)=>'<div class="row"><div><b>'+esc(x.tipo||'')+'</b> · '+esc(x.resumen||'')+'<div class="s">'+esc([opNombre(x.oportunidad_id),redNombre(x.red_id)].filter(Boolean).join(' · '))+'</div></div><div class="s">'+esc(x.recordar_el||x.fecha||'')+'</div><div class="hide-m">'+esc(x.proximo_paso||'')+'</div><div>'+(btn?'<button class="btn sec" onclick="guardar(\'actividad_hecha\',{id:'+x.id+'})">Hecho</button>':'<span class="s">'+esc(x.fecha||'')+'</span>')+'</div></div>';
   const acc=(t,l,btn,open)=>'<details class="acc"'+(open&&l.length?' open':'')+'><summary>'+t+'<span class="n"><span>'+l.length+'</span></span></summary><div class="body">'+(l.length?l.map(x=>fila(x,btn)).join(''):'<div class="empty">Nada por aquí</div>')+'</div></details>';
-  $('a-acc').innerHTML=acc('⏰ Atrasados',atr,true,true)+acc('📅 Próximos 7 días',prox,true,false)+acc('🗓️ Más adelante',luego,true,false)+acc('📚 Historial',a,false,false);
+  $('a-acc').innerHTML=acc('Atrasados',atr,true,true)+acc('Próximos 7 días',prox,true,false)+acc('Más adelante',luego,true,false)+acc('Historial',a,false,false);
 }
 async function guardarAct(){
   const d={fecha:hoyISO(),tipo:$('a-tipo').value,oportunidad_id:$('a-op').value,red_id:$('a-red').value,resumen:$('a-res').value.trim(),proximo_paso:$('a-prox').value.trim(),recordar_el:$('a-rec').value};
   if(!d.resumen){$('a-msg').textContent='Escribe qué pasó.';return}
   $('a-msg').textContent='Guardando…';
-  if(await guardar('actividad',d)){['a-res','a-prox','a-rec'].forEach(i=>$(i).value='');$('a-msg').textContent='Guardado ✓'}
+  if(await guardar('actividad',d)){['a-res','a-prox','a-rec'].forEach(i=>$(i).value='');$('a-msg').textContent='Guardado '}
 }
 
 /* ── Precios ── */
@@ -411,10 +411,10 @@ function pintarPrecios(){
   const p=D.precios||[], v=D.proveedores||[];
   const tabla=l=>l.map(x=>'<div class="row" style="grid-template-columns:1.4fr 90px 90px 1fr"><div><b>'+esc(x.item)+'</b><div class="s">'+esc(x.fuente||'')+'</div></div><div>'+(x.instalacion_uf==null?'<span class="s">—</span>':uf(x.instalacion_uf))+'</div><div>'+(x.mensual_uf==null?'<span class="s">—</span>':uf(x.mensual_uf))+'</div><div>'+tagEst(x.estado)+(x.contrato?' <span class="s">'+esc(x.contrato)+'</span>':'')+'</div></div>').join('');
   const black=p.filter(x=>x.proveedor==='BlackGPS'), comp=[...new Set(p.filter(x=>x.proveedor!=='BlackGPS').map(x=>x.proveedor))];
-  let h='<details class="acc"><summary>⚫ BlackGPS<span class="n"><span>'+black.length+' ítems</span></span></summary><div class="body">'+tabla(black)+'</div></details>';
-  h+='<details class="acc"><summary>🏁 Competencia<span class="n"><span>'+comp.length+' proveedores</span></span></summary><div class="body">'+comp.map(c=>'<div style="padding:8px 16px 0;font-weight:900;color:var(--navy)">'+esc(c)+'</div>'+tabla(p.filter(x=>x.proveedor===c))).join('')+'</div></details>';
+  let h='<details class="acc"><summary>BlackGPS<span class="n"><span>'+black.length+' ítems</span></span></summary><div class="body">'+tabla(black)+'</div></details>';
+  h+='<details class="acc"><summary>Competencia<span class="n"><span>'+comp.length+' proveedores</span></span></summary><div class="body">'+comp.map(c=>'<div style="padding:8px 16px 0;font-weight:900;color:var(--navy)">'+esc(c)+'</div>'+tabla(p.filter(x=>x.proveedor===c))).join('')+'</div></details>';
   const grupos=[...new Set(v.map(x=>x.grupo))];
-  h+='<details class="acc"><summary>🔎 Proveedores por investigar<span class="n"><span>'+v.filter(x=>x.estado!=='Recibido').length+' pendientes</span></span></summary><div class="body">'+grupos.map(g=>'<div style="padding:8px 16px 0;font-weight:900;color:var(--navy)">'+esc(g)+'</div>'+v.filter(x=>x.grupo===g).map(x=>'<div class="row" style="grid-template-columns:1fr 120px"><div>'+esc(x.proveedor)+'</div><div><span class="tag '+(x.estado==='Recibido'?'ok':'')+'">'+esc(x.estado)+'</span></div></div>').join('')).join('')+'</div></details>';
+  h+='<details class="acc"><summary>Proveedores por investigar<span class="n"><span>'+v.filter(x=>x.estado!=='Recibido').length+' pendientes</span></span></summary><div class="body">'+grupos.map(g=>'<div style="padding:8px 16px 0;font-weight:900;color:var(--navy)">'+esc(g)+'</div>'+v.filter(x=>x.grupo===g).map(x=>'<div class="row" style="grid-template-columns:1fr 120px"><div>'+esc(x.proveedor)+'</div><div><span class="tag '+(x.estado==='Recibido'?'ok':'')+'">'+esc(x.estado)+'</span></div></div>').join('')).join('')+'</div></details>';
   $('pr-acc').innerHTML=h;
 }
 
@@ -448,7 +448,7 @@ async function guardarCot(){
   const n=Math.max(1,Number($('o-n').value)||1), it=(D.oferta||[]).filter(x=>PAQ[PK].includes(x.paquete));
   const ins=it.reduce((s,x)=>s+(x.instalacion_uf||0),0)*n, men=it.reduce((s,x)=>s+(x.mensual_uf||0),0)*n;
   $('o-msg').textContent='Guardando…';
-  if(await guardar('cotizacion',{oportunidad_id:$('o-op').value,paquete:PK,equipos:n,instalacion_uf:Math.round(ins*100)/100,mensual_uf:Math.round(men*100)/100}))$('o-msg').textContent='Guardada ✓';
+  if(await guardar('cotizacion',{oportunidad_id:$('o-op').value,paquete:PK,equipos:n,instalacion_uf:Math.round(ins*100)/100,mensual_uf:Math.round(men*100)/100}))$('o-msg').textContent='Guardada ';
 }
 
 /* ── Red ── */
