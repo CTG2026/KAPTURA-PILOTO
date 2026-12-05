@@ -63,6 +63,10 @@ details.acc>summary .p{font-size:11px;color:var(--blue);font-weight:800;min-widt
 details.acc .body{border-top:1px solid var(--border)}
 .row{display:grid;grid-template-columns:1fr 90px 1.2fr 130px;gap:10px;padding:10px 16px;border-bottom:1px solid var(--surface2);font-size:13px;align-items:start}
 .row:last-child{border-bottom:0}.row .s{font-size:12px;color:var(--muted)}
+.frio{color:#D64545;font-weight:800;font-size:11px}
+details.ficha>summary{list-style:none;cursor:pointer}details.ficha>summary::-webkit-details-marker{display:none}
+.ficha .det{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;padding:6px 16px 14px;background:var(--surface2)}
+.ficha .det div{background:#fff;border:1px solid var(--border);border-radius:8px;padding:8px}.ficha .det b{display:block;font-size:11px;color:var(--muted);font-weight:800;text-transform:uppercase;letter-spacing:.04em}
 .empty{padding:10px 16px;color:var(--muted);font-size:12px}
 .sel{font:700 12px 'DM Sans';padding:4px 6px;border:1px solid var(--border);border-radius:6px;background:#fff;color:var(--text);max-width:100%}
 .frm{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;padding:14px 16px}
@@ -80,7 +84,8 @@ details.mini{margin-top:12px}details.mini>summary{cursor:pointer;font-weight:800
 <nav id="nav">
   <div class="t">NEXUS COMERCIAL</div>
   <div class="g" style="margin-top:2px;color:var(--navy)">Somos B2B</div>
-  <button data-s="pipe" class="on" onclick="ir('pipe')">🎯 Pipeline</button>
+  <button data-s="hoy" class="on" onclick="ir('hoy')">☀️ Hoy</button>
+  <button data-s="pipe" onclick="ir('pipe')">🎯 Pipeline</button>
   <button data-s="red" onclick="ir('red')">🤝 Red</button>
   <button data-s="act" onclick="ir('act')">📝 Actividades</button>
   <button data-s="oferta" onclick="ir('oferta')">🧮 Oferta</button>
@@ -99,7 +104,14 @@ details.mini{margin-top:12px}details.mini>summary{cursor:pointer;font-weight:800
   <div id="app">
   <div id="aviso" class="banner" style="display:none"></div>
 
-  <section id="s-pipe" class="screen on">
+  <section id="s-hoy" class="screen on">
+    <h1>Hoy</h1>
+    <div class="sub" id="h-fecha"></div>
+    <div class="kpis" id="h-kpis"></div>
+    <div id="h-acc"></div>
+  </section>
+
+  <section id="s-pipe" class="screen">
     <h1>Pipeline</h1>
     <div class="sub">Empresas que compran · toca una etapa para ver el detalle</div>
     <div class="kpis" id="p-kpis"></div>
@@ -197,7 +209,7 @@ async function entrar(){
   if(ok===true){try{localStorage.setItem('nexus_clave',k)}catch(e){}mostrar()}
   else if(ok===false){$('k-err').textContent='Clave incorrecta.'}
 }
-function pintarTodo(){llenarSelects();pintarCartera();pintarOferta();pintarRed();pintarAct();pintarPrecios();pintarCots()}
+function pintarTodo(){llenarSelects();pintarHoy();pintarCartera();pintarOferta();pintarRed();pintarAct();pintarPrecios();pintarCots()}
 function mostrar(){$('lock').style.display='none';$('app').style.display='block';pintarTodo()}
 function salirNexus(){try{localStorage.removeItem('nexus_clave')}catch(e){}volver()}
 
@@ -219,10 +231,34 @@ function pintarCartera(){
   $('p-acc').innerHTML=ETAPAS.map(([e,p])=>{
     const g=c.filter(x=>(x.etapa||'Identificada')===e);
     const ge=g.reduce((s,x)=>s+(x.equipos||0),0);
-    const rows=g.length?g.map(x=>'<div class="row"><div><b>'+esc(x.oportunidad)+'</b><div class="s"><span class="hz '+hzClass(x.horizonte)+'">'+esc(hzCorto(x.horizonte))+'</span> · origen: '+esc(x.origen||x.via)+'</div></div><div>'+(x.equipos?x.equipos+' eq.':'<span class="s">— eq.</span>')+'</div><div class="hide-m">'+esc(x.proximo_paso)+(x.prox_fecha?'<div class="s">'+esc(x.prox_fecha)+'</div>':'')+'</div><div class="hide-m s">'+esc(x.responsable||'')+'<br><select class="sel" onchange="guardar(\'etapa\',{id:'+x.id+',etapa:this.value})">'+ETAPAS.map(z=>'<option'+(z[0]===(x.etapa||'Identificada')?' selected':'')+'>'+z[0]+'</option>').join('')+'</select></div></div>').join(''):'<div class="empty">Sin negocios en esta etapa</div>';
+    const rows=g.length?g.map(x=>{const pa=proxAct(x.id);const rel=(D.relacionados||[]).filter(r=>(r.oportunidad_ids||[]).includes(x.id));
+      return '<details class="ficha"><summary><div class="row"><div><b>'+esc(x.oportunidad)+'</b>'+(esFrio(x)?' <span class="frio">● '+diasSin(x)+' días sin actividad</span>':'')+'<div class="s"><span class="hz '+hzClass(x.horizonte)+'">'+esc(hzCorto(x.horizonte))+'</span> · '+esc(x.origen||x.via)+'</div></div><div>'+(x.equipos?x.equipos+' eq.':'<span class="s">— eq.</span>')+'</div><div class="hide-m">'+(pa?esc(pa.proximo_paso||pa.resumen)+'<div class="s">'+esc(pa.recordar_el)+'</div>':'<span class="frio">Sin próxima actividad</span>')+'</div><div class="hide-m s" onclick="event.stopPropagation()">'+esc(x.responsable||'')+'<br><select class="sel" onclick="event.stopPropagation()" onchange="guardar(\'etapa\',{id:'+x.id+',etapa:this.value})">'+ETAPAS.map(z=>'<option'+(z[0]===(x.etapa||'Identificada')?' selected':'')+'>'+z[0]+'</option>').join('')+'</select></div></div></summary>'
+      +'<div class="det"><div><b>Negocio</b>'+esc(x.oportunidad)+'</div><div><b>Equipos</b>'+(x.equipos||'—')+'</div><div><b>Valor mensual</b>'+(x.equipos?uf(x.equipos*UF_BASE)+' <span class="s">(base)</span>':'—')+'</div><div><b>Etapa</b>'+esc(x.etapa||'Identificada')+'</div><div><b>Próxima actividad</b>'+(pa?esc(pa.recordar_el)+' · '+esc(pa.proximo_paso||pa.resumen):'—')+'</div><div><b>Origen</b>'+esc(x.origen||x.via||'—')+'</div>'
+      +(rel.length?'<div><b>Contactos relacionados</b>'+rel.map(r=>esc(r.nombre)+' ('+esc(r.empresa||'')+')').join(', ')+'</div>':'')
+      +'<div><b>Próximo paso (cartera)</b>'+esc(x.proximo_paso||'')+'</div><div style="display:flex;align-items:center"><button class="btn" onclick="actPara('+x.id+')">＋ Actividad</button></div></div></details>'}).join(''):'<div class="empty">Sin negocios en esta etapa</div>';
     return '<details class="acc"'+''+'><summary>'+e+'<span class="n"><span>'+g.length+' negocios</span><span>'+(ge||'—')+' eq.</span></span><span class="p">'+p+'%</span></summary><div class="body">'+rows+'</div></details>';
   }).join('');
 }
+
+/* ── Hoy y negocios fríos ── */
+const DIAS_FRIO=21, UF_BASE=0.50;
+function ultimaAct(opId){const a=(D.actividades||[]).filter(x=>x.oportunidad_id==opId).map(x=>x.fecha).sort();return a.length?a[a.length-1]:null}
+function proxAct(opId){const a=(D.actividades||[]).filter(x=>x.oportunidad_id==opId&&!x.hecho&&x.recordar_el).sort((p,q)=>p.recordar_el<q.recordar_el?-1:1);return a[0]||null}
+function diasSin(op){const f=ultimaAct(op.id)||(op.creado||'').slice(0,10);if(!f)return 0;return Math.floor((Date.now()-new Date(f+'T12:00:00'))/864e5)}
+function esFrio(op){return !['Ganada','Facturando','Perdida'].includes(op.etapa||'Identificada')&&diasSin(op)>DIAS_FRIO}
+function pintarHoy(){
+  const hoy=hoyISO(), a=(D.actividades||[]).filter(x=>!x.hecho&&x.recordar_el);
+  const atr=a.filter(x=>x.recordar_el<hoy), hoyL=a.filter(x=>x.recordar_el===hoy);
+  const abiertos=(D.cartera||[]).filter(x=>!['Facturando','Perdida'].includes(x.etapa||'Identificada'));
+  const sinProx=abiertos.filter(x=>!proxAct(x.id)), frios=abiertos.filter(esFrio);
+  $('h-fecha').textContent=new Date().toLocaleDateString('es-CL',{weekday:'long',day:'numeric',month:'long'});
+  $('h-kpis').innerHTML=[['Atrasados',atr.length,1],['Para hoy',hoyL.length,0],['Negocios fríos',frios.length,1]].map(k=>'<div class="kpi"><div class="l">'+k[0]+'</div><div class="v"'+(k[2]&&k[1]?' style="color:#D64545"':'')+'>'+k[1]+'</div></div>').join('');
+  const fa=x=>'<div class="row"><div><b>'+esc(x.tipo||'')+'</b> · '+esc(x.resumen||'')+'<div class="s">'+esc(opNombre(x.oportunidad_id)||redNombre(x.red_id)||'')+'</div></div><div class="s">'+esc(x.recordar_el)+'</div><div class="hide-m">'+esc(x.proximo_paso||'')+'</div><div><button class="btn sec" onclick="guardar(\'actividad_hecha\',{id:'+x.id+'})">✓ Hecho</button></div></div>';
+  const fo=x=>'<div class="row"><div><b>'+esc(x.oportunidad)+'</b><div class="s">'+esc(x.etapa||'Identificada')+' · '+esc(x.responsable||'')+'</div></div><div class="frio">'+(esFrio(x)?diasSin(x)+' días':'')+'</div><div class="hide-m">'+esc(x.proximo_paso||'')+'</div><div><button class="btn sec" onclick="actPara('+x.id+')">＋ Actividad</button></div></div>';
+  const acc=(t,l,f,open)=>'<details class="acc"'+(open&&l.length?' open':'')+'><summary>'+t+'<span class="n"><span>'+l.length+'</span></span></summary><div class="body">'+(l.length?l.map(f).join(''):'<div class="empty">Nada por aquí ✓</div>')+'</div></details>';
+  $('h-acc').innerHTML=acc('⏰ Atrasados',atr,fa,true)+acc('📌 Para hoy',hoyL,fa,true)+acc('🔴 Negocios fríos (más de '+DIAS_FRIO+' días sin actividad)',frios,fo,false)+acc('➡️ Negocios sin próxima actividad',sinProx,fo,false);
+}
+function actPara(opId){ir('act');const d=document.querySelector('#s-act details.acc');if(d)d.open=true;$('a-op').value=String(opId);$('a-res').focus()}
 
 /* ── Guardar ── */
 let SUPA=null;
