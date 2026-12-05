@@ -116,6 +116,19 @@ details.acc>summary .n,details.acc>summary .s,details.acc>summary span[style]{co
 details.acc>summary .p{color:#9EC5FF}
 details.acc.sub>summary{background:#4A5561}
 details.acc .body{background:#fff}
+/* Paleta BlackGPS (de blackgps.com, 05-12): azul noche #011624, amarillo #F4C44E, gris #67737C */
+:root{--navy:#011624;--blue:#011624;--bk:#011624;--bky:#F4C44E;--bkg:#67737C}
+.hdr{background:var(--bk)}
+details.acc>summary{background:var(--bk)!important;color:#fff}
+details.acc>summary .p{color:var(--bky)!important}
+details.acc.sub>summary{background:var(--bky)!important;color:var(--bk)!important}
+details.acc.sub>summary::before,details.acc.sub>summary .n,details.acc.sub>summary .n span{color:var(--bk)!important}
+#nav button.on{background:#FDF1D3;color:var(--bk)}
+.chip.sel,.pk.sel{border-color:var(--bky)!important;background:#FDF1D3!important;color:var(--bk)!important}
+.btn{background:var(--bk)}.btn.sec{background:#fff;color:var(--bk)}
+.mstep{background:#F7F8F8!important;border-color:var(--bk)!important}.mstep .ex{color:var(--bk)}
+.mstep.fin{background:#FDF1D3!important;border-color:var(--bky)!important}
+.mstep .mp{border-color:var(--bky)}
 </style>
 </head>
 <body>
