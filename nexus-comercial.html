@@ -154,7 +154,7 @@ details.acc.sub>summary::before,details.acc.sub>summary .n,details.acc.sub>summa
   <div style="margin-top:auto"></div>
   <button class="nav-volver" onclick="volver()">← Volver a elegir empresa</button>
 </nav>
-<div class="hdr"><div class="brand">NEXUS COMERCIAL</div><div class="right"><span>Administración</span><a onclick="atras()">← Volver</a><a onclick="salirNexus()" title="Cierra Nexus en este equipo">Salir</a></div></div>
+<div class="hdr"><div class="brand">NEXUS COMERCIAL <span id="ver" style="font-size:11px;font-weight:600;opacity:.6"></span></div><div class="right"><span>Administración</span><a onclick="atras()">← Volver</a><a onclick="salirNexus()" title="Cierra Nexus en este equipo">Salir</a></div></div>
 <main>
   <div id="lock" class="lock" style="display:none"><h1>PIN Nexus</h1><p class="sub">Ingresa tu PIN. Este equipo lo recordará.</p>
     <input id="k-in" type="password" inputmode="numeric" maxlength="12" autocomplete="current-password" style="width:100%;padding:12px;border:1px solid #CBD5E1;border-radius:10px;font:700 16px 'DM Sans';text-align:center" onkeydown="if(event.key==='Enter')entrar()">
@@ -272,6 +272,14 @@ details.acc.sub>summary::before,details.acc.sub>summary .n,details.acc.sub>summa
 const SUPA_URL='https://aqunzrukuruwzwywnurq.supabase.co';
 const SUPA_KEY='sb_publishable_70t9UxFlcqYDj7AMybsrHg__IMGNA8C';
 const PREVIEW=false;
+/* ── Versión en la dirección: siempre carga la última (Carlos 07-12-2026) ── */
+const VERSION=30;
+(function(){try{
+  const v=new URLSearchParams(location.search).get('v');
+  if(String(v)!==String(VERSION))history.replaceState(null,'',location.pathname+'?v='+VERSION+location.hash);
+  if(!PREVIEW)fetch('nexus-version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{if(j&&j.v>VERSION)location.replace(location.pathname+'?v='+j.v)}).catch(()=>{});
+}catch(e){}
+document.addEventListener('DOMContentLoaded',()=>{const e=document.getElementById('ver');if(e)e.textContent='v'+VERSION})})();
 const SNAP={};
 let D={cartera:[],oferta:[],red:[]};
 const $=id=>document.getElementById(id);
