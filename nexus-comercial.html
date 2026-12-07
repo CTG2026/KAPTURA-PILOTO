@@ -273,7 +273,7 @@ const SUPA_URL='https://aqunzrukuruwzwywnurq.supabase.co';
 const SUPA_KEY='sb_publishable_70t9UxFlcqYDj7AMybsrHg__IMGNA8C';
 const PREVIEW=false;
 /* ── Versión en la dirección: siempre carga la última (Carlos 07-12-2026) ── */
-const VERSION=30;
+const VERSION=31;
 (function(){try{
   const v=new URLSearchParams(location.search).get('v');
   if(String(v)!==String(VERSION))history.replaceState(null,'',location.pathname+'?v='+VERSION+location.hash);
@@ -299,9 +299,17 @@ function grupos(l,clave,fila,vacio){const m={};l.forEach(x=>{const k=clave(x)||'
 
 /* ── Notas importantes (Carlos 07-12-2026) ── */
 const CAT_N=['General','Cumplimiento','Comercial','Contactos','Instrucción para Claude'];
-function fNota(n){return '<details class="acc sub" data-ni="'+n.id+'"><summary>'+(n.para_claude?'[Claude] ':'')+esc(n.titulo)+'<span class="n"><span>'+esc(n.actualizado?new Date(n.actualizado).toLocaleDateString('es-CL'):'')+'</span></span></summary><div class="body" style="padding:12px 16px">'
+function pendN(n){return (n.preguntas||[]).filter(q=>!q.respuesta).length}
+function fPreg(n){const l=n.preguntas||[];return '<div id="np-'+n.id+'" style="display:none;margin-top:12px;border-top:1px solid #3A3F44;padding-top:10px">'
+  +(l.length?l.map(q=>'<div style="margin-bottom:12px"><div style="font-size:12px"><b>Pregunta</b> <span class="s">'+esc(q.fecha||'')+'</span></div><div style="white-space:pre-wrap;font-size:13px">'+esc(q.pregunta)+'</div>'
+    +'<div style="font-size:12px;margin-top:6px"><b>Respuesta de Claude</b></div><div style="white-space:pre-wrap;font-size:13px;line-height:1.5">'+(q.respuesta?esc(q.respuesta):'<span class="s">Pendiente: pídele a Claude en el chat que responda las preguntas de Notas.</span>')+'</div></div>').join(''):'<div class="s">Sin preguntas</div>')
+  +'<label style="font-size:11px">Nueva pregunta para Claude</label> <button type="button" class="mic" onclick="dictar(\'npq-'+n.id+'\',this)">Dictar</button><textarea id="npq-'+n.id+'" rows="3" style="width:100%;box-sizing:border-box;margin-top:4px;padding:8px;border:1px solid #3A3F44;border-radius:6px;font:inherit;font-size:13px"></textarea>'
+  +'<div style="margin-top:6px"><button class="btn" onclick="preguntarNota('+n.id+')">Guardar pregunta</button></div></div>'}
+function verPreg(id){const e=$('np-'+id);if(e)e.style.display=e.style.display==='none'?'block':'none'}
+async function preguntarNota(id){const v=$('npq-'+id).value.trim();if(!v)return;await guardar('nota_imp_pregunta',{id:id,pregunta:v});setTimeout(()=>{const d=document.querySelector('[data-ni="'+id+'"]');if(d){let e=d;while(e){if(e.tagName==='DETAILS')e.open=true;e=e.parentElement}verPreg(id)}},50)}
+function fNota(n){const pn=pendN(n);return '<details class="acc sub" data-ni="'+n.id+'"><summary>'+(n.para_claude?'[Claude] ':'')+(pn?'[Pregunta pendiente] ':'')+esc(n.titulo)+'<span class="n"><span>'+esc(n.actualizado?new Date(n.actualizado).toLocaleDateString('es-CL'):'')+'</span></span></summary><div class="body" style="padding:12px 16px">'
   +'<div id="nv-'+n.id+'" style="white-space:pre-wrap;font-size:13px;line-height:1.5">'+esc(n.texto||'')+'</div>'
-  +'<div style="margin-top:10px"><button class="btn sec" onclick="editNotaImp('+n.id+')">Editar</button> <button class="btn sec" onclick="borrarNotaImp('+n.id+')">Borrar</button></div></div></details>'}
+  +'<div style="margin-top:10px"><button class="btn sec" onclick="editNotaImp('+n.id+')">Editar</button> <button class="btn sec" onclick="borrarNotaImp('+n.id+')">Borrar</button> <button class="btn sec" onclick="verPreg('+n.id+')">Preguntas ('+(n.preguntas||[]).length+')</button></div>'+fPreg(n)+'</div></details>'}
 function pintarNotas(){const l=D.notas_imp||[];$('ni-acc').innerHTML=grupos(l,x=>x.categoria,fNota,'Sin notas todavía')}
 async function crearNotaImp(){const t=$('ni-tit').value.trim(),x=$('ni-txt').value.trim();if(!t&&!x)return;$('ni-msg').textContent='Guardando…';
   const ok=await guardar('nota_imp',{titulo:t,categoria:$('ni-cat').value,texto:x,para_claude:$('ni-cl').checked||$('ni-cat').value==='Instrucción para Claude'});
@@ -529,6 +537,7 @@ async function guardar(tipo,datos){
     if(tipo==='actividad_borrar'){D.actividades=(D.actividades||[]).filter(a=>a.id!=datos.id)}
     if(tipo==='nota_imp'){D.notas_imp=D.notas_imp||[];D.notas_imp.unshift(Object.assign({id:Date.now(),actualizado:new Date().toISOString()},datos))}
     if(tipo==='nota_imp_editar'){(D.notas_imp||[]).forEach(n=>{if(n.id==datos.id)Object.assign(n,datos,{actualizado:new Date().toISOString()})})}
+    if(tipo==='nota_imp_pregunta'){(D.notas_imp||[]).forEach(n=>{if(n.id==datos.id){n.preguntas=(n.preguntas||[]).concat([{fecha:'hoy',pregunta:datos.pregunta,respuesta:null}])}})}
     if(tipo==='nota_imp_borrar'){D.notas_imp=(D.notas_imp||[]).filter(n=>n.id!=datos.id)}
     if(tipo==='etapa_red'){(D.red||[]).forEach(c=>{if(c.id==datos.id)c.etapa=datos.etapa})}
     pintarTodo();return true}
