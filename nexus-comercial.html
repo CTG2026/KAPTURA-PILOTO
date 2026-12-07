@@ -147,6 +147,7 @@ details.acc.sub>summary::before,details.acc.sub>summary .n,details.acc.sub>summa
   <button data-s="act" onclick="ir('act')">Actividades</button>
   <button data-s="oferta" onclick="ir('oferta')">Oferta</button>
   <button data-s="precios" onclick="ir('precios')">Precios</button>
+  <button data-s="notas" onclick="ir('notas')">Notas</button>
   <button onclick="descargarExcel(this)">Excel</button>
   <div class="g">Otras representaciones</div>
   <button disabled>＋ Próximamente</button>
@@ -238,6 +239,20 @@ details.acc.sub>summary::before,details.acc.sub>summary .n,details.acc.sub>summa
     <div id="a-acc"></div>
   </section>
 
+  <section id="s-notas" class="screen">
+    <h1>Notas</h1>
+    <div class="sub">Notas importantes editables · marca "Instrucción para Claude" para que Claude la lea y la siga</div>
+    <details class="acc"><summary>Nueva nota</summary><div class="body">
+      <div class="frm">
+        <div style="grid-column:1/-1"><label>Título</label><input id="ni-tit"></div>
+        <div><label>Categoría</label><select id="ni-cat"><option>General</option><option>Cumplimiento</option><option>Comercial</option><option>Contactos</option><option>Instrucción para Claude</option></select></div>
+        <div><label><input type="checkbox" id="ni-cl"> Instrucción para Claude</label></div>
+        <div style="grid-column:1/-1"><label>Texto</label> <button type="button" class="mic" onclick="dictar('ni-txt',this)">Dictar</button><textarea id="ni-txt" rows="6"></textarea></div>
+        <div><button class="btn" onclick="crearNotaImp()">Guardar</button> <span id="ni-msg" class="s"></span></div>
+      </div></div></details>
+    <div id="ni-acc"></div>
+  </section>
+
   <section id="s-precios" class="screen">
     <h1>Precios</h1>
     <div class="sub">UF + IVA por vehículo · BlackGPS y competencia</div>
@@ -273,6 +288,24 @@ window.addEventListener('popstate',()=>{if(PILA.length)verPant(PILA.pop())});
 /* agrupar en acordeones de segundo nivel */
 function grupos(l,clave,fila,vacio){const m={};l.forEach(x=>{const k=clave(x)||'Sin clasificar';(m[k]=m[k]||[]).push(x)});const ks=Object.keys(m).sort((a,b)=>a==='Sin clasificar'?1:b==='Sin clasificar'?-1:m[b].length-m[a].length||a.localeCompare(b));
   return ks.length?ks.map(k=>'<details class="acc sub"><summary>'+esc(k)+'<span class="n"><span>'+m[k].length+'</span></span></summary><div class="body">'+m[k].map(fila).join('')+'</div></details>').join(''):'<div class="empty">'+(vacio||'Sin registros')+'</div>'}
+
+/* ── Notas importantes (Carlos 07-12-2026) ── */
+const CAT_N=['General','Cumplimiento','Comercial','Contactos','Instrucción para Claude'];
+function fNota(n){return '<details class="acc sub" data-ni="'+n.id+'"><summary>'+(n.para_claude?'[Claude] ':'')+esc(n.titulo)+'<span class="n"><span>'+esc(n.actualizado?new Date(n.actualizado).toLocaleDateString('es-CL'):'')+'</span></span></summary><div class="body" style="padding:12px 16px">'
+  +'<div id="nv-'+n.id+'" style="white-space:pre-wrap;font-size:13px;line-height:1.5">'+esc(n.texto||'')+'</div>'
+  +'<div style="margin-top:10px"><button class="btn sec" onclick="editNotaImp('+n.id+')">Editar</button> <button class="btn sec" onclick="borrarNotaImp('+n.id+')">Borrar</button></div></div></details>'}
+function pintarNotas(){const l=D.notas_imp||[];$('ni-acc').innerHTML=grupos(l,x=>x.categoria,fNota,'Sin notas todavía')}
+async function crearNotaImp(){const t=$('ni-tit').value.trim(),x=$('ni-txt').value.trim();if(!t&&!x)return;$('ni-msg').textContent='Guardando…';
+  const ok=await guardar('nota_imp',{titulo:t,categoria:$('ni-cat').value,texto:x,para_claude:$('ni-cl').checked||$('ni-cat').value==='Instrucción para Claude'});
+  if(ok){$('ni-tit').value='';$('ni-txt').value='';$('ni-cl').checked=false;$('ni-msg').textContent='Guardada'}else $('ni-msg').textContent=''}
+function editNotaImp(id){const n=(D.notas_imp||[]).find(x=>x.id==id);if(!n)return;const b=$('nv-'+id);
+  b.outerHTML='<div class="frm" id="ne-'+id+'"><div style="grid-column:1/-1"><label>Título</label><input id="ne-tit-'+id+'" value="'+esc(n.titulo)+'"></div>'
+  +'<div><label>Categoría</label><select id="ne-cat-'+id+'">'+CAT_N.map(c=>'<option'+(c===n.categoria?' selected':'')+'>'+c+'</option>').join('')+'</select></div>'
+  +'<div><label><input type="checkbox" id="ne-cl-'+id+'"'+(n.para_claude?' checked':'')+'> Instrucción para Claude</label></div>'
+  +'<div style="grid-column:1/-1"><label>Texto</label><textarea id="ne-txt-'+id+'" rows="12">'+esc(n.texto||'')+'</textarea></div>'
+  +'<div><button class="btn" onclick="guardarEditNota('+id+')">Guardar cambios</button> <button class="btn sec" onclick="pintarNotas()">Cancelar</button></div></div>'}
+async function guardarEditNota(id){await guardar('nota_imp_editar',{id:id,titulo:$('ne-tit-'+id).value.trim(),categoria:$('ne-cat-'+id).value,texto:$('ne-txt-'+id).value,para_claude:$('ne-cl-'+id).checked})}
+async function borrarNotaImp(id){if(!confirm('¿Borrar esta nota? Queda un respaldo.'))return;await guardar('nota_imp_borrar',{id:id})}
 
 /* ── Excel ── */
 const XL=[
@@ -323,7 +356,7 @@ async function entrar(){
   if(ok===true){try{localStorage.setItem('nexus_clave',k)}catch(e){}mostrar()}
   else if(ok===false){$('k-err').textContent='PIN incorrecto. Tras 5 intentos fallidos se bloquea 15 minutos.'}
 }
-function pintarTodo(){llenarSelects();pintarModelo();pintarPlan();pintarHoy();pintarFoco();pintarCartera();pintarOferta();pintarRed();pintarAct();pintarPrecios();pintarCots()}
+function pintarTodo(){llenarSelects();pintarModelo();pintarPlan();pintarHoy();pintarFoco();pintarCartera();pintarOferta();pintarRed();pintarAct();pintarPrecios();pintarCots();pintarNotas()}
 function mostrar(){$('lock').style.display='none';$('app').style.display='block';pintarTodo()}
 function salirNexus(){try{localStorage.removeItem('nexus_clave')}catch(e){}volver()}
 
@@ -486,6 +519,9 @@ async function guardar(tipo,datos){
     if(tipo==='foco'){(D.cartera||[]).forEach(c=>{if(c.id==datos.id)['potencial','acceso','urgencia'].forEach(k=>{if(datos[k])c[k]=Number(datos[k])})})}
     if(tipo==='actividad_editar'){(D.actividades||[]).forEach(a=>{if(a.id==datos.id)Object.assign(a,datos,{recordar_el:datos.recordar_el||null})})}
     if(tipo==='actividad_borrar'){D.actividades=(D.actividades||[]).filter(a=>a.id!=datos.id)}
+    if(tipo==='nota_imp'){D.notas_imp=D.notas_imp||[];D.notas_imp.unshift(Object.assign({id:Date.now(),actualizado:new Date().toISOString()},datos))}
+    if(tipo==='nota_imp_editar'){(D.notas_imp||[]).forEach(n=>{if(n.id==datos.id)Object.assign(n,datos,{actualizado:new Date().toISOString()})})}
+    if(tipo==='nota_imp_borrar'){D.notas_imp=(D.notas_imp||[]).filter(n=>n.id!=datos.id)}
     if(tipo==='etapa_red'){(D.red||[]).forEach(c=>{if(c.id==datos.id)c.etapa=datos.etapa})}
     pintarTodo();return true}
   try{
