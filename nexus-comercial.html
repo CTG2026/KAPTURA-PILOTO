@@ -273,7 +273,7 @@ const SUPA_URL='https://aqunzrukuruwzwywnurq.supabase.co';
 const SUPA_KEY='sb_publishable_70t9UxFlcqYDj7AMybsrHg__IMGNA8C';
 const PREVIEW=false;
 /* ── Versión en la dirección: siempre carga la última (Carlos 07-12-2026) ── */
-const VERSION=32;
+const VERSION=33;
 (function(){try{
   const v=new URLSearchParams(location.search).get('v');
   if(String(v)!==String(VERSION))history.replaceState(null,'',location.pathname+'?v='+VERSION+location.hash);
@@ -475,13 +475,12 @@ function listaNotas(l){return l.length?l.map(n=>'<div class="nota">'+esc(n.texto
 async function guardarNota(opId,inputId){const el=$(inputId);const v=el.value.trim();if(!v)return;if(await guardar('nota',{oportunidad_id:opId==null?'':opId,texto:v}))el.value=''}
 
 /* ── Ficha de negocio ── */
-let FICHA_N=0;
-function fichaHTML(x){const nid='n-'+x.id+'-'+(++FICHA_N);const pa=proxAct(x.id);const hist=(D.actividades||[]).filter(z=>z.oportunidad_id==x.id);const ua=hist[0];const rel=(D.relacionados||[]).filter(r=>(r.oportunidad_ids||[]).includes(x.id));
+function fichaHTML(x){const pa=proxAct(x.id);const hist=(D.actividades||[]).filter(z=>z.oportunidad_id==x.id);const ua=hist[0];const rel=(D.relacionados||[]).filter(r=>(r.oportunidad_ids||[]).includes(x.id));
       return '<details class="ficha"><summary><div class="row"><div><span class="q '+cuad(x)+'" title="'+QD[cuad(x)][0]+'"></span><b>'+esc(x.oportunidad)+'</b>'+(esFrio(x)?' <span class="frio">● '+diasSin(x)+' días sin actividad</span>':'')+'<div class="s"><span class="hz '+hzClass(x.horizonte)+'">'+esc(hzCorto(x.horizonte))+'</span> · '+esc(x.origen||x.via)+'</div></div><div>'+(x.equipos?x.equipos+' eq.':'<span class="s">— eq.</span>')+'</div><div class="hide-m">'+(pa?esc(pa.proximo_paso||pa.resumen)+'<div class="s">'+esc(pa.recordar_el)+'</div>':(ua?'<span class="s">Última: '+esc(ua.fecha)+' · '+esc(ua.tipo||'')+'</span><br>':'')+'<span class="frio">Sin próxima actividad</span>')+'</div><div class="hide-m s" onclick="event.stopPropagation()">'+esc(x.responsable||'')+'<br><select class="sel" onclick="event.stopPropagation()" onchange="guardar(\'etapa\',{id:'+x.id+',etapa:this.value})">'+ETAPAS.map(z=>'<option'+(z[0]===(x.etapa||'Identificada')?' selected':'')+'>'+z[0]+'</option>').join('')+'</select></div></div></summary>'
       +'<div class="det"><div><b>Negocio</b>'+esc(x.oportunidad)+'</div><div><b>Equipos</b>'+(x.equipos||'—')+'</div><div><b>Valor mensual</b>'+(x.equipos?uf(x.equipos*UF_BASE)+' <span class="s">(base)</span>':'—')+'</div><div><b>Etapa</b>'+esc(x.etapa||'Identificada')+'</div><div><b>Próxima actividad</b>'+(pa?esc(pa.recordar_el)+' · '+esc(pa.proximo_paso||pa.resumen):'—')+'</div><div><b>Origen</b>'+esc(x.origen||x.via||'—')+'</div>'
       +(rel.length?'<div><b>Contactos relacionados</b>'+rel.map(r=>esc(r.nombre)+' ('+esc(r.empresa||'')+')').join(', ')+'</div>':'')
       +'<div><b>Foco '+foco(x).toFixed(1)+' · '+QD[cuad(x)][0]+'</b>'+selNota(x.id,'Potencial',x.potencial,['<20 eq.','20-60 eq.','>60 eq.'])+'<br>'+selNota(x.id,'Acceso',x.acceso,['En frío','Me presentan','Directo al que decide'])+'<br>'+selNota(x.id,'Urgencia',x.urgencia,['Sin apuro','Lo exigirán','Exigido ya / vence'])+'</div>'
-      +'<div style="grid-column:1/-1"><b>Notas</b><textarea id="'+nid+'" rows="2" style="width:100%;margin-top:4px;padding:8px;border:1px solid #CBD5E1;border-radius:8px;font:600 13px DM Sans"></textarea><div style="margin:6px 0"><button class="btn sec" onclick="guardarNota('+x.id+',\''+nid+'\')">Guardar nota</button><button type="button" class="mic" onclick="dictar(\''+nid+'\',this)">Dictar</button></div>'+listaNotas(notasDe(x.id))+'</div>'
+      +'<div style="grid-column:1/-1"><b>Notas</b><textarea id="n-'+x.id+'" rows="2" style="width:100%;margin-top:4px;padding:8px;border:1px solid #CBD5E1;border-radius:8px;font:600 13px DM Sans"></textarea><div style="margin:6px 0"><button class="btn sec" onclick="guardarNota('+x.id+',\'n-'+x.id+'\')">Guardar nota</button><button type="button" class="mic" onclick="dictar(\'n-'+x.id+'\',this)">Dictar</button></div>'+listaNotas(notasDe(x.id))+'</div>'
       +'<div style="grid-column:1/-1"><b>Actividades ('+hist.length+')</b>'+(hist.length?hist.map(actItem).join(''):'<div class="s">Sin actividades</div>')+'</div>'
       +'<div><b>Próximo paso (cartera)</b>'+esc(x.proximo_paso||'')+'</div><div style="display:flex;align-items:center"><button class="btn" onclick="actPara('+x.id+')">＋ Actividad</button></div></div></details>'}
 
