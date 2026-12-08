@@ -290,7 +290,7 @@ const SUPA_URL='https://aqunzrukuruwzwywnurq.supabase.co';
 const SUPA_KEY='sb_publishable_70t9UxFlcqYDj7AMybsrHg__IMGNA8C';
 const PREVIEW=false;
 /* ── Versión en la dirección: siempre carga la última (Carlos 07-12-2026) ── */
-const VERSION=37;
+const VERSION=38;
 (function(){try{
   const v=new URLSearchParams(location.search).get('v');
   if(String(v)!==String(VERSION))history.replaceState(null,'',location.pathname+'?v='+VERSION+location.hash);
@@ -653,6 +653,8 @@ const RED_ET=[['Mapeado','En la lista'],['Reconectado','Volvimos a hablar'],['Al
 let RVISTA='etapa', RINF='';
 const INF=['Decisor económico','Decisor técnico u operacional','Influenciador','Conector','Referente o referidor'];
 const INF_C=['Decisor $','Decisor técnico','Influenciador','Conector','Referente'];
+const PASOS=['Investigar','Contactar','Pedir presentación','Definir objetivo','Preparar argumento','Preparar propuesta y oferta','Presentar','Evaluar respuesta','Negociar','Cerrar'];
+const IA_PASOS=['Analizar contacto','Definir objetivo','Preparar argumento','Preparar propuesta y oferta','Evaluar respuesta','Negociar'];
 let RC_N=0, RED_OPEN=null;
 const RTIPOS=['Llamada','Reunión','WhatsApp','Correo','Plan'];
 function filaRed(p){const u='rc'+p.id+'-'+(++RC_N);
@@ -671,8 +673,8 @@ function filaRed(p){const u='rc'+p.id+'-'+(++RC_N);
      +'<div class="s" style="align-self:center">Influencia: '+esc((p.influencia||[]).join(', ')||'— (se marca en Matriz)')+'</div></div>'
      +'<div style="margin-top:6px"><b style="font-size:12px">Oportunidades ligadas</b><div class="rchips">'+(vin.length?vin.map(o=>'<span class="chip">'+esc(o.oportunidad)+' · '+esc(o.etapa||'Identificada')+' <a onclick="rcOp('+p.id+','+o.id+',false)">✕</a></span>').join(''):'<span class="s">Ninguna</span>')+'</div>'
      +'<select onchange="if(this.value)rcOp('+p.id+',this.value,true)"><option value="">＋ Ligar oportunidad…</option>'+ops.filter(o=>!(p.oportunidad_ids||[]).includes(o.id)).map(o=>'<option value="'+o.id+'">'+esc(o.oportunidad)+'</option>').join('')+'</select></div></div>'
-   +'<div class="rsec"><h4>3. Qué hago ahora</h4><div class="rgrid">'
-     +'<select id="'+u+'-proximo_paso">'+opts(['Contactar','Pedir presentación','Investigar'],p.proximo_paso)+'</select>'+'<label class="s">Próximo contacto'+I('prox_contacto','Fecha próximo contacto','date')+'</label></div>'
+   +((D.solicitudes||[]).filter(x=>x.red_id==p.id&&x.estado==='pendiente').map(x=>'<div class="warn" style="margin-top:8px">IA: solicitud pendiente <b>IA-'+x.id+'</b> · '+esc(x.paso)+'</div>').join(''))+'<div class="rsec"><h4>3. Qué hago ahora</h4><div class="rgrid">'
+     +'<select id="'+u+'-proximo_paso">'+opts(PASOS,p.proximo_paso)+'</select>'+'<button class="btn sec" style="margin-top:4px" onclick="pedirIA('+p.id+',$(\''+u+'-proximo_paso\').value)">Pedir a la IA este paso</button>'+'<label class="s">Próximo contacto'+I('prox_contacto','Fecha próximo contacto','date')+'</label></div>'
      +'<textarea id="'+u+'-pregunta" rows="2" placeholder="Qué necesito saber o hacer con este contacto">'+esc(p.pregunta||'')+'</textarea>'
      +'<textarea id="'+u+'-notas" rows="2" placeholder="Datos clave del contacto">'+esc(p.notas||'')+'</textarea>'
      +'<button class="btn" onclick="rcGuardar('+p.id+',\''+u+'\')">Guardar cambios</button></div>'
@@ -710,16 +712,28 @@ function planVenta(id){const p=(D.red||[]).find(x=>x.id==id);if(!p)return;PV=JSO
    +MED.map(([k,t,h])=>{const v=(PV.med[k]||{}).v;return '<tr><td style="width:38%"><b>'+t+'</b><div class="s">'+h+'</div></td><td><div class="sem">'+SEMT.map((x,i)=>'<button type="button" class="'+(v===i?'on'+i:'')+'" onclick="pvSet(\''+k+'\','+i+',this)">'+x+'</button>').join('')+'</div><input id="pv-ev-'+k+'" placeholder="Qué sé (evidencia)" value="'+esc((PV.med[k]||{}).ev||'')+'"></td></tr>'}).join('')+'</table></div>'
    +'<div class="rsec"><h4>2. Lo que me contó (SPIN)</h4>'+SPINQ.map(([k,t,h])=>'<label class="s"><b>'+t+'</b> · '+h+'</label><textarea id="pv-sp-'+k+'" rows="2">'+esc(PV.spin[k]||'')+'</textarea>').join('')+'</div>'
    +'<div class="rsec"><h4>3. Recomendación de la IA</h4>'+(p.ia_recomendacion?'<div class="s">'+esc(String(p.ia_fecha||'').slice(0,10))+'</div><div class="iabox">'+esc(p.ia_recomendacion)+'</div>':'<div class="s">Aún no hay. Guarda el plan y pídele a Claude: «analiza a '+esc(p.nombre)+'».</div>')+'</div>';
-  abrirModal('Plan de venta · '+esc(p.nombre),b,'<button class="btn" onclick="pvGuardar('+id+')">Guardar plan</button><button class="btn sec" onclick="cerrarModal()">Cerrar</button>');pvScore()}
+  MT=JSON.parse(JSON.stringify(p.mesa_trabajo||{}));
+  const MS=[['objetivo','1. Objetivo','Qué quiero lograr con este contacto y para cuándo'],['argumento','2. Argumento y discurso','Qué le digo, en qué orden, con qué evidencia'],['propuesta','3. Propuesta y oferta','Qué le ofrezco: equipos, precio, condiciones'],['evaluacion','4. Evaluación','Cómo respondió, objeciones y siguiente paso']];
+  const mesa='<div class="rgrid"><select id="pv-paso">'+IA_PASOS.map(x=>'<option'+(x===p.proximo_paso?' selected':'')+'>'+x+'</option>').join('')+'</select><button class="btn" onclick="pvGuardar('+id+',true)">Guardar y pedir a la IA</button></div>'
+   +MS.map(([k,t,h])=>'<div class="rsec"><h4>'+t+'</h4><div class="s">'+h+'</div><textarea id="mt-'+k+'" rows="6">'+esc(MT[k]||'')+'</textarea></div>').join('');
+  const tabs='<div class="chips" style="margin-bottom:8px"><button class="chip sel" id="tb-d" onclick="pvTab(\'d\')">Diagnóstico</button><button class="chip" id="tb-m" onclick="pvTab(\'m\')">Mesa de trabajo</button></div>';
+  abrirModal('Plan de venta · '+esc(p.nombre),tabs+'<div id="pt-d">'+b+'</div><div id="pt-m" style="display:none">'+mesa+'</div>','<button class="btn" onclick="pvGuardar('+id+')">Guardar plan</button><button class="btn sec" onclick="cerrarModal()">Cerrar</button>');pvScore()}
+let MT={};
+function pvTab(t){['d','m'].forEach(x=>{$('pt-'+x).style.display=x===t?'':'none';$('tb-'+x).classList.toggle('sel',x===t)})}
 function pvSet(k,v,btn){PV.med[k]=PV.med[k]||{};PV.med[k].v=v;btn.parentNode.querySelectorAll('button').forEach((b,i)=>b.className=(i===v?'on'+v:''));pvScore()}
 function pvScore(){let s=0;MED.forEach(([k])=>{s+=(PV.med[k]&&PV.med[k].v)||0});const e=$('pv-score');if(e)e.textContent=Math.round(s/(MED.length*2)*100)+'%'}
-async function pvGuardar(id){PV.seg=$('pv-seg').value;PV.rol=$('pv-rol').value;MED.forEach(([k])=>{PV.med[k]=PV.med[k]||{};PV.med[k].ev=$('pv-ev-'+k).value.trim()});SPINQ.forEach(([k])=>PV.spin[k]=$('pv-sp-'+k).value.trim());PV.fecha=hoyISO();const d=PV;cerrarModal();RED_OPEN=id;await guardar('red_editar',{id:id,plan_venta:d})}
+async function pvGuardar(id,ia){PV.seg=$('pv-seg').value;PV.rol=$('pv-rol').value;MED.forEach(([k])=>{PV.med[k]=PV.med[k]||{};PV.med[k].ev=$('pv-ev-'+k).value.trim()});SPINQ.forEach(([k])=>PV.spin[k]=$('pv-sp-'+k).value.trim());PV.fecha=hoyISO();const d=PV;['objetivo','argumento','propuesta','evaluacion'].forEach(k=>{const e=$('mt-'+k);if(e)MT[k]=e.value.trim()});const m=MT;const paso=ia?$('pv-paso').value:'';cerrarModal();RED_OPEN=id;
+  if(await guardar('red_editar',{id:id,plan_venta:d,mesa_trabajo:m})&&ia)await pedirIA(id,paso)}
+async function pedirIA(id,paso){const p=(D.red||[]).find(x=>x.id==id)||{};RED_OPEN=id;paso=paso||'Analizar contacto';
+  if(!await guardar('solicitud_ia',{red_id:id,oportunidad_id:(p.oportunidad_ids||[])[0]||'',paso:paso}))return;
+  const sl=(D.solicitudes||[]).filter(x=>x.red_id==id).sort((a,b)=>b.id-a.id)[0];const c=sl?'IA-'+sl.id:'(recarga Nexus)';
+  abrirModal('Solicitud a la IA','<div style="text-align:center;padding:20px 0"><div class="s">'+esc(p.nombre||'')+' · '+esc(paso)+'</div><div style="font-size:40px;font-weight:900;margin:14px 0" id="ia-cod">'+c+'</div><div class="s">Copia este código y pégaselo a Claude en el chat. Claude escribe el resultado en la Mesa de trabajo de este contacto.</div></div>','<button class="btn" onclick="try{navigator.clipboard.writeText(\''+c+'\');this.textContent=\'Copiado\'}catch(e){}">Copiar código</button><button class="btn sec" onclick="cerrarModal()">Cerrar</button>')}
 async function rnDel(nid,rid){if(!confirm('¿Borrar esta nota? Queda un respaldo.'))return;RED_OPEN=rid;await guardar('nota_borrar',{id:nid})}
 function rcAbrir(){if(!RED_OPEN)return;const d=document.querySelector('#r-acc details.rcard[data-id="'+RED_OPEN+'"]');if(!d)return;let e=d;while(e&&e.id!=='r-acc'){if(e.tagName==='DETAILS')e.open=true;e=e.parentElement}}
 function opts(l,v){return '<option value=""'+(v?'':' selected')+'>—</option>'+l.map(o=>'<option'+(o===v?' selected':'')+'>'+o+'</option>').join('')}
 function filaMx(p){const inf=p.influencia||[];return '<div class="mx"><div><b>'+esc(p.nombre)+'</b><div class="s">'+esc([p.cargo,p.empresa_actual].filter(Boolean).join(' · ')||p.donde_esta_hoy_cargo||'')+'</div></div>'
   +'<div><label style="font-size:10px">Cercanía</label><select class="sel" onchange="guardarMx('+p.id+',{cercania_nivel:this.value})">'+opts(['Alta','Media','Baja'],p.cercania_nivel)+'</select></div>'
-  +'<div><label style="font-size:10px">Próximo paso</label><select class="sel" onchange="guardarMx('+p.id+',{proximo_paso:this.value})">'+opts(['Contactar','Pedir presentación','Investigar'],p.proximo_paso)+'</select></div>'
+  +'<div><label style="font-size:10px">Próximo paso</label><select class="sel" onchange="guardarMx('+p.id+',{proximo_paso:this.value})">'+opts(PASOS,p.proximo_paso)+'</select></div>'
   +'<div class="inf">'+INF.map((c,i)=>'<label class="'+(inf.includes(c)?'on':'')+'"><input type="checkbox"'+(inf.includes(c)?' checked':'')+' onchange="togInf('+p.id+',\''+c+'\',this)">'+INF_C[i]+'</label>').join('')+'</div>'
   +'<div class="obs"><div><label style="font-size:10px">Observaciones</label><textarea rows="2" onchange="guardarMx('+p.id+',{observaciones:this.value})">'+esc(p.observaciones||'')+'</textarea></div>'
   +'<div><label style="font-size:10px">Próxima acción</label><input value="'+esc(p.accion_recomendada||'')+'" placeholder="Escríbela tú o pídesela a Claude" onchange="guardarAcc('+p.id+',this)"><div class="org" id="org-'+p.id+'">'+orgTxt(p)+'</div></div></div></div>'}
