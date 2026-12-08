@@ -24,7 +24,7 @@ html,body{background:var(--bg);color:var(--text);font-family:'DM Sans',system-ui
 main{padding:80px 28px 40px 254px;max-width:1400px}
 h1{font-size:22px;font-weight:900;margin-bottom:4px}
 .sub{color:var(--muted);margin-bottom:18px}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:0 0 16px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(140px,100%),1fr));gap:10px;margin:0 0 16px}
 .kpi{background:#fff;border:1px solid var(--border);border-radius:12px;padding:12px}
 .kpi .l{font-size:12px;color:var(--muted);font-weight:700}.kpi .v{font-size:22px;font-weight:900;margin-top:4px}.kpi .p{font-size:11px;color:var(--blue);margin-top:2px}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
@@ -38,7 +38,7 @@ h1{font-size:22px;font-weight:900;margin-bottom:4px}
 .hz{display:inline-block;font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;white-space:nowrap}
 .hz.c{background:#E3F4EA;color:#1F6B43}.hz.m{background:#FFF4D6;color:#8A5A00}.hz.l{background:#E6EEFB;color:#23498A}
 .muted{color:var(--muted)}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:14px}.grid2>*{min-width:0}
 .pkgs{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 14px}
 .pk{border:1px solid var(--border);background:#fff;border-radius:10px;padding:10px 14px;font:800 13px 'DM Sans';cursor:pointer}
 .pk.sel{border-color:var(--blue);background:#E8F0FB;color:var(--navy)}
@@ -100,6 +100,8 @@ details.mini{margin-top:12px}details.mini>summary{cursor:pointer;font-weight:800
 .rbtns{display:flex;gap:6px;flex-wrap:wrap}.rbtns a{font-size:13px;font-weight:700;color:var(--navy);background:#fff;border:1px solid #C9D6E8;border-radius:999px;padding:6px 12px;text-decoration:none}.rbtns a.off{opacity:.35;pointer-events:none}
 .rchips{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0}.rchips a{cursor:pointer;margin-left:4px}.rbody .btn{margin-top:6px}
 @media(max-width:640px){.rgrid{grid-template-columns:1fr}}
+html,body{overflow-x:hidden;max-width:100%}.lnk{cursor:pointer;color:var(--navy);font-weight:700;text-decoration:underline}
+@media(max-width:640px){input,select,textarea{font-size:16px!important}}
 .mloop{text-align:center;font-size:12px;font-weight:700;color:var(--muted);margin:10px 0 14px}
 @media (max-width:900px){.nav-volver{display:none}}
 #r-kpis{grid-template-columns:repeat(3,170px);justify-content:center}
@@ -281,7 +283,7 @@ const SUPA_URL='https://aqunzrukuruwzwywnurq.supabase.co';
 const SUPA_KEY='sb_publishable_70t9UxFlcqYDj7AMybsrHg__IMGNA8C';
 const PREVIEW=false;
 /* ── Versión en la dirección: siempre carga la última (Carlos 07-12-2026) ── */
-const VERSION=35;
+const VERSION=36;
 (function(){try{
   const v=new URLSearchParams(location.search).get('v');
   if(String(v)!==String(VERSION))history.replaceState(null,'',location.pathname+'?v='+VERSION+location.hash);
@@ -597,7 +599,7 @@ async function guardarAct(){
 function tagEst(e){e=e||'';return '<span class="tag '+(/^Cotizado|^Publicado/.test(e)?'ok':/Estimado|Incluido/.test(e)?'est':'no')+'">'+esc(e)+'</span>'}
 function pintarPrecios(){
   const p=D.precios||[], v=D.proveedores||[];
-  const tabla=l=>l.map(x=>'<div class="row" style="grid-template-columns:1.4fr 90px 90px 1fr"><div><b>'+esc(x.item)+'</b><div class="s">'+esc(x.fuente||'')+'</div></div><div>'+(x.instalacion_uf==null?'<span class="s">—</span>':uf(x.instalacion_uf))+'</div><div>'+(x.mensual_uf==null?'<span class="s">—</span>':uf(x.mensual_uf))+'</div><div>'+tagEst(x.estado)+(x.contrato?' <span class="s">'+esc(x.contrato)+'</span>':'')+'</div></div>').join('');
+  const tabla=l=>l.map(x=>'<div class="row" style="grid-template-columns:minmax(0,1.4fr) 64px 64px minmax(0,1fr)"><div><b>'+esc(x.item)+'</b><div class="s">'+esc(x.fuente||'')+'</div></div><div>'+(x.instalacion_uf==null?'<span class="s">—</span>':uf(x.instalacion_uf))+'</div><div>'+(x.mensual_uf==null?'<span class="s">—</span>':uf(x.mensual_uf))+'</div><div>'+tagEst(x.estado)+(x.contrato?' <span class="s">'+esc(x.contrato)+'</span>':'')+'</div></div>').join('');
   const black=p.filter(x=>x.proveedor==='BlackGPS'), comp=[...new Set(p.filter(x=>x.proveedor!=='BlackGPS').map(x=>x.proveedor))];
   let h='<details class="acc"><summary>BlackGPS<span class="n"><span>'+black.length+' ítems</span></span></summary><div class="body">'+tabla(black)+'</div></details>';
   h+='<details class="acc"><summary>Competencia<span class="n"><span>'+comp.length+' proveedores</span></span></summary><div class="body">'+comp.map(c=>'<div style="padding:8px 16px 0;font-weight:900;color:var(--navy)">'+esc(c)+'</div>'+tabla(p.filter(x=>x.proveedor===c))).join('')+'</div></details>';
@@ -649,7 +651,7 @@ const RTIPOS=['Llamada','Reunión','WhatsApp','Correo','Plan'];
 function filaRed(p){const u='rc'+p.id+'-'+(++RC_N);
   const ops=D.cartera||[], vin=(p.oportunidad_ids||[]).map(i=>ops.find(o=>o.id==i)).filter(Boolean);
   const hist=[...(D.actividades||[]).filter(a=>a.red_id==p.id).map(a=>({f:String(a.fecha||''),t:(a.tipo||'Actividad')+': '+(a.resumen||'')+(a.proximo_paso?' → '+a.proximo_paso:'')})),
-    ...(D.notas||[]).filter(n=>n.red_id==p.id).map(n=>({f:String(n.creado||'').slice(0,10),t:'Nota: '+(n.texto||'')}))].sort((x,y)=>x.f<y.f?1:-1);
+    ...(D.notas||[]).filter(n=>n.red_id==p.id).map(n=>({f:String(n.creado||'').slice(0,10),t:'Nota: '+(n.texto||''),nid:n.id}))].sort((x,y)=>x.f<y.f?1:-1);
   const tel=String(p.telefono||'').replace(/[^0-9+]/g,''), wa=tel.replace(/^\+/,'');
   const I=(k,ph,t)=>'<input id="'+u+'-'+k+'" type="'+(t||'text')+'" placeholder="'+ph+'" value="'+esc(p[k]||'')+'">';
   const lk=(ok,href,t)=>ok?'<a href="'+href+'" target="_blank" rel="noopener">'+t+'</a>':'<a class="off">'+t+'</a>';
@@ -671,7 +673,7 @@ function filaRed(p){const u='rc'+p.id+'-'+(++RC_N);
      +'<div class="rgrid" style="margin-top:8px"><select id="'+u+'-at">'+RTIPOS.map(t=>'<option>'+t+'</option>').join('')+'</select><label class="s">Recordar el<input id="'+u+'-ar" type="date"></label></div>'
      +'<textarea id="'+u+'-ax" rows="2" placeholder="Qué pasó (actividad)"></textarea><button class="btn sec" onclick="rcAct('+p.id+',\''+u+'\')">Registrar actividad</button>'
      +'<textarea id="'+u+'-nx" rows="2" placeholder="Nota sobre este contacto (Claude la ordena)" style="margin-top:8px"></textarea><div><button class="btn sec" onclick="rcNota('+p.id+',\''+u+'\')">Agregar nota</button><button type="button" class="mic" onclick="dictar(\''+u+'-nx\',this)">Dictar</button></div></div>'
-   +'<div class="rsec"><h4>5. Historial</h4>'+(hist.length?hist.map(h=>'<div class="nota">'+esc(h.t)+'<div class="s">'+esc(h.f)+'</div></div>').join(''):'<div class="s">Sin actividades ni notas todavía</div>')+'</div>'
+   +'<div class="rsec"><h4>5. Historial</h4>'+(hist.length?hist.map((h,i)=>{const e=u+'-h'+i;return '<div class="nota" id="'+e+'">'+esc(h.t)+'<div class="s">'+esc(h.f)+(h.nid?' · <a class="lnk" onclick="rnEdit('+h.nid+',\''+e+'\','+p.id+')">Editar</a> · <a class="lnk" onclick="rnDel('+h.nid+','+p.id+')">Borrar</a>':'')+'</div></div>'}).join(''):'<div class="s">Sin actividades ni notas todavía</div>')+'</div>'
    +'</div></details>'}
 async function rcGuardar(id,u){const v=k=>{const e=$(u+'-'+k);return e?e.value:''};const p=(D.red||[]).find(x=>x.id==id)||{};
   const ed={id:id};['nombre','cargo','empresa_actual','telefono','correo','linkedin','puede_abrir_puertas_a','pregunta','notas','prox_contacto'].forEach(k=>ed[k]=v(k).trim());
@@ -683,6 +685,9 @@ async function rcOp(id,opId,add){const p=(D.red||[]).find(x=>x.id==id);if(!p)ret
 async function rcAct(id,u){const t=$(u+'-ax').value.trim();if(!t)return;const p=(D.red||[]).find(x=>x.id==id)||{};RED_OPEN=id;
   await guardar('actividad',{fecha:hoyISO(),tipo:$(u+'-at').value,red_id:id,oportunidad_id:(p.oportunidad_ids||[])[0]||'',resumen:t,proximo_paso:'',recordar_el:$(u+'-ar').value||''})}
 async function rcNota(id,u){const t=$(u+'-nx').value.trim();if(!t)return;RED_OPEN=id;await guardar('nota',{oportunidad_id:'',red_id:id,texto:t})}
+function rnEdit(nid,e,rid){const n=(D.notas||[]).find(x=>x.id==nid);if(!n)return;$(e).innerHTML='<textarea id="'+e+'-t" rows="3">'+esc(n.texto||'')+'</textarea><div><button class="btn sec" onclick="rnSave('+nid+',\''+e+'\','+rid+')">Guardar</button><button class="btn sec" onclick="pintarRed()">Cancelar</button></div>'}
+async function rnSave(nid,e,rid){const t=$(e+'-t').value.trim();if(!t)return;RED_OPEN=rid;await guardar('nota_editar',{id:nid,texto:t})}
+async function rnDel(nid,rid){if(!confirm('¿Borrar esta nota? Queda un respaldo.'))return;RED_OPEN=rid;await guardar('nota_borrar',{id:nid})}
 function rcAbrir(){if(!RED_OPEN)return;const d=document.querySelector('#r-acc details.rcard[data-id="'+RED_OPEN+'"]');if(!d)return;let e=d;while(e&&e.id!=='r-acc'){if(e.tagName==='DETAILS')e.open=true;e=e.parentElement}}
 function opts(l,v){return '<option value=""'+(v?'':' selected')+'>—</option>'+l.map(o=>'<option'+(o===v?' selected':'')+'>'+o+'</option>').join('')}
 function filaMx(p){const inf=p.influencia||[];return '<div class="mx"><div><b>'+esc(p.nombre)+'</b><div class="s">'+esc([p.cargo,p.empresa_actual].filter(Boolean).join(' · ')||p.donde_esta_hoy_cargo||'')+'</div></div>'
