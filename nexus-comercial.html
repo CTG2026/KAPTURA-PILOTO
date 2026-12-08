@@ -102,6 +102,13 @@ details.mini{margin-top:12px}details.mini>summary{cursor:pointer;font-weight:800
 @media(max-width:640px){.rgrid{grid-template-columns:1fr}}
 html,body{overflow-x:hidden;max-width:100%}.lnk{cursor:pointer;color:var(--navy);font-weight:700;text-decoration:underline}
 @media(max-width:640px){input,select,textarea{font-size:16px!important}}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:999;display:flex;justify-content:center}.modal>div{background:#fff;width:100%;max-width:760px;display:flex;flex-direction:column;height:100%;max-height:100dvh}
+.mhd{padding:12px 16px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;font-weight:800}.mbd{padding:12px 16px;overflow-y:auto;flex:1}.mft{padding:10px 16px;border-top:1px solid var(--border);display:flex;gap:8px}
+.mbd textarea,.mbd input,.mbd select{width:100%;padding:8px;border:1px solid #CBD5E1;border-radius:8px;font:600 14px 'DM Sans';margin-top:4px}.mbd textarea.big{min-height:65vh;font-size:16px;line-height:1.5}
+.mtx{width:100%;border-collapse:collapse}.mtx td{padding:8px 4px;border-bottom:1px solid var(--border);vertical-align:top;font-size:13px}
+.sem{display:flex;gap:4px}.sem button{flex:1;border:1px solid #CBD5E1;background:#fff;border-radius:8px;padding:7px 2px;font:700 12px 'DM Sans';cursor:pointer}.sem button.on0{background:#FDE2E2}.sem button.on1{background:#FDF1D3}.sem button.on2{background:#DFF3E6}
+.score{font-size:16px;font-weight:900}.iabox{white-space:pre-wrap;background:#F7F8F8;border:1px solid var(--border);border-radius:10px;padding:10px;font-size:14px;line-height:1.5}
+@media(max-width:640px){.mtx td{display:block;width:auto!important;border:0;padding:4px 0}.mtx tr{display:block;border-bottom:1px solid var(--border);padding:6px 0}}
 .mloop{text-align:center;font-size:12px;font-weight:700;color:var(--muted);margin:10px 0 14px}
 @media (max-width:900px){.nav-volver{display:none}}
 #r-kpis{grid-template-columns:repeat(3,170px);justify-content:center}
@@ -283,7 +290,7 @@ const SUPA_URL='https://aqunzrukuruwzwywnurq.supabase.co';
 const SUPA_KEY='sb_publishable_70t9UxFlcqYDj7AMybsrHg__IMGNA8C';
 const PREVIEW=false;
 /* ── Versión en la dirección: siempre carga la última (Carlos 07-12-2026) ── */
-const VERSION=36;
+const VERSION=37;
 (function(){try{
   const v=new URLSearchParams(location.search).get('v');
   if(String(v)!==String(VERSION))history.replaceState(null,'',location.pathname+'?v='+VERSION+location.hash);
@@ -669,7 +676,7 @@ function filaRed(p){const u='rc'+p.id+'-'+(++RC_N);
      +'<textarea id="'+u+'-pregunta" rows="2" placeholder="Qué necesito saber o hacer con este contacto">'+esc(p.pregunta||'')+'</textarea>'
      +'<textarea id="'+u+'-notas" rows="2" placeholder="Datos clave del contacto">'+esc(p.notas||'')+'</textarea>'
      +'<button class="btn" onclick="rcGuardar('+p.id+',\''+u+'\')">Guardar cambios</button></div>'
-   +'<div class="rsec"><h4>4. Trabajarlo</h4><div class="rbtns">'+lk(tel,'tel:'+tel,'Llamar')+lk(wa,'https://wa.me/'+wa,'WhatsApp')+lk(p.correo,'mailto:'+esc(p.correo||''),'Correo')+lk(p.linkedin,esc(p.linkedin||''),'LinkedIn')+'</div>'
+   +'<div class="rsec"><h4>4. Trabajarlo</h4><button class="btn" style="width:100%;margin:0 0 8px" onclick="planVenta('+p.id+')">Plan de venta (IA)'+(p.plan_venta&&p.plan_venta.fecha?' · actualizado '+esc(p.plan_venta.fecha):'')+'</button>'+(p.ia_recomendacion?'<details class="acc sub"><summary>Recomendación IA</summary><div class="iabox">'+esc(p.ia_recomendacion)+'</div></details>':'')+'<div class="rbtns">'+lk(tel,'tel:'+tel,'Llamar')+lk(wa,'https://wa.me/'+wa,'WhatsApp')+lk(p.correo,'mailto:'+esc(p.correo||''),'Correo')+lk(p.linkedin,esc(p.linkedin||''),'LinkedIn')+'</div>'
      +'<div class="rgrid" style="margin-top:8px"><select id="'+u+'-at">'+RTIPOS.map(t=>'<option>'+t+'</option>').join('')+'</select><label class="s">Recordar el<input id="'+u+'-ar" type="date"></label></div>'
      +'<textarea id="'+u+'-ax" rows="2" placeholder="Qué pasó (actividad)"></textarea><button class="btn sec" onclick="rcAct('+p.id+',\''+u+'\')">Registrar actividad</button>'
      +'<textarea id="'+u+'-nx" rows="2" placeholder="Nota sobre este contacto (Claude la ordena)" style="margin-top:8px"></textarea><div><button class="btn sec" onclick="rcNota('+p.id+',\''+u+'\')">Agregar nota</button><button type="button" class="mic" onclick="dictar(\''+u+'-nx\',this)">Dictar</button></div></div>'
@@ -685,8 +692,28 @@ async function rcOp(id,opId,add){const p=(D.red||[]).find(x=>x.id==id);if(!p)ret
 async function rcAct(id,u){const t=$(u+'-ax').value.trim();if(!t)return;const p=(D.red||[]).find(x=>x.id==id)||{};RED_OPEN=id;
   await guardar('actividad',{fecha:hoyISO(),tipo:$(u+'-at').value,red_id:id,oportunidad_id:(p.oportunidad_ids||[])[0]||'',resumen:t,proximo_paso:'',recordar_el:$(u+'-ar').value||''})}
 async function rcNota(id,u){const t=$(u+'-nx').value.trim();if(!t)return;RED_OPEN=id;await guardar('nota',{oportunidad_id:'',red_id:id,texto:t})}
-function rnEdit(nid,e,rid){const n=(D.notas||[]).find(x=>x.id==nid);if(!n)return;$(e).innerHTML='<textarea id="'+e+'-t" rows="3">'+esc(n.texto||'')+'</textarea><div><button class="btn sec" onclick="rnSave('+nid+',\''+e+'\','+rid+')">Guardar</button><button class="btn sec" onclick="pintarRed()">Cancelar</button></div>'}
-async function rnSave(nid,e,rid){const t=$(e+'-t').value.trim();if(!t)return;RED_OPEN=rid;await guardar('nota_editar',{id:nid,texto:t})}
+function abrirModal(t,body,foot){cerrarModal();const m=document.createElement('div');m.id='modal';m.className='modal';m.innerHTML='<div><div class="mhd"><span>'+t+'</span><a class="lnk" onclick="cerrarModal()">Cerrar ✕</a></div><div class="mbd">'+body+'</div><div class="mft">'+(foot||'')+'</div></div>';document.body.appendChild(m);document.body.style.overflow='hidden'}
+function cerrarModal(){const m=document.getElementById('modal');if(m)m.remove();document.body.style.overflow=''}
+function rnEdit(nid,e,rid){const n=(D.notas||[]).find(x=>x.id==nid);if(!n)return;abrirModal('Editar nota','<textarea id="mn-t" class="big">'+esc(n.texto||'')+'</textarea>','<button class="btn" onclick="rnSave('+nid+','+rid+')">Guardar</button><button class="btn sec" onclick="cerrarModal()">Cancelar</button>');setTimeout(()=>{const t=$('mn-t');if(t)t.focus()},50)}
+async function rnSave(nid,rid){const t=$('mn-t').value.trim();if(!t)return;cerrarModal();RED_OPEN=rid;await guardar('nota_editar',{id:nid,texto:t})}
+/* ── Plan de venta (MEDDICC + SPIN) · Carlos 08-12-2026 ── */
+const SEGS=['Contratista minero','Minera (mandante)','Energía','Transporte de carga','Última milla','Transporte de personal','Refrigerados','Construcción','Forestal / agro','Otro'];
+const ROLES=['HSEC / prevención','Operaciones / flota','Finanzas / compras','Gerencia general','Mantención','Otro'];
+const MED=[['m','Métrica','¿Qué resultado medible quiere mejorar? (accidentes, combustible, multas, cumplimiento)'],['e','Comprador económico','¿Quién aprueba el gasto?'],['dc','Criterios de decisión','¿Qué exige para elegir? (integración al mandante, precio, permanencia, cámaras)'],['dp','Proceso de decisión','¿Qué pasos y plazos tiene para comprar? (cotizaciones, licitación, SICEP)'],['i','Dolor identificado','¿Qué problema concreto tiene hoy?'],['c','Campeón interno','¿Quién empuja a Black por dentro?'],['co','Competencia','¿Qué GPS tiene hoy y cuándo vence su contrato?']];
+const SPINQ=[['s','Situación','Cómo opera hoy: flota, GPS actual, faenas'],['p','Problema','Qué le falla o le preocupa'],['i','Implicación','Qué le cuesta ese problema: multas, accidentes, contrato'],['n','Necesidad-beneficio','Qué ganaría si lo resuelve']];
+const SEMT=['No','Sospecha','Confirmado'];let PV={};
+function planVenta(id){const p=(D.red||[]).find(x=>x.id==id);if(!p)return;PV=JSON.parse(JSON.stringify(p.plan_venta||{}));PV.med=PV.med||{};PV.spin=PV.spin||{};
+  const ops=(p.oportunidad_ids||[]).map(i=>(D.cartera||[]).find(o=>o.id==i)).filter(Boolean).map(o=>o.oportunidad).join(', ')||'Ninguna ligada';
+  const sel=(id,l,v,ph)=>'<select id="'+id+'"><option value="">'+ph+'</option>'+l.map(o=>'<option'+(o===v?' selected':'')+'>'+o+'</option>').join('')+'</select>';
+  const b='<div class="s">Oportunidad: <b>'+esc(ops)+'</b></div><div class="rgrid">'+sel('pv-seg',SEGS,PV.seg,'Segmento…')+sel('pv-rol',ROLES,PV.rol,'Rol del contacto…')+'</div>'
+   +'<div class="rsec"><h4>1. Calificación del negocio (MEDDICC) · avance <span id="pv-score" class="score"></span></h4><table class="mtx">'
+   +MED.map(([k,t,h])=>{const v=(PV.med[k]||{}).v;return '<tr><td style="width:38%"><b>'+t+'</b><div class="s">'+h+'</div></td><td><div class="sem">'+SEMT.map((x,i)=>'<button type="button" class="'+(v===i?'on'+i:'')+'" onclick="pvSet(\''+k+'\','+i+',this)">'+x+'</button>').join('')+'</div><input id="pv-ev-'+k+'" placeholder="Qué sé (evidencia)" value="'+esc((PV.med[k]||{}).ev||'')+'"></td></tr>'}).join('')+'</table></div>'
+   +'<div class="rsec"><h4>2. Lo que me contó (SPIN)</h4>'+SPINQ.map(([k,t,h])=>'<label class="s"><b>'+t+'</b> · '+h+'</label><textarea id="pv-sp-'+k+'" rows="2">'+esc(PV.spin[k]||'')+'</textarea>').join('')+'</div>'
+   +'<div class="rsec"><h4>3. Recomendación de la IA</h4>'+(p.ia_recomendacion?'<div class="s">'+esc(String(p.ia_fecha||'').slice(0,10))+'</div><div class="iabox">'+esc(p.ia_recomendacion)+'</div>':'<div class="s">Aún no hay. Guarda el plan y pídele a Claude: «analiza a '+esc(p.nombre)+'».</div>')+'</div>';
+  abrirModal('Plan de venta · '+esc(p.nombre),b,'<button class="btn" onclick="pvGuardar('+id+')">Guardar plan</button><button class="btn sec" onclick="cerrarModal()">Cerrar</button>');pvScore()}
+function pvSet(k,v,btn){PV.med[k]=PV.med[k]||{};PV.med[k].v=v;btn.parentNode.querySelectorAll('button').forEach((b,i)=>b.className=(i===v?'on'+v:''));pvScore()}
+function pvScore(){let s=0;MED.forEach(([k])=>{s+=(PV.med[k]&&PV.med[k].v)||0});const e=$('pv-score');if(e)e.textContent=Math.round(s/(MED.length*2)*100)+'%'}
+async function pvGuardar(id){PV.seg=$('pv-seg').value;PV.rol=$('pv-rol').value;MED.forEach(([k])=>{PV.med[k]=PV.med[k]||{};PV.med[k].ev=$('pv-ev-'+k).value.trim()});SPINQ.forEach(([k])=>PV.spin[k]=$('pv-sp-'+k).value.trim());PV.fecha=hoyISO();const d=PV;cerrarModal();RED_OPEN=id;await guardar('red_editar',{id:id,plan_venta:d})}
 async function rnDel(nid,rid){if(!confirm('¿Borrar esta nota? Queda un respaldo.'))return;RED_OPEN=rid;await guardar('nota_borrar',{id:nid})}
 function rcAbrir(){if(!RED_OPEN)return;const d=document.querySelector('#r-acc details.rcard[data-id="'+RED_OPEN+'"]');if(!d)return;let e=d;while(e&&e.id!=='r-acc'){if(e.tagName==='DETAILS')e.open=true;e=e.parentElement}}
 function opts(l,v){return '<option value=""'+(v?'':' selected')+'>—</option>'+l.map(o=>'<option'+(o===v?' selected':'')+'>'+o+'</option>').join('')}
