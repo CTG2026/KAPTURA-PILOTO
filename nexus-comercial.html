@@ -109,6 +109,7 @@ html,body{overflow-x:hidden;max-width:100%}.lnk{cursor:pointer;color:var(--navy)
 .sem{display:flex;gap:4px}.sem button{flex:1;border:1px solid #CBD5E1;background:#fff;border-radius:8px;padding:7px 2px;font:700 12px 'DM Sans';cursor:pointer}.sem button.on0{background:#FDE2E2}.sem button.on1{background:#FDF1D3}.sem button.on2{background:#DFF3E6}
 .score{font-size:16px;font-weight:900}.iabox{white-space:pre-wrap;background:#F7F8F8;border:1px solid var(--border);border-radius:10px;padding:10px;font-size:14px;line-height:1.5}
 @media(max-width:640px){.mtx td{display:block;width:auto!important;border:0;padding:4px 0}.mtx tr{display:block;border-bottom:1px solid var(--border);padding:6px 0}}
+.coachb{background:var(--bky,#F5C24B)!important;color:#111!important;border:1px solid var(--bk,#111)!important;margin-left:6px}
 .mloop{text-align:center;font-size:12px;font-weight:700;color:var(--muted);margin:10px 0 14px}
 @media (max-width:900px){.nav-volver{display:none}}
 #r-kpis{grid-template-columns:repeat(3,170px);justify-content:center}
@@ -290,7 +291,7 @@ const SUPA_URL='https://aqunzrukuruwzwywnurq.supabase.co';
 const SUPA_KEY='sb_publishable_70t9UxFlcqYDj7AMybsrHg__IMGNA8C';
 const PREVIEW=false;
 /* ── Versión en la dirección: siempre carga la última (Carlos 07-12-2026) ── */
-const VERSION=38;
+const VERSION=39;
 (function(){try{
   const v=new URLSearchParams(location.search).get('v');
   if(String(v)!==String(VERSION))history.replaceState(null,'',location.pathname+'?v='+VERSION+location.hash);
@@ -425,12 +426,15 @@ function pintarModelo(){
   const pend=t=>(D.notas||[]).filter(n=>!n.ordenada&&String(n.texto||'').startsWith('['+t+']')).length;
   $('m-mod').innerHTML='<div class="mwrap">'+B.map((x,i)=>{const id='nb-'+x[0];const np=pend(x[1]);
     return '<div class="mstep'+(i===3?' fin':'')+'" onclick="ir(\''+x[2].replace(/^pnotas$/,'notas')+'\')"><h3>'+x[3]+'</h3><div class="d">'+x[4]+'</div><div class="ex">'+esc(x[5])+'</div><div class="mlks">'+x[6]+'</div>'
-      +'<div class="mnota" onclick="event.stopPropagation()"><textarea id="'+id+'" rows="2" placeholder="Nota de '+x[1].toLowerCase()+' (Claude la ordena después)"></textarea><div><button class="btn sec" onclick="guardarNotaBloque(\''+x[1]+'\',\''+id+'\')">Guardar nota</button><button type="button" class="mic" onclick="dictar(\''+id+'\',this)">Dictar</button>'+(np?'<span class="s"> '+np+' por ordenar</span>':'')+'</div></div></div>'}).join('<div class="marr">↓</div>')
+      +'<div class="mnota" onclick="event.stopPropagation()"><textarea id="'+id+'" rows="2" placeholder="Nota de '+x[1].toLowerCase()+' (Claude la ordena después)"></textarea><div><button class="btn sec" onclick="guardarNotaBloque(\''+x[1]+'\',\''+id+'\')">Guardar nota</button><button type="button" class="mic" onclick="dictar(\''+id+'\',this)">Dictar</button>'+coachBtn(x[1])+(np?'<span class="s"> '+np+' por ordenar</span>':'')+'</div></div></div>'}).join('<div class="marr">↓</div>')
     +'<div class="mloop">↺ Los clientes satisfechos generan referidos y vuelven a alimentar el mercado y tu red</div>'
     +'<details class="acc"><summary>Mapa de influencias y decisores: 5 categorías</summary><div class="body" style="padding:6px 16px 10px;font-size:13px">'+CATS.map((c,i)=>'<div class="cat"><span class="k">'+(i+1)+'</span><div><b>'+c[0]+'</b><div class="muted">'+c[1]+'</div><div>'+c[2]+'</div></div></div>').join('')+'<div class="warn" style="margin-top:8px">No son excluyentes: una misma persona puede ser influenciador y decisor. Hay que identificar su influencia real en cada empresa.</div></div></details>'
     +'<details class="acc"><summary>¿Qué mide cada bloque?</summary><div class="body" style="padding:10px 16px;font-size:13px;line-height:1.6">'
     +'<b>1. Mercado:</b> notas de mercado y cumplimiento, precios de la competencia, plan y cartera minera.<br><b>2. Comercial:</b> contactos por etapa (Mapeado → Socio), mapa de influencias y decisores de cada oportunidad.<br><b>3. Activación:</b> negocios abiertos, equipos en juego, actividades del mes y comisión ponderada por etapa.<br><b>4. Clientes:</b> negocios ganados o facturando y comisión mensual estimada ('+clp(COM_EQ)+' por equipo).<br><b>Notas:</b> se guardan con el nombre del bloque; Claude las procesa y las ubica en el flujo.</div></details></div>';
 }
+function coachNota(b){return (D.notas_imp||[]).find(n=>n.categoria==='Mejora continua'&&n.titulo==='Coach · '+b)}
+function coachBtn(b){const n=coachNota(b);return '<button type="button" class="btn coachb" onclick="verCoach(\''+b+'\')">Coach'+(n&&n.actualizado?' · '+new Date(n.actualizado).toLocaleDateString('es-CL',{day:'2-digit',month:'2-digit'}):'')+'</button>'}
+function verCoach(b){const n=coachNota(b);abrirModal('Coach comercial · '+b,n?'<div class="iabox">'+esc(n.texto||'')+'</div>':'<div class="s">El coach aún no ha revisado este bloque. Revisa cada hora y escribe aquí cuando hay cambios tuyos.</div>','<button class="btn sec" onclick="cerrarModal()">Cerrar</button>')}
 async function guardarNotaBloque(bloque,id){const el=$(id);const v=el.value.trim();if(!v)return;if(await guardar('nota',{oportunidad_id:'',texto:'['+bloque+'] '+v}))el.value=''}
 
 /* ── Plan de acción (Carlos 05-12-2026) ── */
