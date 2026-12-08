@@ -92,6 +92,8 @@ details.mini{margin-top:12px}details.mini>summary{cursor:pointer;font-weight:800
 .mstep .mp{display:inline-block;margin-top:8px;background:#fff;border:1px solid #C9D6E8;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;color:var(--navy)}
 .mstep .ex{font-size:12px;color:var(--navy);font-weight:700;margin-top:6px}
 .marr{text-align:center;color:var(--muted);font-size:14px;margin:6px 0}
+.mlks{margin-top:8px;display:flex;gap:6px;justify-content:center;flex-wrap:wrap}.mlk{font-size:12px;font-weight:700;color:var(--navy);background:#fff;border:1px solid #C9D6E8;border-radius:999px;padding:3px 10px;cursor:pointer}
+.mnota{margin-top:10px;text-align:left}.mnota textarea{width:100%;padding:8px;border:1px solid #CBD5E1;border-radius:8px;font:600 13px 'DM Sans'}.mnota>div{margin-top:6px}
 .mloop{text-align:center;font-size:12px;font-weight:700;color:var(--muted);margin:10px 0 14px}
 @media (max-width:900px){.nav-volver{display:none}}
 #r-kpis{grid-template-columns:repeat(3,170px);justify-content:center}
@@ -165,7 +167,7 @@ details.acc.sub>summary::before,details.acc.sub>summary .n,details.acc.sub>summa
 
   <section id="s-modelo" class="screen on">
     <h1>Modelo comercial</h1>
-    <div class="sub">La gran foto · toca un paso para ir al detalle</div>
+    <div class="sub">La gran foto · toca un bloque para ir al detalle · deja tus notas en el bloque donde trabajas</div>
     <div id="m-mod"></div>
   </section>
 
@@ -273,7 +275,7 @@ const SUPA_URL='https://aqunzrukuruwzwywnurq.supabase.co';
 const SUPA_KEY='sb_publishable_70t9UxFlcqYDj7AMybsrHg__IMGNA8C';
 const PREVIEW=false;
 /* ── Versión en la dirección: siempre carga la última (Carlos 07-12-2026) ── */
-const VERSION=33;
+const VERSION=34;
 (function(){try{
   const v=new URLSearchParams(location.search).get('v');
   if(String(v)!==String(VERSION))history.replaceState(null,'',location.pathname+'?v='+VERSION+location.hash);
@@ -385,7 +387,7 @@ const CATS=[['Decisor económico','Gerente general, gerente de operaciones, due�
 ['Referente o referidor','Conocen el mercado, las empresas y sus necesidades, pero no necesariamente tienen acceso directo a los decisores.','Pueden identificar empresas y recomendarte a quién contactar.']];
 
 function pintarModelo(){
-  const red=D.red||[], act=D.actividades||[], car=D.cartera||[], rel=D.relacionados||[];
+  const red=D.red||[], act=D.actividades||[], car=D.cartera||[], rel=D.relacionados||[], ni=D.notas_imp||[];
   const mes=hoyISO().slice(0,7), actMes=act.filter(x=>String(x.fecha||'').startsWith(mes)).length;
   const prob=e=>(ETAPAS.find(x=>x[0]===e)||[0,0])[1]/100;
   const ab=car.filter(x=>!['Ganada','Facturando','Perdida'].includes(x.etapa||'Identificada'));
@@ -393,19 +395,28 @@ function pintarModelo(){
   const cli=car.filter(x=>['Ganada','Facturando'].includes(x.etapa)), fact=car.filter(x=>x.etapa==='Facturando');
   const eqFact=fact.reduce((s,x)=>s+(x.equipos||0),0);
   const porEt=RED_ET.map(([e])=>{const n=red.filter(x=>(x.etapa||'Mapeado')===e).length;return n?e+' '+n:''}).filter(Boolean).join(' · ');
-  const P=[
-    ['red','Red de contactos','Relaciones en minería y transporte',red.length,'contactos',porEt||'—'],
-    ['act','Conversaciones comerciales','Identificación de OPORTUNIDADES (problemas y necesidades)',actMes,'actividades este mes',act.length+' en total'],
-    ['pipe','Oportunidades y referidos','Contactos que te presentan nuevos decisores',ab.length,'negocios abiertos',(eqAb||'—')+' equipos en juego · '+rel.length+' referidos'+(pond?' · '+clp(pond*COM_EQ)+'/mes ponderado':'')],
-    ['pipe','Clientes BlackGPS','Ventas, relaciones y cartera recurrente',cli.length,'ganados o facturando',(eqFact||0)+' equipos facturando · '+clp(eqFact*COM_EQ)+'/mes']];
-  const MAPA=['Mapa de influencias: quién conoce a quién y qué puertas abre','','Mapa de decisores: quién decide, quién influye y quién usa en cada empresa',''];
-  $('m-mod').innerHTML='<div class="mwrap">'+P.map((p,i)=>'<div class="mstep'+(i===3?' fin':'')+'" onclick="ir(\''+p[0]+'\')"><h3>'+(i+1)+'. '+p[1]+'</h3><div class="d">'+p[2]+'</div><div class="ex">'+p[3]+' '+p[4]+' · '+esc(p[5])+'</div>'+(MAPA[i]?'<div class="mp">'+MAPA[i]+'</div>':'')+'</div>').join('<div class="marr">↓</div>')
-    +'<div class="mloop">↺ Los clientes satisfechos generan referidos y vuelven a alimentar tu red</div>'
+  const nMer=ni.filter(n=>['Cumplimiento','Gestión vial'].includes(n.categoria)).length;
+  const nProv=new Set((D.precios||[]).map(x=>x.proveedor)).size;
+  const L=(t,f)=>'<a class="mlk" onclick="event.stopPropagation();'+f+'">'+t+'</a>';
+  const B=[
+    ['mercado','Mercado','pnotas','1. Inteligencia de mercado','Dónde están las oportunidades y dónde se generará la demanda.',nMer+' notas de mercado y cumplimiento · '+nProv+' proveedores con precios',
+      L('Notas',"ir('notas')")+L('Precios',"ir('precios')")+L('Plan',"ir('plan')")+L('Excel cartera',"descargarExcel(this)")],
+    ['comercial','Comercial','red','2. Inteligencia comercial','Quiénes deciden, quiénes influyen, qué necesitan y qué vendedor puede abordarlos.',red.length+' contactos · '+(porEt||'—')+' · '+rel.length+' decisores relacionados',
+      L('Red',"ir('red')")+L('Foco',"ir('foco')")],
+    ['activacion','Activación','pipe','3. Activación de ventas','Oportunidades calificadas, reuniones, propuestas y negocios.',ab.length+' negocios abiertos · '+(eqAb||0)+' equipos en juego · '+actMes+' actividades este mes'+(pond?' · '+clp(pond*COM_EQ)+'/mes ponderado':''),
+      L('Pipeline',"ir('pipe')")+L('Hoy',"ir('hoy')")+L('Actividades',"ir('act')")+L('Oferta',"ir('oferta')")],
+    ['clientes','Clientes','pipe','4. Gestión de clientes','Retener y crecer: servicio, renovación, ampliación y referidos.',cli.length+' clientes ganados o facturando · '+(eqFact||0)+' equipos facturando · '+clp(eqFact*COM_EQ)+'/mes',
+      L('Pipeline',"ir('pipe')")]];
+  const pend=t=>(D.notas||[]).filter(n=>!n.ordenada&&String(n.texto||'').startsWith('['+t+']')).length;
+  $('m-mod').innerHTML='<div class="mwrap">'+B.map((x,i)=>{const id='nb-'+x[0];const np=pend(x[1]);
+    return '<div class="mstep'+(i===3?' fin':'')+'" onclick="ir(\''+x[2].replace(/^pnotas$/,'notas')+'\')"><h3>'+x[3]+'</h3><div class="d">'+x[4]+'</div><div class="ex">'+esc(x[5])+'</div><div class="mlks">'+x[6]+'</div>'
+      +'<div class="mnota" onclick="event.stopPropagation()"><textarea id="'+id+'" rows="2" placeholder="Nota de '+x[1].toLowerCase()+' (Claude la ordena después)"></textarea><div><button class="btn sec" onclick="guardarNotaBloque(\''+x[1]+'\',\''+id+'\')">Guardar nota</button><button type="button" class="mic" onclick="dictar(\''+id+'\',this)">Dictar</button>'+(np?'<span class="s"> '+np+' por ordenar</span>':'')+'</div></div></div>'}).join('<div class="marr">↓</div>')
+    +'<div class="mloop">↺ Los clientes satisfechos generan referidos y vuelven a alimentar el mercado y tu red</div>'
     +'<details class="acc"><summary>Mapa de influencias y decisores: 5 categorías</summary><div class="body" style="padding:6px 16px 10px;font-size:13px">'+CATS.map((c,i)=>'<div class="cat"><span class="k">'+(i+1)+'</span><div><b>'+c[0]+'</b><div class="muted">'+c[1]+'</div><div>'+c[2]+'</div></div></div>').join('')+'<div class="warn" style="margin-top:8px">No son excluyentes: una misma persona puede ser influenciador y decisor. Hay que identificar su influencia real en cada empresa.</div></div></details>'
-    +'<details class="acc"><summary>¿Qué mide cada paso?</summary><div class="body" style="padding:10px 16px;font-size:13px;line-height:1.6">'
-    +'<b>1. Red:</b> contactos y en qué etapa están (Mapeado → Socio). <i>Mapa de influencias:</i> a quién llega cada contacto.<br><b>2. Conversaciones:</b> actividades registradas en el mes.<br><b>3. Oportunidades y referidos:</b> negocios abiertos, equipos en juego y comisión ponderada por etapa. <i>Mapa de decisores:</i> quién decide, quién influye y quién usa el sistema en cada empresa.<br><b>4. Clientes:</b> negocios ganados o facturando y comisión mensual estimada ('+clp(COM_EQ)+' por equipo).</div></details></div>';
+    +'<details class="acc"><summary>¿Qué mide cada bloque?</summary><div class="body" style="padding:10px 16px;font-size:13px;line-height:1.6">'
+    +'<b>1. Mercado:</b> notas de mercado y cumplimiento, precios de la competencia, plan y cartera minera.<br><b>2. Comercial:</b> contactos por etapa (Mapeado → Socio), mapa de influencias y decisores de cada oportunidad.<br><b>3. Activación:</b> negocios abiertos, equipos en juego, actividades del mes y comisión ponderada por etapa.<br><b>4. Clientes:</b> negocios ganados o facturando y comisión mensual estimada ('+clp(COM_EQ)+' por equipo).<br><b>Notas:</b> se guardan con el nombre del bloque; Claude las procesa y las ubica en el flujo.</div></details></div>';
 }
-
+async function guardarNotaBloque(bloque,id){const el=$(id);const v=el.value.trim();if(!v)return;if(await guardar('nota',{oportunidad_id:'',texto:'['+bloque+'] '+v}))el.value=''}
 
 /* ── Plan de acción (Carlos 05-12-2026) ── */
 const HZS=[['Corto','Corto plazo · 0 a 6 meses','Primeras ventas: transporte, refrigerados y contratistas que ya conoces'],
@@ -475,12 +486,13 @@ function listaNotas(l){return l.length?l.map(n=>'<div class="nota">'+esc(n.texto
 async function guardarNota(opId,inputId){const el=$(inputId);const v=el.value.trim();if(!v)return;if(await guardar('nota',{oportunidad_id:opId==null?'':opId,texto:v}))el.value=''}
 
 /* ── Ficha de negocio ── */
-function fichaHTML(x){const pa=proxAct(x.id);const hist=(D.actividades||[]).filter(z=>z.oportunidad_id==x.id);const ua=hist[0];const rel=(D.relacionados||[]).filter(r=>(r.oportunidad_ids||[]).includes(x.id));
+let FICHA_N=0;
+function fichaHTML(x){const nid='n-'+x.id+'-'+(++FICHA_N);const pa=proxAct(x.id);const hist=(D.actividades||[]).filter(z=>z.oportunidad_id==x.id);const ua=hist[0];const rel=(D.relacionados||[]).filter(r=>(r.oportunidad_ids||[]).includes(x.id));
       return '<details class="ficha"><summary><div class="row"><div><span class="q '+cuad(x)+'" title="'+QD[cuad(x)][0]+'"></span><b>'+esc(x.oportunidad)+'</b>'+(esFrio(x)?' <span class="frio">● '+diasSin(x)+' días sin actividad</span>':'')+'<div class="s"><span class="hz '+hzClass(x.horizonte)+'">'+esc(hzCorto(x.horizonte))+'</span> · '+esc(x.origen||x.via)+'</div></div><div>'+(x.equipos?x.equipos+' eq.':'<span class="s">— eq.</span>')+'</div><div class="hide-m">'+(pa?esc(pa.proximo_paso||pa.resumen)+'<div class="s">'+esc(pa.recordar_el)+'</div>':(ua?'<span class="s">Última: '+esc(ua.fecha)+' · '+esc(ua.tipo||'')+'</span><br>':'')+'<span class="frio">Sin próxima actividad</span>')+'</div><div class="hide-m s" onclick="event.stopPropagation()">'+esc(x.responsable||'')+'<br><select class="sel" onclick="event.stopPropagation()" onchange="guardar(\'etapa\',{id:'+x.id+',etapa:this.value})">'+ETAPAS.map(z=>'<option'+(z[0]===(x.etapa||'Identificada')?' selected':'')+'>'+z[0]+'</option>').join('')+'</select></div></div></summary>'
       +'<div class="det"><div><b>Negocio</b>'+esc(x.oportunidad)+'</div><div><b>Equipos</b>'+(x.equipos||'—')+'</div><div><b>Valor mensual</b>'+(x.equipos?uf(x.equipos*UF_BASE)+' <span class="s">(base)</span>':'—')+'</div><div><b>Etapa</b>'+esc(x.etapa||'Identificada')+'</div><div><b>Próxima actividad</b>'+(pa?esc(pa.recordar_el)+' · '+esc(pa.proximo_paso||pa.resumen):'—')+'</div><div><b>Origen</b>'+esc(x.origen||x.via||'—')+'</div>'
       +(rel.length?'<div><b>Contactos relacionados</b>'+rel.map(r=>esc(r.nombre)+' ('+esc(r.empresa||'')+')').join(', ')+'</div>':'')
       +'<div><b>Foco '+foco(x).toFixed(1)+' · '+QD[cuad(x)][0]+'</b>'+selNota(x.id,'Potencial',x.potencial,['<20 eq.','20-60 eq.','>60 eq.'])+'<br>'+selNota(x.id,'Acceso',x.acceso,['En frío','Me presentan','Directo al que decide'])+'<br>'+selNota(x.id,'Urgencia',x.urgencia,['Sin apuro','Lo exigirán','Exigido ya / vence'])+'</div>'
-      +'<div style="grid-column:1/-1"><b>Notas</b><textarea id="n-'+x.id+'" rows="2" style="width:100%;margin-top:4px;padding:8px;border:1px solid #CBD5E1;border-radius:8px;font:600 13px DM Sans"></textarea><div style="margin:6px 0"><button class="btn sec" onclick="guardarNota('+x.id+',\'n-'+x.id+'\')">Guardar nota</button><button type="button" class="mic" onclick="dictar(\'n-'+x.id+'\',this)">Dictar</button></div>'+listaNotas(notasDe(x.id))+'</div>'
+      +'<div style="grid-column:1/-1"><b>Notas</b><textarea id="'+nid+'" rows="2" style="width:100%;margin-top:4px;padding:8px;border:1px solid #CBD5E1;border-radius:8px;font:600 13px DM Sans"></textarea><div style="margin:6px 0"><button class="btn sec" onclick="guardarNota('+x.id+',\''+nid+'\')">Guardar nota</button><button type="button" class="mic" onclick="dictar(\''+nid+'\',this)">Dictar</button></div>'+listaNotas(notasDe(x.id))+'</div>'
       +'<div style="grid-column:1/-1"><b>Actividades ('+hist.length+')</b>'+(hist.length?hist.map(actItem).join(''):'<div class="s">Sin actividades</div>')+'</div>'
       +'<div><b>Próximo paso (cartera)</b>'+esc(x.proximo_paso||'')+'</div><div style="display:flex;align-items:center"><button class="btn" onclick="actPara('+x.id+')">＋ Actividad</button></div></div></details>'}
 
