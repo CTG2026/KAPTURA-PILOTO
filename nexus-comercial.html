@@ -296,7 +296,7 @@ const SUPA_URL='https://aqunzrukuruwzwywnurq.supabase.co';
 const SUPA_KEY='sb_publishable_70t9UxFlcqYDj7AMybsrHg__IMGNA8C';
 const PREVIEW=false;
 /* ── Versión en la dirección: siempre carga la última (Carlos 07-12-2026) ── */
-const VERSION=45;
+const VERSION=46;
 (function(){try{
   const v=new URLSearchParams(location.search).get('v');
   if(String(v)!==String(VERSION))history.replaceState(null,'',location.pathname+'?v='+VERSION+location.hash);
@@ -462,7 +462,7 @@ function focoNeg(id){const x=(D.cartera||[]).find(o=>o.id==id);if(!x)return;cons
    +'<div class="rsec"><h4>3. Recomendación IA</h4>'+(x.ia_recomendacion?'<div class="iabox">'+esc(x.ia_recomendacion)+'</div>':'<div class="s">Aún no hay.</div>')+pend.map(s=>'<div class="warn" style="margin-top:6px">Pendiente <b>IA-'+s.id+'</b>: '+esc(s.nota||s.paso)+'</div>').join('')
    +'<textarea id="fn-ia" rows="3" placeholder="Instrucción para la IA (ej. investigar qué GPS usa esta empresa)" style="margin-top:6px"></textarea></div>',
    '<button class="btn" onclick="focoNegG('+id+')">Guardar</button><button class="btn sec" onclick="focoNegIA('+id+')">Dejar a la IA</button><button class="btn sec" onclick="cerrarModal();ir(\'pipe\')">Ir al Pipeline</button>')}
-async function focoNegG(id){const d={id:id,proximo_paso:$('fn-pp').value.trim(),prox_fecha:$('fn-pf').value};const f={id:id,potencial:$('fn-potencial').value,acceso:$('fn-acceso').value,urgencia:$('fn-urgencia').value};cerrarModal();await guardar('foco',f);await guardar('op_editar',d)}
+async function focoNegG(id){const d={id:id,proximo_paso:$('fn-pp').value.trim(),prox_fecha:$('fn-pf').value};const f={id:id,potencial:$('fn-potencial').value,acceso:$('fn-acceso').value,urgencia:$('fn-urgencia').value};const ia=$('fn-ia').value.trim();cerrarModal();await guardar('foco',f);await guardar('op_editar',d);if(ia)await guardar('solicitud_ia',{red_id:'',oportunidad_id:id,paso:'Instrucción',nota:ia})}
 async function focoNegIA(id){const t=$('fn-ia').value.trim();if(!t)return;cerrarModal();await guardar('solicitud_ia',{red_id:'',oportunidad_id:id,paso:'Instrucción',nota:t});focoNeg(id)}
 function focoCon(id){const p=(D.red||[]).find(x=>x.id==id);if(!p)return;const pend=(D.solicitudes||[]).filter(s=>s.red_id==id&&s.estado==='pendiente');
   abrirModal(esc(p.nombre),'<div class="s">'+esc([p.cargo,p.empresa_actual].filter(Boolean).join(' · ')||p.donde_esta_hoy_cargo||'')+'</div>'+potRed(p)
@@ -470,8 +470,8 @@ function focoCon(id){const p=(D.red||[]).find(x=>x.id==id);if(!p)return;const pe
    +'<div class="rsec"><h4>2. Recomendación IA</h4>'+(p.ia_recomendacion?'<div class="iabox">'+esc(p.ia_recomendacion)+'</div>':'<div class="s">Aún no hay.</div>')+pend.map(s=>'<div class="warn" style="margin-top:6px">Pendiente <b>IA-'+s.id+'</b>: '+esc(s.nota||s.paso)+'</div>').join('')
    +'<textarea id="fc-ia" rows="3" placeholder="Instrucción para la IA" style="margin-top:6px"></textarea></div>',
    '<button class="btn" onclick="focoConG('+id+')">Guardar</button><button class="btn sec" onclick="focoConIA('+id+')">Dejar a la IA</button><button class="btn sec" onclick="cerrarModal();RED_OPEN='+id+';pintarRed();ir(\'red\')">Tarjeta completa</button>')}
-async function focoConG(id){const p=(D.red||[]).find(x=>x.id==id)||{};const pp=$('fc-pp').value,pf=$('fc-pf').value,pq=$('fc-pq').value.trim();cerrarModal();
-  if(pp!==(p.proximo_paso||''))await guardar('red_matriz',{id:id,proximo_paso:pp});await guardar('red_editar',{id:id,prox_contacto:pf,pregunta:pq})}
+async function focoConG(id){const p=(D.red||[]).find(x=>x.id==id)||{};const pp=$('fc-pp').value,pf=$('fc-pf').value,pq=$('fc-pq').value.trim(),ia=$('fc-ia').value.trim();cerrarModal();
+  if(pp!==(p.proximo_paso||''))await guardar('red_matriz',{id:id,proximo_paso:pp});await guardar('red_editar',{id:id,prox_contacto:pf,pregunta:pq});if(ia)await guardar('solicitud_ia',{red_id:id,oportunidad_id:(p.oportunidad_ids||[])[0]||'',paso:'Instrucción',nota:ia})}
 async function focoConIA(id){const t=$('fc-ia').value.trim();if(!t)return;const p=(D.red||[]).find(x=>x.id==id)||{};cerrarModal();await guardar('solicitud_ia',{red_id:id,oportunidad_id:(p.oportunidad_ids||[])[0]||'',paso:'Instrucción',nota:t});focoCon(id)}
 function coachNota(b){return (D.notas_imp||[]).find(n=>n.categoria==='Mejora continua'&&n.titulo==='Coach · '+b)}
 function coachBtn(b){const n=coachNota(b);return '<button type="button" class="btn coachb" onclick="verCoach(\''+b+'\')">Coach'+(n&&n.actualizado?' · '+new Date(n.actualizado).toLocaleDateString('es-CL',{day:'2-digit',month:'2-digit'}):'')+'</button>'}
