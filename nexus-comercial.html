@@ -111,6 +111,9 @@ html,body{overflow-x:hidden;max-width:100%}.lnk{cursor:pointer;color:var(--navy)
 @media(max-width:640px){.mtx td{display:block;width:auto!important;border:0;padding:4px 0}.mtx tr{display:block;border-bottom:1px solid var(--border);padding:6px 0}}
 .coachb{background:var(--bky,#F5C24B)!important;color:#111!important;border:1px solid var(--bk,#111)!important;margin-left:6px}
 .pot{display:inline-block;margin-top:4px;background:#DFF3E6;border:1px solid #2E8B57;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:800;color:#1F5F3B}
+.msem{max-width:660px;margin:8px auto;display:grid;grid-template-columns:auto repeat(4,1fr);gap:8px;align-items:center;background:#fff;border:1px solid var(--graf,#333);border-radius:12px;padding:8px 12px}.msem .v{font-size:18px;font-weight:900}
+.foco{max-width:660px;margin:8px auto;background:#FDF1D3;border:2px solid var(--bky,#F5C24B);border-radius:12px;padding:10px 14px}.foco h3{font-size:15px;font-weight:900;margin-bottom:6px}.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.fit{display:block;padding:5px 0;border-bottom:1px solid rgba(0,0,0,.08);cursor:pointer;font-size:13px;font-weight:700;color:var(--text)}
+@media(max-width:640px){.fgrid{grid-template-columns:1fr}.msem{grid-template-columns:repeat(2,1fr)}.msem>b{grid-column:1/-1}}
 .mloop{text-align:center;font-size:12px;font-weight:700;color:var(--muted);margin:10px 0 14px}
 @media (max-width:900px){.nav-volver{display:none}}
 #r-kpis{grid-template-columns:repeat(3,170px);justify-content:center}
@@ -292,7 +295,7 @@ const SUPA_URL='https://aqunzrukuruwzwywnurq.supabase.co';
 const SUPA_KEY='sb_publishable_70t9UxFlcqYDj7AMybsrHg__IMGNA8C';
 const PREVIEW=false;
 /* ── Versión en la dirección: siempre carga la última (Carlos 07-12-2026) ── */
-const VERSION=41;
+const VERSION=42;
 (function(){try{
   const v=new URLSearchParams(location.search).get('v');
   if(String(v)!==String(VERSION))history.replaceState(null,'',location.pathname+'?v='+VERSION+location.hash);
@@ -425,7 +428,7 @@ function pintarModelo(){
     ['clientes','Clientes','pipe','4. Gestión de clientes','Retener y crecer: servicio, renovación, ampliación y referidos.',cli.length+' clientes ganados o facturando · '+(eqFact||0)+' equipos facturando · '+clp(eqFact*COM_EQ)+'/mes',
       L('Pipeline',"ir('pipe')")]];
   const pend=t=>(D.notas||[]).filter(n=>!n.ordenada&&String(n.texto||'').startsWith('['+t+']')).length;
-  $('m-mod').innerHTML='<div class="mwrap">'+B.map((x,i)=>{const id='nb-'+x[0];const np=pend(x[1]);
+  $('m-mod').innerHTML=miSemana()+focoDia()+'<div class="mwrap">'+B.map((x,i)=>{const id='nb-'+x[0];const np=pend(x[1]);
     return '<div class="mstep'+(i===3?' fin':'')+'" onclick="ir(\''+x[2].replace(/^pnotas$/,'notas')+'\')"><h3>'+x[3]+'</h3><div class="d">'+x[4]+'</div><div class="ex">'+esc(x[5])+'</div><div class="mlks">'+x[6]+'</div>'
       +'<div class="mnota" onclick="event.stopPropagation()"><textarea id="'+id+'" rows="2" placeholder="Nota de '+x[1].toLowerCase()+' (Claude la ordena después)"></textarea><div><button class="btn sec" onclick="guardarNotaBloque(\''+x[1]+'\',\''+id+'\')">Guardar nota</button><button type="button" class="mic" onclick="dictar(\''+id+'\',this)">Dictar</button>'+coachBtn(x[1])+(np?'<span class="s"> '+np+' por ordenar</span>':'')+'</div></div></div>'}).join('<div class="marr">↓</div>')
     +'<div class="mloop">↺ Los clientes satisfechos generan referidos y vuelven a alimentar el mercado y tu red</div>'
@@ -433,6 +436,21 @@ function pintarModelo(){
     +'<details class="acc"><summary>¿Qué mide cada bloque?</summary><div class="body" style="padding:10px 16px;font-size:13px;line-height:1.6">'
     +'<b>1. Mercado:</b> notas de mercado y cumplimiento, precios de la competencia, plan y cartera minera.<br><b>2. Comercial:</b> contactos por etapa (Mapeado → Socio), mapa de influencias y decisores de cada oportunidad.<br><b>3. Activación:</b> negocios abiertos, equipos en juego, actividades del mes y comisión ponderada por etapa.<br><b>4. Clientes:</b> negocios ganados o facturando y comisión mensual estimada ('+clp(COM_EQ)+' por equipo).<br><b>Notas:</b> se guardan con el nombre del bloque; Claude las procesa y las ubica en el flujo.</div></details></div>';
 }
+const META={c:10,v:5,r:2,p:0};
+function miSemana(){const d=new Date();d.setDate(d.getDate()-((d.getDay()+6)%7));const ini=d.toISOString().slice(0,10);
+  const a=(D.actividades||[]).filter(x=>String(x.fecha||'')>=ini&&x.tipo!=='Plan');
+  const k=[['Contactos',a.length,META.c],['Conversaciones',a.filter(x=>['Llamada','Reunión'].includes(x.tipo)).length,META.v],['Reuniones',a.filter(x=>x.tipo==='Reunión').length,META.r],['Propuestas',(D.cotizaciones||[]).filter(x=>String(x.creado||'').slice(0,10)>=ini).length,META.p]];
+  return '<div class="msem"><b>Mi semana</b>'+k.map(x=>'<div><div class="s">'+x[0]+'</div><div class="v">'+x[1]+(x[2]?'<span class="s"> / '+x[2]+'</span>':'')+'</div></div>').join('')+'</div>'}
+function focoDia(){const car=(D.cartera||[]).filter(x=>!['Ganada','Facturando','Perdida'].includes(x.etapa||'Identificada'));
+  const hz=h=>/^Corto/.test(h||'')?1.5:/^Largo/.test(h||'')?0.5:1;
+  const sn=x=>(x.potencial||1)*(x.acceso||1)*(x.urgencia||1)*hz(x.horizonte);
+  const neg=car.slice().sort((a,b)=>sn(b)-sn(a)).slice(0,3);
+  const cer={'Alta':3,'Media':2,'Baja':1};
+  const sc=p=>{const inf=p.influencia||[];const wi=inf.some(c=>/Decisor/.test(c))?3:inf.length?2:1;const act=(p.oportunidad_ids||[]).some(i=>car.find(o=>o.id==i))?2:1;return (cer[p.cercania_nivel]||1)*wi*act+(p.plan_venta&&p.plan_venta.fecha?1:0)};
+  const con=(D.red||[]).slice().sort((a,b)=>sc(b)-sc(a)).slice(0,5);
+  return '<div class="foco"><h3>Foco del día</h3><div class="fgrid"><div><b>3 negocios</b>'+neg.map((x,i)=>'<a class="fit" onclick="ir(\'pipe\')">'+(i+1)+'. '+esc(x.oportunidad)+'<span class="s"> · '+esc((x.proximo_paso||'sin próximo paso').slice(0,90)+((x.proximo_paso||'').length>90?'…':''))+'</span></a>').join('')+'</div>'
+   +'<div><b>5 contactos</b>'+con.map((p,i)=>'<a class="fit" onclick="RED_OPEN='+p.id+';pintarRed();ir(\'red\')">'+(i+1)+'. '+esc(p.nombre)+'<span class="s"> · '+esc([p.cargo,p.empresa_actual].filter(Boolean).join(' · ')||p.proximo_paso||'')+'</span></a>').join('')+'</div></div>'
+   +'<div class="s" style="margin-top:6px">Negocios: potencial × acceso × urgencia × plazo. Contactos: cercanía × influencia × negocio activo. Para afinar, completa esos datos en Foco y en la Matriz de la Red.</div></div>'}
 function coachNota(b){return (D.notas_imp||[]).find(n=>n.categoria==='Mejora continua'&&n.titulo==='Coach · '+b)}
 function coachBtn(b){const n=coachNota(b);return '<button type="button" class="btn coachb" onclick="verCoach(\''+b+'\')">Coach'+(n&&n.actualizado?' · '+new Date(n.actualizado).toLocaleDateString('es-CL',{day:'2-digit',month:'2-digit'}):'')+'</button>'}
 function verCoach(b){const n=coachNota(b);abrirModal('Coach comercial · '+b,n?'<div class="iabox">'+esc(n.texto||'')+'</div>':'<div class="s">El coach aún no ha revisado este bloque. Revisa cada hora y escribe aquí cuando hay cambios tuyos.</div>','<button class="btn sec" onclick="cerrarModal()">Cerrar</button>')}
