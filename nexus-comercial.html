@@ -177,7 +177,7 @@ details.acc.sub>summary::before,details.acc.sub>summary .n,details.acc.sub>summa
   <div style="margin-top:auto"></div>
   <button class="nav-volver" onclick="volver()">← Volver a elegir empresa</button>
 </nav>
-<div class="hdr"><div class="brand">NEXUS COMERCIAL <span id="ver" style="font-size:11px;font-weight:600;opacity:.6"></span></div><div class="right"><span>Administración</span><a onclick="atras()">← Volver</a><a onclick="salirNexus()" title="Cierra Nexus en este equipo">Salir</a></div></div>
+<div class="hdr"><div class="brand">NEXUS COMERCIAL <span id="ver" style="font-size:11px;font-weight:600;opacity:.6"></span></div><div class="right"><span>Administración</span><a onclick="refrescar()" title="Carga la última versión publicada">↻ Actualizar</a><a onclick="atras()">← Volver</a><a onclick="salirNexus()" title="Cierra Nexus en este equipo">Salir</a></div></div>
 <main>
   <div id="lock" class="lock" style="display:none"><h1>PIN Nexus</h1><p class="sub">Ingresa tu PIN. Este equipo lo recordará.</p>
     <input id="k-in" type="password" inputmode="numeric" maxlength="12" autocomplete="current-password" style="width:100%;padding:12px;border:1px solid #CBD5E1;border-radius:10px;font:700 16px 'DM Sans';text-align:center" onkeydown="if(event.key==='Enter')entrar()">
@@ -296,7 +296,7 @@ const SUPA_URL='https://aqunzrukuruwzwywnurq.supabase.co';
 const SUPA_KEY='sb_publishable_70t9UxFlcqYDj7AMybsrHg__IMGNA8C';
 const PREVIEW=false;
 /* ── Versión en la dirección: siempre carga la última (Carlos 07-12-2026) ── */
-const VERSION=44;
+const VERSION=45;
 (function(){try{
   const v=new URLSearchParams(location.search).get('v');
   if(String(v)!==String(VERSION))history.replaceState(null,'',location.pathname+'?v='+VERSION+location.hash);
@@ -314,6 +314,8 @@ function volver(){location.href='registro-tm.html'}
 function verPant(s){document.querySelectorAll('.screen').forEach(x=>x.classList.toggle('on',x.id==='s-'+s));document.querySelectorAll('#nav button[data-s]').forEach(b=>b.classList.toggle('on',b.dataset.s===s));window.scrollTo(0,0)}
 let PILA=[];
 function ir(s){const c=(document.querySelector('.screen.on')||{id:'s-'}).id.slice(2);if(c&&c!==s){PILA.push(c);try{history.pushState({s:s},'')}catch(e){}}verPant(s)}
+/* Botón Actualizar (Carlos 08-12-2026): busca la última versión y recarga; los borradores quedan en el equipo */
+function refrescar(){fetch('nexus-version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{const v=(j&&j.v>VERSION)?j.v:VERSION;location.replace(location.pathname+'?v='+v+'&t='+Date.now()+location.hash)}).catch(()=>location.reload())}
 function atras(){if(PILA.length){try{history.back()}catch(e){verPant(PILA.pop())}}else volver()}
 window.addEventListener('popstate',()=>{if(PILA.length)verPant(PILA.pop())});
 /* agrupar en acordeones de segundo nivel */
