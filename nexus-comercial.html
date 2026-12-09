@@ -114,6 +114,7 @@ html,body{overflow-x:hidden;max-width:100%}.lnk{cursor:pointer;color:var(--navy)
 .msem{max-width:660px;margin:8px auto;display:grid;grid-template-columns:auto repeat(4,1fr);gap:8px;align-items:center;background:#fff;border:1px solid var(--graf,#333);border-radius:12px;padding:8px 12px}.msem .v{font-size:18px;font-weight:900}
 .foco{max-width:660px;margin:8px auto;background:#FDF1D3;border:2px solid var(--bky,#F5C24B);border-radius:12px;padding:10px 14px}.foco h3{font-size:15px;font-weight:900;margin-bottom:6px}.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.fit{display:block;padding:5px 0;border-bottom:1px solid rgba(0,0,0,.08);cursor:pointer;font-size:13px;font-weight:700;color:var(--text)}
 @media(max-width:640px){.fgrid{grid-template-columns:1fr}.msem{grid-template-columns:repeat(2,1fr)}.msem>b{grid-column:1/-1}}
+.borrador{border:2px solid #E8A400!important;background:#FFFBEA!important}
 .mloop{text-align:center;font-size:12px;font-weight:700;color:var(--muted);margin:10px 0 14px}
 @media (max-width:900px){.nav-volver{display:none}}
 #r-kpis{grid-template-columns:repeat(3,170px);justify-content:center}
@@ -295,7 +296,7 @@ const SUPA_URL='https://aqunzrukuruwzwywnurq.supabase.co';
 const SUPA_KEY='sb_publishable_70t9UxFlcqYDj7AMybsrHg__IMGNA8C';
 const PREVIEW=false;
 /* ── Versión en la dirección: siempre carga la última (Carlos 07-12-2026) ── */
-const VERSION=43;
+const VERSION=44;
 (function(){try{
   const v=new URLSearchParams(location.search).get('v');
   if(String(v)!==String(VERSION))history.replaceState(null,'',location.pathname+'?v='+VERSION+location.hash);
@@ -394,7 +395,7 @@ async function entrar(){
   if(ok===true){try{localStorage.setItem('nexus_clave',k)}catch(e){}mostrar()}
   else if(ok===false){$('k-err').textContent='PIN incorrecto. Tras 5 intentos fallidos se bloquea 15 minutos.'}
 }
-function pintarTodo(){llenarSelects();pintarModelo();pintarPlan();pintarHoy();pintarFoco();pintarCartera();pintarOferta();pintarRed();pintarAct();pintarPrecios();pintarCots();pintarNotas()}
+function pintarTodo(){llenarSelects();pintarModelo();pintarPlan();pintarHoy();pintarFoco();pintarCartera();pintarOferta();pintarRed();pintarAct();pintarPrecios();pintarCots();pintarNotas();restaurarBorradores(document)}
 function mostrar(){$('lock').style.display='none';$('app').style.display='block';pintarTodo()}
 function salirNexus(){try{localStorage.removeItem('nexus_clave')}catch(e){}volver()}
 
@@ -615,7 +616,7 @@ async function guardar(tipo,datos){
     const r=await SUPA.rpc('nexus_comercial_guardar',{p_clave:getK(),p_tipo:tipo,p_datos:datos});
     if(r.error||!r.data||!r.data.ok)throw r.error||new Error('no guardado');
     if(tipo==='red_matriz')return true;
-    await cargar(getK());pintarTodo();return true;
+    limpiarBorradores();await cargar(getK());pintarTodo();return true;
   }catch(e){alert('No se pudo guardar. Revisa tu conexión.');return false}
 }
 function opNombre(id){const o=(D.cartera||[]).find(x=>x.id==id);return o?o.oportunidad:''}
@@ -736,7 +737,14 @@ async function rcOp(id,opId,add){const p=(D.red||[]).find(x=>x.id==id);if(!p)ret
 async function rcAct(id,u){const t=$(u+'-ax').value.trim();if(!t)return;const p=(D.red||[]).find(x=>x.id==id)||{};RED_OPEN=id;
   await guardar('actividad',{fecha:hoyISO(),tipo:$(u+'-at').value,red_id:id,oportunidad_id:(p.oportunidad_ids||[])[0]||'',resumen:t,proximo_paso:'',recordar_el:$(u+'-ar').value||''})}
 async function rcNota(id,u){const t=$(u+'-nx').value.trim();if(!t)return;RED_OPEN=id;await guardar('nota',{oportunidad_id:'',red_id:id,texto:t})}
-function abrirModal(t,body,foot){cerrarModal();const m=document.createElement('div');m.id='modal';m.className='modal';m.innerHTML='<div><div class="mhd"><span>'+t+'</span><a class="lnk" onclick="cerrarModal()">Cerrar ✕</a></div><div class="mbd">'+body+'</div><div class="mft">'+(foot||'')+'</div></div>';document.body.appendChild(m);document.body.style.overflow='hidden'}
+/* ── Borradores automáticos: nada de lo escrito se pierde al salir (Carlos 08-12-2026) ── */
+let LAST_BTN=null;
+function kfB(el){if(!el||!el.id||el.id==='k-in'||el.type==='password')return null;const id=el.id.replace(/^(rc\d+)-\d+/,'$1').replace(/^(n-\d+)-\d+$/,'$1');const m=el.closest('#modal');return 'nx_draft:'+(m?(m.dataset.ent||'')+'|':'')+id}
+document.addEventListener('input',e=>{const el=e.target;if(!el||!/^(TEXTAREA|INPUT)$/.test(el.tagName)||/^(checkbox|radio|number|date)$/.test(el.type))return;const k=kfB(el);if(!k)return;try{if(el.value.trim())localStorage.setItem(k,el.value);else localStorage.removeItem(k)}catch(_){}},true);
+document.addEventListener('click',e=>{LAST_BTN=e.target},true);
+function restaurarBorradores(root){try{(root||document).querySelectorAll('textarea,input[type=text],input[type=email],input[type=tel],input:not([type])').forEach(el=>{const k=kfB(el);if(!k)return;const v=localStorage.getItem(k);if(v!=null&&v.trim()&&v!==el.value){el.value=v;el.classList.add('borrador');el.title='Borrador recuperado: aún no está guardado'}})}catch(_){}}
+function limpiarBorradores(){try{const c=LAST_BTN&&LAST_BTN.closest?LAST_BTN.closest('#modal,details.rcard,.mstep,details.ficha,.mnota'):null;if(!c)return;c.querySelectorAll('textarea,input').forEach(el=>{const k=kfB(el);if(k)localStorage.removeItem(k)})}catch(_){}}
+function abrirModal(t,body,foot){cerrarModal();const m=document.createElement('div');m.id='modal';m.className='modal';m.dataset.ent=t;m.innerHTML='<div><div class="mhd"><span>'+t+'</span><a class="lnk" onclick="cerrarModal()">Cerrar ✕</a></div><div class="mbd">'+body+'</div><div class="mft">'+(foot||'')+'</div></div>';document.body.appendChild(m);document.body.style.overflow='hidden';restaurarBorradores(m)}
 function cerrarModal(){const m=document.getElementById('modal');if(m)m.remove();document.body.style.overflow=''}
 function rnEdit(nid,e,rid){const n=(D.notas||[]).find(x=>x.id==nid);if(!n)return;abrirModal('Editar nota','<textarea id="mn-t" class="big">'+esc(n.texto||'')+'</textarea>','<button class="btn" onclick="rnSave('+nid+','+rid+')">Guardar</button><button class="btn sec" onclick="cerrarModal()">Cancelar</button>');setTimeout(()=>{const t=$('mn-t');if(t)t.focus()},50)}
 async function rnSave(nid,rid){const t=$('mn-t').value.trim();if(!t)return;cerrarModal();RED_OPEN=rid;await guardar('nota_editar',{id:nid,texto:t})}
