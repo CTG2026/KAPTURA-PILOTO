@@ -292,7 +292,7 @@ const SUPA_URL='https://aqunzrukuruwzwywnurq.supabase.co';
 const SUPA_KEY='sb_publishable_70t9UxFlcqYDj7AMybsrHg__IMGNA8C';
 const PREVIEW=false;
 /* ── Versión en la dirección: siempre carga la última (Carlos 07-12-2026) ── */
-const VERSION=40;
+const VERSION=41;
 (function(){try{
   const v=new URLSearchParams(location.search).get('v');
   if(String(v)!==String(VERSION))history.replaceState(null,'',location.pathname+'?v='+VERSION+location.hash);
@@ -678,12 +678,12 @@ function filaRed(p){const u='rc'+p.id+'-'+(++RC_N);
      +'<div class="s" style="align-self:center">Influencia: '+esc((p.influencia||[]).join(', ')||'— (se marca en Matriz)')+'</div></div>'
      +'<div style="margin-top:6px"><b style="font-size:12px">Oportunidades ligadas</b><div class="rchips">'+(vin.length?vin.map(o=>'<span class="chip">'+esc(o.oportunidad)+' · '+esc(o.etapa||'Identificada')+' <a onclick="rcOp('+p.id+','+o.id+',false)">✕</a></span>').join(''):'<span class="s">Ninguna</span>')+'</div>'
      +'<select onchange="if(this.value)rcOp('+p.id+',this.value,true)"><option value="">＋ Ligar oportunidad…</option>'+ops.filter(o=>!(p.oportunidad_ids||[]).includes(o.id)).map(o=>'<option value="'+o.id+'">'+esc(o.oportunidad)+'</option>').join('')+'</select></div></div>'
-   +((D.solicitudes||[]).filter(x=>x.red_id==p.id&&x.estado==='pendiente').map(x=>'<div class="warn" style="margin-top:8px">IA: solicitud pendiente <b>IA-'+x.id+'</b> · '+esc(x.paso)+'</div>').join(''))+'<div class="rsec"><h4>3. Qué hago ahora</h4><div class="rgrid">'
+   +((D.solicitudes||[]).filter(x=>x.red_id==p.id&&x.estado==='pendiente').map(x=>'<div class="warn" style="margin-top:8px">IA: solicitud pendiente <b>IA-'+x.id+'</b> · '+esc(x.paso)+(x.nota?': '+esc(x.nota):'')+'</div>').join(''))+'<div class="rsec"><h4>3. Qué hago ahora</h4><div class="rgrid">'
      +'<select id="'+u+'-proximo_paso">'+opts(PASOS,p.proximo_paso)+'</select>'+'<button class="btn sec" style="margin-top:4px" onclick="pedirIA('+p.id+',$(\''+u+'-proximo_paso\').value)">Pedir a la IA este paso</button>'+'<label class="s">Próximo contacto'+I('prox_contacto','Fecha próximo contacto','date')+'</label></div>'
      +'<textarea id="'+u+'-pregunta" rows="2" placeholder="Qué necesito saber o hacer con este contacto">'+esc(p.pregunta||'')+'</textarea>'
      +'<textarea id="'+u+'-notas" rows="2" placeholder="Datos clave del contacto">'+esc(p.notas||'')+'</textarea>'
      +'<button class="btn" onclick="rcGuardar('+p.id+',\''+u+'\')">Guardar cambios</button></div>'
-   +'<div class="rsec"><h4>4. Trabajarlo</h4><button class="btn" style="width:100%;margin:0 0 8px" onclick="planVenta('+p.id+')">Plan de venta (IA)'+(p.plan_venta&&p.plan_venta.fecha?' · actualizado '+esc(p.plan_venta.fecha):'')+'</button>'+(p.ia_recomendacion?'<details class="acc sub"><summary>Recomendación IA</summary><div class="iabox">'+esc(p.ia_recomendacion)+'</div></details>':'')+'<div class="rbtns">'+lk(tel,'tel:'+tel,'Llamar')+lk(wa,'https://wa.me/'+wa,'WhatsApp')+lk(p.correo,'mailto:'+esc(p.correo||''),'Correo')+lk(p.linkedin,esc(p.linkedin||''),'LinkedIn')+'</div>'
+   +'<div class="rsec"><h4>4. Trabajarlo</h4><button class="btn" style="width:100%;margin:0 0 8px" onclick="planVenta('+p.id+')">Plan de venta (IA)'+(p.plan_venta&&p.plan_venta.fecha?' · actualizado '+esc(p.plan_venta.fecha):'')+'</button>'+(p.ia_recomendacion?'<details class="acc sub"><summary>Recomendación IA</summary><div class="iabox">'+esc(p.ia_recomendacion)+'</div></details>':'')+'<textarea id="'+u+'-ii" rows="2" placeholder="Instrucción para la IA (ej. investigar si la empresa tiene ISO 45001)"></textarea><button class="btn sec" onclick="rcInstr('+p.id+',\''+u+'\')">Dejar a la IA</button>'+'<div class="rbtns">'+lk(tel,'tel:'+tel,'Llamar')+lk(wa,'https://wa.me/'+wa,'WhatsApp')+lk(p.correo,'mailto:'+esc(p.correo||''),'Correo')+lk(p.linkedin,esc(p.linkedin||''),'LinkedIn')+'</div>'
      +'<div class="rgrid" style="margin-top:8px"><select id="'+u+'-at">'+RTIPOS.map(t=>'<option>'+t+'</option>').join('')+'</select><label class="s">Recordar el<input id="'+u+'-ar" type="date"></label></div>'
      +'<textarea id="'+u+'-ax" rows="2" placeholder="Qué pasó (actividad)"></textarea><button class="btn sec" onclick="rcAct('+p.id+',\''+u+'\')">Registrar actividad</button>'
      +'<textarea id="'+u+'-nx" rows="2" placeholder="Nota sobre este contacto (Claude la ordena)" style="margin-top:8px"></textarea><div><button class="btn sec" onclick="rcNota('+p.id+',\''+u+'\')">Agregar nota</button><button type="button" class="mic" onclick="dictar(\''+u+'-nx\',this)">Dictar</button></div></div>'
@@ -735,7 +735,8 @@ async function pedirIA(id,paso){const p=(D.red||[]).find(x=>x.id==id)||{};RED_OP
   abrirModal('Solicitud a la IA','<div style="text-align:center;padding:20px 0"><div class="s">'+esc(p.nombre||'')+' · '+esc(paso)+'</div><div style="font-size:40px;font-weight:900;margin:14px 0" id="ia-cod">'+c+'</div><div class="s">Copia este código y pégaselo a Claude en el chat. Claude escribe el resultado en la Mesa de trabajo de este contacto.</div></div>','<button class="btn" onclick="try{navigator.clipboard.writeText(\''+c+'\');this.textContent=\'Copiado\'}catch(e){}">Copiar código</button><button class="btn sec" onclick="cerrarModal()">Cerrar</button>')}
 async function rnDel(nid,rid){if(!confirm('¿Borrar esta nota? Queda un respaldo.'))return;RED_OPEN=rid;await guardar('nota_borrar',{id:nid})}
 function potRed(p){const ops=(p.oportunidad_ids||[]).map(i=>(D.cartera||[]).find(o=>o.id==i)).filter(Boolean);if(!ops.length)return '';const eq=ops.reduce((a,o)=>a+(o.equipos||0),0);
-  return '<div class="pot">Potencial de venta: '+(eq?eq+' equipos · '+clp(eq*COM_EQ)+'/mes':'equipos por confirmar')+'</div>'}
+  return '<div class="pot">Potencial: '+(eq?eq+' equipos · venta '+uf(eq*UF_BASE)+'/mes (base) · tu comisión '+clp(eq*COM_EQ)+'/mes':'equipos por confirmar')+'</div>'}
+async function rcInstr(id,u){const t=$(u+'-ii').value.trim();if(!t)return;const p=(D.red||[]).find(x=>x.id==id)||{};RED_OPEN=id;await guardar('solicitud_ia',{red_id:id,oportunidad_id:(p.oportunidad_ids||[])[0]||'',paso:'Instrucción',nota:t})}
 function rcAbrir(){if(!RED_OPEN)return;const d=document.querySelector('#r-acc details.rcard[data-id="'+RED_OPEN+'"]');if(!d)return;let e=d;while(e&&e.id!=='r-acc'){if(e.tagName==='DETAILS')e.open=true;e=e.parentElement}}
 function opts(l,v){return '<option value=""'+(v?'':' selected')+'>—</option>'+l.map(o=>'<option'+(o===v?' selected':'')+'>'+o+'</option>').join('')}
 function filaMx(p){const inf=p.influencia||[];return '<div class="mx"><div><b>'+esc(p.nombre)+'</b><div class="s">'+esc([p.cargo,p.empresa_actual].filter(Boolean).join(' · ')||p.donde_esta_hoy_cargo||'')+'</div></div>'
