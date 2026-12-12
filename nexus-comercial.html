@@ -319,7 +319,7 @@ const SUPA_URL='https://aqunzrukuruwzwywnurq.supabase.co';
 const SUPA_KEY='sb_publishable_70t9UxFlcqYDj7AMybsrHg__IMGNA8C';
 const PREVIEW=false;
 /* ── Versión en la dirección: siempre carga la última (Carlos 07-12-2026) ── */
-const VERSION=49;
+const VERSION=50;
 (function(){try{
   const v=new URLSearchParams(location.search).get('v');
   if(String(v)!==String(VERSION))history.replaceState(null,'',location.pathname+'?v='+VERSION+location.hash);
@@ -535,7 +535,7 @@ function tarSpots(){const {M,meses}=spotMeses();
       +l.map(x=>{const r=TAR.rev[x.sid]||{};return '<div class="trow"><div class="tt"><span>'+fDM(x.fecha).slice(0,5)+' · '+(x.cliente?esc(x.cliente):'<i>sin cliente</i>')+'</span>'+(r.cerrado?'<span class="tag ok">Cerrado</span>':'<span class="tag est">Abierto</span>')+'</div>'
         +'<div class="s">'+esc([x.patente,x.conductor,x.servicio].filter(Boolean).join(' · '))+(x.tarifa!=null?' · '+clp(x.tarifa):'')+'</div>'
         +(r.obs?'<div class="tobs">'+esc(r.obs)+'</div>':'')
-        +(r.cerrado?'':'<div><button class="btn sec" onclick="spotObs(\''+x.sid+'\')">Observación</button> <button class="btn" onclick="spotCerrar(\''+x.sid+'\')">Cerrar</button></div>')+'</div>'}).join('')+'</div></details>'}).join('')}
+        +(r.cerrado?'':'<div><button class="btn sec" onclick="spotEditar(\''+x.sid+'\')">Editar</button> <button class="btn sec" onclick="spotObs(\''+x.sid+'\')">Observación</button> <button class="btn" onclick="spotCerrar(\''+x.sid+'\')">Cerrar</button></div>')+'</div>'}).join('')+'</div></details>'}).join('')}
 function tarTog(el){const k=el.dataset.tk;if(el.open){TAR_AB.add(k);TAR_AB.delete('x-'+k)}else{TAR_AB.delete(k);TAR_AB.add('x-'+k)}}
 function pintarTareas(){const a=$('t-lista');if(a)a.innerHTML=tarLista();const b=$('t-det');if(b&&TAR_DET)b.innerHTML=tarDetalle()}
 function tarAbrir(k){TAR_DET=k;pintarTareas();ir('tarea')}
@@ -561,6 +561,36 @@ function cargarConClaude(k){const c=CART_CL[k];if(!c)return;const u=(TAR&&TAR.cl
   const kap=new URL('registro-tm.html',location.href).href;
   try{window.open(c.portal,'_blank','noopener')}catch(e){}
   location.href='claude://claude.ai/new?q='+encodeURIComponent(c.q(d,kap))}
+/* Editar SPOT (Carlos 12-12-2026, v50): mismos campos que Servicios registrados de Kaptura (regEdit) + quién lo hizo y su costo (editCostoSv).
+   Escribe en servicios_piloto. Antes de guardar deja copia completa de la fila en respaldo_claude; si el respaldo falla, no guarda. No anula, no cambia empresa ni estado. */
+let _spEd=null;
+async function spotEditar(sid){const s=tsb();const q=await s.from('servicios_piloto').select('*').eq('id',sid).eq('empresa',TM_EMP).single();
+  if(q.error||!q.data){alert('No se pudo leer el SPOT. Revisa tu internet e intenta de nuevo.');return}
+  const r=q.data;let n={};try{n=JSON.parse(r.notas||'{}')||{}}catch(e){}_spEd={r,n};
+  const svc=String(n.servicio_sistema||''),pre=/^SPOT\s*·\s*/.test(svc);
+  const esT=n.tipo_spot==='tercero'||(n.tipo_spot!=='compartido'&&n.tipo_spot!=='propio'&&(!!n.tercero||/^Tercero/i.test(r.conductor||'')));
+  const I=(k,l,v,t)=>'<label style="display:block;margin-top:8px">'+l+'<input id="spe-'+k+'" type="'+(t||'text')+'" value="'+esc(v==null?'':v)+'"></label>';
+  const cmp=n.tipo_spot==='compartido';
+  abrirModal('Editar SPOT · '+fDM(r.fecha),
+    I('f','Fecha del viaje',r.fecha,'date')+I('c','Cliente',r.cliente||'')+I('s','Servicio',pre?svc.replace(/^SPOT\s*·\s*/,''):svc)+I('co','Conductor',r.conductor||'')+I('p','Patente (tracto / camión)',r.patente||'')+I('a','Semirremolque',n.acoplado||'')
+    +I('t','Tarifa neta $',+r.tarifa_neta||0,'number')+I('g','Guía(s) (separadas por coma)',(n.guias||[]).join(', '))
+    +'<label style="display:block;margin-top:8px">Observación del servicio<textarea id="spe-o" rows="3">'+esc(n.observacion||'')+'</textarea></label>'
+    +(cmp?'<div class="s" style="margin-top:10px">Negocio compartido: el costo se mantiene como está en Kaptura.</div>'
+      :'<label style="display:block;margin-top:8px">¿Quién lo hizo?<select id="spe-tipo"><option'+(esT?' selected':'')+'>Tercero</option><option'+(esT?'':' selected')+'>Propio</option></select></label>'
+       +I('m','Tercero: pago acordado · Propio: costo total ($ neto)',esT?(n.pago_tercero??''):(n.costo_manual??''),'number')+I('nt','Nota del costo (opcional)',n.costo_manual_nota||'')),
+    '<button class="btn" onclick="spotEditarOk()">Guardar cambios</button>')}
+async function spotEditarOk(){if(!_spEd)return;const {r,n}=_spEd,v=k=>{const e=$('spe-'+k);return e?e.value:null};const s=tsb();
+  const bk=await s.from('respaldo_claude').insert({tabla:'servicios_piloto',ref:String(r.id),dato:JSON.stringify(r)});
+  if(bk.error){alert('No se pudo guardar el respaldo; no se hizo ningún cambio.');return}
+  const g=String(v('g')||'').split(/[,\s]+/).map(x=>x.trim()).filter(Boolean),svc0=String(n.servicio_sistema||''),sv=(v('s')||'').trim();
+  const nn={...n,servicio_sistema:sv?(/^SPOT\s*·\s*/.test(svc0)?'SPOT · '+sv:sv):svc0,acoplado:(v('a')||'').trim()||null,guias:g,observacion:(v('o')||'').trim()||null,editado:[...(n.editado||[]),{por:TAR_POR,en:new Date().toISOString()}]};
+  if(n.tipo_spot!=='compartido'&&$('spe-tipo')){const ms=v('m'),m=ms===''||ms==null?null:+String(ms).replace(/\D/g,'');
+    if(v('tipo')==='Tercero'){nn.tipo_spot='tercero';nn.pago_tercero=m;delete nn.costo_manual}else{nn.tipo_spot='propio';nn.costo_manual=m;delete nn.pago_tercero}
+    nn.costo_manual_nota=(v('nt')||'').trim()||null;nn.costo_editado=TAR_POR+' '+fDM(hoyISO()).slice(0,5)}
+  const up={fecha:v('f')||r.fecha,cliente:(v('c')||'').trim()||r.cliente,conductor:(v('co')||'').trim()||r.conductor,patente:(v('p')||'').trim().toUpperCase()||r.patente,tarifa_neta:+v('t')||0,num_guia:g[0]||r.num_guia||null,notas:JSON.stringify(nn)};
+  const u=await s.from('servicios_piloto').update(up).eq('id',r.id).eq('empresa',TM_EMP);
+  if(u.error){alert('No se pudo guardar: '+(u.error.message||''));return}
+  cerrarModal();_spEd=null;await tarCargar()}
 const META={c:10,v:5,r:2,p:0};
 function miSemana(){const d=new Date();d.setDate(d.getDate()-((d.getDay()+6)%7));const ini=d.toISOString().slice(0,10);
   const a=(D.actividades||[]).filter(x=>String(x.fecha||'')>=ini&&x.tipo!=='Plan');
