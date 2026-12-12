@@ -1417,7 +1417,7 @@ async function carSantander(hojas){const rows=hojas[0].r,H=carHdr(rows,['monto',
     movs.push({empresa:EMP_ACT,banco:'santander',fecha:fe,monto:mo,descripcion:de,documento:doc,sucursal:cS>=0?String(r[cS]||''):null,rut:carRut(de),huella:b+'|'+cnt[b]})}
   if(!movs.length){carPrev('No encontré movimientos en el archivo.');return}
   const f0=movs.reduce((a,m)=>m.fecha<a?m.fecha:a,'9999'),f1=movs.reduce((a,m)=>m.fecha>a?m.fecha:a,'0000');
-  const ya=new Set(((await supa.from('cartola_movimientos').select('huella').eq('empresa',EMP_ACT).eq('banco','santander').gte('fecha',f0).lte('fecha',f1)).data||[]).map(x=>x.huella));
+  const ya=new Set(((await supa.from('cartola_movimientos').select('huella').eq('empresa',EMP_ACT).eq('banco','santander').gte('fecha',hoyISO(new Date(new Date(f0+'T12:00:00').getTime()-5*864e5))).lte('fecha',f1)).data||[]).map(x=>x.huella)); /* −5 días: incluye movimientos con fecha corregida a la real (Carlos 12-12) */
   const nuevos=movs.filter(m=>!ya.has(m.huella));
   // categorías aprendidas: mismo RUT ya clasificado antes
   const RG=((await supa.from('cartola_reglas').select('*').eq('empresa',EMP_ACT)).data||[]);nuevos.forEach(m=>{const g=RG.find(x=>(x.tipo==='rut'&&m.rut&&x.valor===m.rut)||(x.tipo==='glosa'&&carN(m.descripcion).includes(x.valor)));if(g){m.categoria=g.categoria;m.clasificado_por='Regla automática'}});
