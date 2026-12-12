@@ -116,6 +116,16 @@ html,body{overflow-x:hidden;max-width:100%}.lnk{cursor:pointer;color:var(--navy)
 @media(max-width:640px){.fgrid{grid-template-columns:1fr}.msem{grid-template-columns:repeat(2,1fr)}.msem>b{grid-column:1/-1}}
 .borrador{border:2px solid #E8A400!important;background:#FFFBEA!important}
 .mloop{text-align:center;font-size:12px;font-weight:700;color:var(--muted);margin:10px 0 14px}
+/* Tareas del día (Carlos 12-12-2026): a la derecha en pantalla ancha; en celular bajo Foco del día */
+#s-modelo{position:relative}
+.mtar{max-width:660px;margin:8px auto}
+.mtar details.acc{margin-bottom:0}.mtar details.acc.sub{margin:6px 4px}.mtar details.acc>summary{padding:10px 12px;gap:8px}.mtar details.acc.sub>summary{padding:8px 10px}.mtar .trow{padding:8px 10px}
+@media(min-width:1360px){.mtar{position:absolute;top:0;right:0;width:calc((100% - 660px)/2 - 14px);margin:0}}
+.trow{padding:8px 12px;border-top:1px solid var(--border);font-size:13px}
+.trow .tt{display:flex;justify-content:space-between;gap:8px;align-items:flex-start;font-weight:800}
+.trow .s{font-size:12px;color:var(--muted);margin-top:2px}
+.trow .btn{margin-top:6px;padding:6px 10px;font-size:12px}
+.tobs{white-space:pre-wrap;background:#F7F8F8;border:1px solid var(--border);border-radius:8px;padding:6px 8px;margin-top:6px;font-size:12px}
 @media (max-width:900px){.nav-volver{display:none}}
 #r-kpis{grid-template-columns:repeat(3,170px);justify-content:center}
 #r-chips{justify-content:center}
@@ -296,7 +306,7 @@ const SUPA_URL='https://aqunzrukuruwzwywnurq.supabase.co';
 const SUPA_KEY='sb_publishable_70t9UxFlcqYDj7AMybsrHg__IMGNA8C';
 const PREVIEW=false;
 /* ── Versión en la dirección: siempre carga la última (Carlos 07-12-2026) ── */
-const VERSION=46;
+const VERSION=47;
 (function(){try{
   const v=new URLSearchParams(location.search).get('v');
   if(String(v)!==String(VERSION))history.replaceState(null,'',location.pathname+'?v='+VERSION+location.hash);
@@ -398,7 +408,7 @@ async function entrar(){
   else if(ok===false){$('k-err').textContent='PIN incorrecto. Tras 5 intentos fallidos se bloquea 15 minutos.'}
 }
 function pintarTodo(){llenarSelects();pintarModelo();pintarPlan();pintarHoy();pintarFoco();pintarCartera();pintarOferta();pintarRed();pintarAct();pintarPrecios();pintarCots();pintarNotas();restaurarBorradores(document)}
-function mostrar(){$('lock').style.display='none';$('app').style.display='block';pintarTodo()}
+function mostrar(){$('lock').style.display='none';$('app').style.display='block';pintarTodo();tarCargar()}
 function salirNexus(){try{localStorage.removeItem('nexus_clave')}catch(e){}volver()}
 
 
@@ -431,7 +441,7 @@ function pintarModelo(){
     ['clientes','Clientes','pipe','4. Gestión de clientes','Retener y crecer: servicio, renovación, ampliación y referidos.',cli.length+' clientes ganados o facturando · '+(eqFact||0)+' equipos facturando · '+clp(eqFact*COM_EQ)+'/mes',
       L('Pipeline',"ir('pipe')")]];
   const pend=t=>(D.notas||[]).filter(n=>!n.ordenada&&String(n.texto||'').startsWith('['+t+']')).length;
-  $('m-mod').innerHTML=miSemana()+focoDia()+'<div class="mwrap">'+B.map((x,i)=>{const id='nb-'+x[0];const np=pend(x[1]);
+  $('m-mod').innerHTML=miSemana()+focoDia()+'<div class="mtar" id="m-tar">'+tarHtml()+'</div>'+'<div class="mwrap">'+B.map((x,i)=>{const id='nb-'+x[0];const np=pend(x[1]);
     return '<div class="mstep'+(i===3?' fin':'')+'" onclick="ir(\''+x[2].replace(/^pnotas$/,'notas')+'\')"><h3>'+x[3]+'</h3><div class="d">'+x[4]+'</div><div class="ex">'+esc(x[5])+'</div><div class="mlks">'+x[6]+'</div>'
       +'<div class="mnota" onclick="event.stopPropagation()"><textarea id="'+id+'" rows="2" placeholder="Nota de '+x[1].toLowerCase()+' (Claude la ordena después)"></textarea><div><button class="btn sec" onclick="guardarNotaBloque(\''+x[1]+'\',\''+id+'\')">Guardar nota</button><button type="button" class="mic" onclick="dictar(\''+id+'\',this)">Dictar</button>'+coachBtn(x[1])+(np?'<span class="s"> '+np+' por ordenar</span>':'')+'</div></div></div>'}).join('<div class="marr">↓</div>')
     +'<div class="mloop">↺ Los clientes satisfechos generan referidos y vuelven a alimentar el mercado y tu red</div>'
@@ -439,6 +449,87 @@ function pintarModelo(){
     +'<details class="acc"><summary>¿Qué mide cada bloque?</summary><div class="body" style="padding:10px 16px;font-size:13px;line-height:1.6">'
     +'<b>1. Mercado:</b> notas de mercado y cumplimiento, precios de la competencia, plan y cartera minera.<br><b>2. Comercial:</b> contactos por etapa (Mapeado → Socio), mapa de influencias y decisores de cada oportunidad.<br><b>3. Activación:</b> negocios abiertos, equipos en juego, actividades del mes y comisión ponderada por etapa.<br><b>4. Clientes:</b> negocios ganados o facturando y comisión mensual estimada ('+clp(COM_EQ)+' por equipo).<br><b>Notas:</b> se guardan con el nombre del bloque; Claude las procesa y las ubica en el flujo.</div></details></div>';
 }
+/* ── Tareas del día (Carlos 12-12-2026) ──
+   Tres secciones en orden: Tareas TM, Tareas GS, Tareas GL Nexus. GS y GL Nexus sin tareas hasta que Carlos las defina.
+   TM: cartolas Santander (lun–sáb), SII (viernes) y Aramco (sábado; la carga automática API Esmax cuenta como hecha): última vez = última carga en cargas_lote.
+   SPOT (con y sin cliente) de servicios_piloto: por SPOT una observación de Carlos y Cerrar; se guarda en tareas (recurrencia 'spot_rev', JSON en titulo); no toca servicios_piloto.
+   El mes queda cerrado cuando no le queda ningún SPOT abierto, y deja de aparecer.
+   Remuneraciones e Informe de resultados: desde el día 5, se repiten cada día hasta marcar Hecha (tareas_admin, tareas 'nx_remu' / 'nx_informe').
+   Las Tareas de hoy del Inicio de Kaptura (registro-tm.html) no se tocan. */
+const TM_EMP='transportes_madrid',TAR_POR='Nexus Comercial';
+let TAR=null,_tsb=null;const TAR_AB=new Set();
+function tsb(){return _tsb||(_tsb=window.supabase.createClient(SUPA_URL,SUPA_KEY))}
+function isoD(d){const x=new Date(d);x.setMinutes(x.getMinutes()-x.getTimezoneOffset());return x.toISOString().slice(0,10)}
+function ultDia(dws){const d=new Date();for(let i=0;i<7;i++){if(dws.includes(d.getDay()))return isoD(d);d.setDate(d.getDate()-1)}return hoyISO()}
+const fDM=s=>s?s.slice(8,10)+'-'+s.slice(5,7)+'-'+s.slice(0,4):'sin registro';
+const MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+const fMes=m=>MESES[+m.slice(5,7)-1]+' '+m.slice(0,4);
+function tEst(ult,exp){const hoy=hoyISO();if(ult&&ult>=exp)return ['ok','Al día'];if(exp===hoy)return ['est','Pendiente hoy'];return ['no','Atrasada']}
+async function tarCargar(){
+  if(PREVIEW||!window.supabase){TAR={err:'Vista previa: sin datos en línea'};pintarTareas();return}
+  try{const s=tsb();
+    const [cl,ta,sp,rv]=await Promise.all([
+      s.from('cargas_lote').select('tipo,creado,anulado').eq('empresa',TM_EMP).in('tipo',['santander','sii','aramco']).order('creado',{ascending:false}).limit(300),
+      s.from('tareas_admin').select('tarea,fecha,hecha_por').eq('empresa',TM_EMP).in('tarea',['nx_remu','nx_informe']).order('fecha',{ascending:false}).limit(60),
+      s.from('servicios_piloto').select('id,fecha,cliente,patente,conductor,tarifa_neta,notas').eq('empresa',TM_EMP).eq('modo','registro_tm').neq('estado','anulado').like('notas','%"spot"%').order('fecha').limit(3000),
+      s.from('tareas').select('id,titulo').eq('empresa',TM_EMP).eq('recurrencia','spot_rev').limit(5000)]);
+    const e=[cl,ta,sp,rv].find(r=>r.error);if(e)throw e.error;
+    const T={cl:{},ta:{},spots:[],rev:{}};
+    (cl.data||[]).forEach(r=>{if(r.anulado)return;const f=isoD(r.creado);if(!T.cl[r.tipo]||f>T.cl[r.tipo])T.cl[r.tipo]=f});
+    (ta.data||[]).forEach(r=>{if(!T.ta[r.tarea]||r.fecha>T.ta[r.tarea])T.ta[r.tarea]=r.fecha});
+    (sp.data||[]).forEach(r=>{let n={};try{n=JSON.parse(r.notas||'{}')||{}}catch(x){}if(n.spot!==true)return;T.spots.push({sid:String(r.id),fecha:r.fecha||'',cliente:r.cliente||'',patente:r.patente||'',conductor:r.conductor||'',tarifa:r.tarifa_neta,servicio:String(n.servicio_sistema||'').replace(/^SPOT\s*·\s*/,'')})});
+    (rv.data||[]).forEach(r=>{try{const j=JSON.parse(r.titulo);if(j&&j.sid)T.rev[j.sid]=Object.assign(j,{id:r.id})}catch(x){}});
+    TAR=T}catch(x){TAR={err:'No se pudieron leer las tareas. Revisa tu internet y toca ↻ Actualizar.'}}
+  pintarTareas()}
+function tarFila(t,frec,ult,est,btn){return '<div class="trow"><div class="tt"><span>'+esc(t)+'</span>'+(est?'<span class="tag '+est[0]+'">'+est[1]+'</span>':'')+'</div><div class="s">'+esc(frec)+' · Última vez: '+fDM(ult)+'</div>'+(btn||'')+'</div>'}
+function tarSpots(){const hoy=hoyISO(),mesAct=hoy.slice(0,7),M={};
+  TAR.spots.forEach(x=>{const m=(x.fecha||hoy).slice(0,7);(M[m]=M[m]||[]).push(x)});
+  const meses=Object.keys(M).sort().filter(m=>m===mesAct||M[m].some(x=>!(TAR.rev[x.sid]||{}).cerrado));
+  const abiertos=meses.reduce((a,m)=>a+M[m].filter(x=>!(TAR.rev[x.sid]||{}).cerrado).length,0);
+  const body=meses.length?meses.map(m=>{const l=M[m],ab=l.filter(x=>!(TAR.rev[x.sid]||{}).cerrado).length,k='spm-'+m;
+    return '<details class="acc sub" data-tk="'+k+'"'+(TAR_AB.has(k)?' open':'')+' ontoggle="tarTog(this)"><summary>'+fMes(m)+'<span class="n"><span>'+ab+'/'+l.length+'</span></span></summary><div class="body">'
+      +l.map(x=>{const r=TAR.rev[x.sid]||{};return '<div class="trow"><div class="tt"><span>'+fDM(x.fecha).slice(0,5)+' · '+(x.cliente?esc(x.cliente):'<i>sin cliente</i>')+'</span>'+(r.cerrado?'<span class="tag ok">Cerrado</span>':'<span class="tag est">Abierto</span>')+'</div>'
+        +'<div class="s">'+esc([x.patente,x.conductor,x.servicio].filter(Boolean).join(' · '))+(x.tarifa!=null?' · '+clp(x.tarifa):'')+'</div>'
+        +(r.obs?'<div class="tobs">'+esc(r.obs)+'</div>':'')
+        +(r.cerrado?'':'<div><button class="btn sec" onclick="spotObs(\''+x.sid+'\')">Observación</button> <button class="btn" onclick="spotCerrar(\''+x.sid+'\')">Cerrar</button></div>')+'</div>'}).join('')+'</div></details>'}).join(''):'<div class="empty">Sin SPOT registrados</div>';
+  const k='spot';return {abiertos,html:'<details class="acc sub" data-tk="'+k+'"'+(TAR_AB.has(k)?' open':'')+' ontoggle="tarTog(this)"><summary>SPOT por revisar<span class="n"><span>'+abiertos+'</span></span></summary><div class="body">'+body+'</div></details>'}}
+function tarHtml(){
+  const sec=(k,t,n,h)=>'<details class="acc sub" data-tk="'+k+'"'+(TAR_AB.has(k)?' open':'')+' ontoggle="tarTog(this)"><summary>'+t+'<span class="n"><span>'+n+'</span></span></summary><div class="body">'+h+'</div></details>';
+  let tm,nTM=0;
+  if(!TAR)tm='<div class="empty">Cargando…</div>';
+  else if(TAR.err)tm='<div class="empty">'+esc(TAR.err)+'</div>';
+  else{const hoy=hoyISO(),dom=new Date().getDay()===0,mes=hoy.slice(0,7),d5=mes+'-05',it=[];
+    const c1=TAR.cl.santander,e1=tEst(c1,ultDia([1,2,3,4,5,6]));
+    const c2=TAR.cl.sii,e2=tEst(c2,ultDia([5]));
+    const c3=TAR.cl.aramco,e3=tEst(c3,ultDia([6]));
+    const mens=id=>{const u=TAR.ta[id];if(u&&u>=mes+'-01')return [u,['ok','Al día'],''];if(hoy<d5)return [u,['','Desde el día 5'],''];return [u,hoy===d5?['est','Pendiente hoy']:['no','Atrasada'],'<button class="btn" onclick="tarHecha(\''+id+'\')">✔ Hecha</button>']};
+    const r5=mens('nx_remu'),r6=mens('nx_informe');
+    it.push([tarFila('Cartola Santander','Diaria, lunes a sábado',c1,e1),e1]);
+    it.push([tarFila('Cartola SII (RCV compras y ventas)','Viernes',c2,e2),e2]);
+    it.push([tarFila('Cartola Aramco','Sábado · la carga automática cuenta',c3,e3),e3]);
+    const S=tarSpots();it.push([S.html,S.abiertos?['no']:['ok']]);
+    it.push([tarFila('Remuneraciones','Mensual, desde el día 5',r5[0],r5[1],r5[2]),r5[1]]);
+    it.push([tarFila('Informe de resultados','Mensual, desde el día 5',r6[0],r6[1],r6[2]),r6[1]]);
+    nTM=it.filter(x=>x[1][0]==='no'||x[1][0]==='est').length;tm=it.map(x=>x[0]).join('')}
+  const vac='<div class="empty">Sin tareas definidas todavía</div>';
+  const tot=TAR&&!TAR.err?nTM:'';
+  return '<details class="acc" data-tk="root"'+(TAR_AB.has('root')?' open':'')+' ontoggle="tarTog(this)"><summary>Tareas del día<span class="n"><span>'+(tot===''?'':tot)+'</span></span></summary><div class="body">'
+    +sec('tm','Tareas TM',TAR&&!TAR.err?nTM:'',tm)+sec('gs','Tareas GS',0,vac)+sec('nx','Tareas GL Nexus',0,vac)+'</div></details>'}
+function tarTog(el){const k=el.dataset.tk;if(el.open)TAR_AB.add(k);else TAR_AB.delete(k)}
+function pintarTareas(){const e=$('m-tar');if(e)e.innerHTML=tarHtml()}
+async function tarHecha(id){const r=await tsb().from('tareas_admin').insert({fecha:hoyISO(),tarea:id,empresa:TM_EMP,hecha_por:TAR_POR});
+  if(r.error&&!/duplicate|23505/.test(String(r.error.code||'')+String(r.error.message||''))){alert('No se pudo guardar. Revisa tu internet e intenta de nuevo.');return}
+  TAR.ta[id]=hoyISO();pintarTareas()}
+async function spotGuardar(sid,cambio){const cur=TAR.rev[sid];
+  const j=Object.assign({sid:sid,obs:cur?cur.obs||'':'',cerrado:cur?!!cur.cerrado:false},cambio,{por:TAR_POR,ts:new Date().toISOString()});
+  const s=tsb(),r=cur?await s.from('tareas').update({titulo:JSON.stringify(j)}).eq('id',cur.id).eq('recurrencia','spot_rev'):await s.from('tareas').insert({empresa:TM_EMP,titulo:JSON.stringify(j),recurrencia:'spot_rev',activa:true,creada_por:TAR_POR}).select('id').single();
+  if(r.error){alert('No se pudo guardar. Revisa tu internet e intenta de nuevo.');return false}
+  TAR.rev[sid]=Object.assign(j,{id:cur?cur.id:r.data.id});pintarTareas();return true}
+function spotObs(sid){const x=TAR.spots.find(z=>z.sid===sid);if(!x)return;const r=TAR.rev[sid]||{};
+  abrirModal('Observación SPOT · '+fDM(x.fecha),'<div class="s">'+esc([x.cliente||'sin cliente',x.patente,x.conductor,x.servicio].filter(Boolean).join(' · '))+'</div><textarea id="spot-obs" rows="6">'+esc(r.obs||'')+'</textarea>',
+    '<button class="btn" onclick="spotObsOk(\''+sid+'\')">Guardar observación</button>')}
+async function spotObsOk(sid){const v=$('spot-obs').value.trim();if(await spotGuardar(sid,{obs:v}))cerrarModal()}
+async function spotCerrar(sid){if(!confirm('¿Cerrar este SPOT? Pasa al anexo del mes.'))return;await spotGuardar(sid,{cerrado:true})}
 const META={c:10,v:5,r:2,p:0};
 function miSemana(){const d=new Date();d.setDate(d.getDate()-((d.getDay()+6)%7));const ini=d.toISOString().slice(0,10);
   const a=(D.actividades||[]).filter(x=>String(x.fecha||'')>=ini&&x.tipo!=='Plan');
