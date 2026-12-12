@@ -319,7 +319,7 @@ const SUPA_URL='https://aqunzrukuruwzwywnurq.supabase.co';
 const SUPA_KEY='sb_publishable_70t9UxFlcqYDj7AMybsrHg__IMGNA8C';
 const PREVIEW=false;
 /* ── Versión en la dirección: siempre carga la última (Carlos 07-12-2026) ── */
-const VERSION=52;
+const VERSION=53;
 (function(){try{
   const v=new URLSearchParams(location.search).get('v');
   if(String(v)!==String(VERSION))history.replaceState(null,'',location.pathname+'?v='+VERSION+location.hash);
@@ -456,7 +456,7 @@ function pintarModelo(){
   const pend=t=>(D.notas||[]).filter(n=>!n.ordenada&&String(n.texto||'').startsWith('['+t+']')).length;
   $('m-mod').innerHTML=miSemana()+focoDia()+'<div class="mwrap">'+B.map((x,i)=>{const id='nb-'+x[0];const np=pend(x[1]);
     return '<div class="mstep'+(i===3?' fin':'')+'" onclick="ir(\''+x[2].replace(/^pnotas$/,'notas')+'\')"><h3>'+x[3]+'</h3><div class="d">'+x[4]+'</div><div class="ex">'+esc(x[5])+'</div><div class="mlks">'+x[6]+'</div>'
-      +'<div class="mnota" onclick="event.stopPropagation()"><textarea id="'+id+'" rows="2" placeholder="Nota de '+x[1].toLowerCase()+' (Claude la ordena después)"></textarea><div><button class="btn sec" onclick="guardarNotaBloque(\''+x[1]+'\',\''+id+'\')">Guardar nota</button><button type="button" class="mic" onclick="dictar(\''+id+'\',this)">Dictar</button>'+coachBtn(x[1])+(np?'<span class="s"> '+np+' por ordenar</span>':'')+'</div></div></div>'}).join('<div class="marr">↓</div>')
+      +'<div class="mnota" onclick="event.stopPropagation()"><textarea id="'+id+'" rows="2" placeholder="Nota de '+x[1].toLowerCase()+' (Claude la ordena después)"></textarea><div><button class="btn sec" onclick="guardarNotaBloque(\''+x[1]+'\',\''+id+'\')">Guardar nota</button><button type="button" class="mic" onclick="dictar(\''+id+'\',this)">Dictar</button>'+coachBtn(x[1])+(np?'<span class="s"> '+np+' por ordenar</span> <button type="button" class="btn" onclick="ordenarConClaude(\''+x[1]+'\')">Ordenar con Claude</button>':'')+'</div></div></div>'}).join('<div class="marr">↓</div>')
     +'<div class="mloop">↺ Los clientes satisfechos generan referidos y vuelven a alimentar el mercado y tu red</div>'
     +'<details class="acc"><summary>Mapa de influencias y decisores: 5 categorías</summary><div class="body" style="padding:6px 16px 10px;font-size:13px">'+CATS.map((c,i)=>'<div class="cat"><span class="k">'+(i+1)+'</span><div><b>'+c[0]+'</b><div class="muted">'+c[1]+'</div><div>'+c[2]+'</div></div></div>').join('')+'<div class="warn" style="margin-top:8px">No son excluyentes: una misma persona puede ser influenciador y decisor. Hay que identificar su influencia real en cada empresa.</div></div></details>'
     +'<details class="acc"><summary>¿Qué mide cada bloque?</summary><div class="body" style="padding:10px 16px;font-size:13px;line-height:1.6">'
@@ -598,6 +598,12 @@ async function spotEditarOk(){if(!_spEd)return;const {r,n}=_spEd,v=k=>{const e=$
   const u=await s.from('servicios_piloto').update(up).eq('id',r.id).eq('empresa',TM_EMP);
   if(u.error){alert('No se pudo guardar: '+(u.error.message||''));return}
   cerrarModal();_spEd=null;await tarCargar()}
+/* Ordenar con Claude (Carlos 12-12-2026, v53): en cada bloque del Modelo comercial con notas "por ordenar", abre Claude de escritorio con la instrucción escrita
+   para revisar las notas [Bloque] sin ordenar de somos_b2b.notas, hacer lo que indica cada una y marcarla ordenada. No cambia la metodología, Coach ni cómo se guardan las notas. */
+const ORD_DEST={Mercado:'notas_importantes (categorías de mercado y cumplimiento), precios_mercado, proveedores_investigar, cartera_oportunidades',Comercial:'red, contactos_relacionados, solicitudes_ia, notas_importantes',Activación:'cartera_oportunidades (etapa y próximo paso), actividades, cotizaciones, red',Clientes:'cartera_oportunidades (Ganada/Facturando), actividades, red, notas_importantes'};
+function ordenarConClaude(b){const n=(D.notas||[]).filter(x=>!x.ordenada&&String(x.texto||'').startsWith('['+b+']')).length;
+  const q='Nexus Comercial · SOMOS B2B · ordenar notas del bloque '+b+' ('+n+' por ordenar). En Supabase kaptura (aqunzrukuruwzwywnurq), esquema somos_b2b: lee las notas de somos_b2b.notas cuyo texto empieza con ['+b+'] y ordenada = false. Por cada una haz lo que la nota indica en las tablas de SOMOS B2B que correspondan (por ejemplo '+(ORD_DEST[b]||'las tablas de SOMOS B2B')+'), respetando la metodología de SOMOS B2B y sus 5 módulos, y luego marca la nota ordenada = true. AUTORIZADO POR CARLOS: trabaja directo, NO hagas preguntas ni pidas confirmación. Antes de modificar filas existentes respáldalas en public.respaldo_claude; no borres datos. Si algo es dudoso, regístralo igual con la marca "por revisar". Registra el cambio en public.kaptura_bitacora_cambios. Al final entrega SOLO un resumen: qué hiciste con cada nota y lo que quedó "por revisar".';
+  location.href='claude://claude.ai/new?q='+encodeURIComponent(q)}
 const META={c:10,v:5,r:2,p:0};
 function miSemana(){const d=new Date();d.setDate(d.getDate()-((d.getDay()+6)%7));const ini=d.toISOString().slice(0,10);
   const a=(D.actividades||[]).filter(x=>String(x.fecha||'')>=ini&&x.tipo!=='Plan');
