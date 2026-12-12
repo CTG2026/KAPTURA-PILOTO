@@ -319,7 +319,7 @@ const SUPA_URL='https://aqunzrukuruwzwywnurq.supabase.co';
 const SUPA_KEY='sb_publishable_70t9UxFlcqYDj7AMybsrHg__IMGNA8C';
 const PREVIEW=false;
 /* ── Versión en la dirección: siempre carga la última (Carlos 07-12-2026) ── */
-const VERSION=48;
+const VERSION=49;
 (function(){try{
   const v=new URLSearchParams(location.search).get('v');
   if(String(v)!==String(VERSION))history.replaceState(null,'',location.pathname+'?v='+VERSION+location.hash);
@@ -523,7 +523,7 @@ function tarDetalle(){if(!TAR||TAR.err||!TAR_DET)return '<div class="empty">Carg
   const x=tarDefs().find(z=>z.k===TAR_DET);if(!x)return '';
   let h='<h1>'+esc(x.t)+'</h1><div class="sub">Tareas TM · '+esc(x.f)+'</div><div style="margin-bottom:10px"><a class="lnk" onclick="atras()">← Volver a Tareas del día</a></div>'
    +'<div class="card"><div class="tt" style="display:flex;justify-content:space-between;font-weight:800"><span>Estado</span>'+tTag(x.e)+'</div>'+(x.tipo==='spot'?'':'<div class="s" style="margin-top:4px">Última vez: '+fDM(x.u)+'</div>');
-  if(x.tipo==='cartola'){const l=TAR.hist[x.k]||[];h+='</div><div class="tsec card" style="padding:0"><h3><span>Últimas cargas</span><span>'+l.length+'</span></h3>'+(l.length?l.map(c=>'<div class="trow"><div class="tt"><span>'+fDM(c.f)+'</span></div><div class="s">'+esc(c.por||'')+'</div></div>').join(''):'<div class="empty">Sin cargas registradas</div>')+'</div>'}
+  if(x.tipo==='cartola'){const l=TAR.hist[x.k]||[];h+='<button class="btn big" onclick="cargarConClaude(\''+x.k+'\')">Cargar con Claude</button><div class="s" style="margin-top:6px">Abre el portal y Claude (app de escritorio) con la instrucción escrita. Tú inicias sesión en el portal y presionas Enviar en Claude.</div></div><div class="tsec card" style="padding:0"><h3><span>Últimas cargas</span><span>'+l.length+'</span></h3>'+(l.length?l.map(c=>'<div class="trow"><div class="tt"><span>'+fDM(c.f)+'</span></div><div class="s">'+esc(c.por||'')+'</div></div>').join(''):'<div class="empty">Sin cargas registradas</div>')+'</div>'}
   else if(x.tipo==='mensual'){const l=TAR.tah[x.k]||[];h+=(x.e[0]!=='no'&&x.e[0]!=='est'?'':'<button class="btn big" onclick="tarHecha(\''+x.k+'\')">✔ Hecha</button>')+'</div>'
     +'<div class="tsec card" style="padding:0"><h3><span>Veces marcada</span><span>'+l.length+'</span></h3>'+(l.length?l.map(c=>'<div class="trow"><div class="tt"><span>'+fDM(c.f)+'</span></div><div class="s">'+esc(c.por||'')+'</div></div>').join(''):'<div class="empty">Sin registros</div>')+'</div>'}
   else{h+='</div>'+tarSpots()}
@@ -552,6 +552,15 @@ function spotObs(sid){const x=TAR.spots.find(z=>z.sid===sid);if(!x)return;const 
     '<button class="btn" onclick="spotObsOk(\''+sid+'\')">Guardar observación</button>')}
 async function spotObsOk(sid){const v=$('spot-obs').value.trim();if(await spotGuardar(sid,{obs:v}))cerrarModal()}
 async function spotCerrar(sid){if(!confirm('¿Cerrar este SPOT? Pasa al anexo del mes.'))return;await spotGuardar(sid,{cerrado:true})}
+/* Botón "Cargar con Claude" (Carlos 12-12-2026, v49): abre el portal del servicio y Claude de escritorio con la instrucción escrita (claude://claude.ai/new?q=, solo deja el texto; Carlos presiona Enviar). Claude no escribe claves: Carlos inicia sesión. La carga se hace por Kaptura › 📥 Subir cartolas (lector existente). */
+const CART_CL={
+  santander:{n:'Santander',portal:'https://banco.santander.cl/empresas',q:(d,k)=>'Kaptura TM · Cartola Santander. Abrí el portal de Santander Empresas en el navegador. Cuando yo inicie sesión, descarga la cartola de la cuenta corriente de Transportes Madrid desde el '+d+' hasta hoy (Excel) y cárgala en Kaptura: '+k+' › 📥 Subir cartolas › Santander. No escribas claves. Si el portal no permite la descarga automática, avísame. Al terminar dime cuántos movimientos se cargaron y si el saldo cuadró.'},
+  sii:{n:'SII (RCV)',portal:'https://www.sii.cl/destacados/f29/registrocompraventas.htm',q:(d,k)=>'Kaptura TM · Cartola SII (RCV compras y ventas). Abrí el Registro de Compras y Ventas del SII en el navegador. Cuando yo inicie sesión, descarga el detalle de compras y de ventas de Transportes Madrid del período actual (y del anterior si hay documentos nuevos desde el '+d+') y cárgalos en Kaptura: '+k+' › 📥 Subir cartolas › SII. No escribas claves. Al terminar dime cuántas compras y ventas nuevas se cargaron.'},
+  aramco:{n:'Aramco',portal:'https://www.portaltarjetas.cl',q:(d,k)=>'Kaptura TM · Cartola Aramco. Abrí portaltarjetas.cl en el navegador. Cuando yo inicie sesión, descarga el Excel de transacciones de Transportes Madrid desde el '+d+' hasta hoy, guárdalo en …\\FINANCIERO\\ARAMCO\\ y cárgalo en Kaptura: '+k+' › 📥 Subir cartolas › Aramco (solo cargas nuevas; las de la API Esmax ya están). Anota también el saldo del portal. No escribas claves.'}};
+function cargarConClaude(k){const c=CART_CL[k];if(!c)return;const u=(TAR&&TAR.cl&&TAR.cl[k])||'';const d=u?fDM(u):'último día cargado';
+  const kap=new URL('registro-tm.html',location.href).href;
+  try{window.open(c.portal,'_blank','noopener')}catch(e){}
+  location.href='claude://claude.ai/new?q='+encodeURIComponent(c.q(d,kap))}
 const META={c:10,v:5,r:2,p:0};
 function miSemana(){const d=new Date();d.setDate(d.getDate()-((d.getDay()+6)%7));const ini=d.toISOString().slice(0,10);
   const a=(D.actividades||[]).filter(x=>String(x.fecha||'')>=ini&&x.tipo!=='Plan');
