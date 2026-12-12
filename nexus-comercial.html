@@ -201,7 +201,7 @@ details.acc.sub>summary::before,details.acc.sub>summary .n,details.acc.sub>summa
 
   <section id="s-tareas" class="screen on">
     <h1>Tareas del día</h1>
-    <div class="sub">TM · GS · GL Nexus · toca una tarea para trabajar en ella</div>
+    <div class="sub">Prioridades · TM · GS · Somos B2B · GL Nexus · toca una tarea para trabajar en ella</div>
     <div id="t-lista" class="tlist"></div>
   </section>
 
@@ -319,7 +319,7 @@ const SUPA_URL='https://aqunzrukuruwzwywnurq.supabase.co';
 const SUPA_KEY='sb_publishable_70t9UxFlcqYDj7AMybsrHg__IMGNA8C';
 const PREVIEW=false;
 /* ── Versión en la dirección: siempre carga la última (Carlos 07-12-2026) ── */
-const VERSION=53;
+const VERSION=54;
 (function(){try{
   const v=new URLSearchParams(location.search).get('v');
   if(String(v)!==String(VERSION))history.replaceState(null,'',location.pathname+'?v='+VERSION+location.hash);
@@ -496,7 +496,7 @@ async function tarCargar(){
     (sp.data||[]).forEach(r=>{let n={};try{n=JSON.parse(r.notas||'{}')||{}}catch(x){}if(n.spot!==true)return;T.spots.push({sid:String(r.id),fecha:r.fecha||'',cliente:r.cliente||'',patente:r.patente||'',conductor:r.conductor||'',tarifa:r.tarifa_neta,servicio:String(n.servicio_sistema||'').replace(/^SPOT\s*·\s*/,'')})});
     (rv.data||[]).forEach(r=>{try{const j=JSON.parse(r.titulo);if(j&&j.sid)T.rev[j.sid]=Object.assign(j,{id:r.id})}catch(x){}});
     TAR=T}catch(x){TAR={err:'No se pudieron leer las tareas. Revisa tu internet y toca ↻ Actualizar.'}}
-  pintarTareas()}
+  await priCargar();pintarTareas()}
 /* Definición de cada tarea de TM: estado, última vez y su pantalla de trabajo */
 function tarDefs(){const hoy=hoyISO(),mes=hoy.slice(0,7),d5=mes+'-05';
   const mens=id=>{const u=TAR.ta[id];if(u&&u>=mes+'-01')return [u,['ok','Al día']];if(hoy<d5)return [u,['','Desde el día 5']];return [u,hoy===d5?['est','Pendiente hoy']:['no','Atrasada']]};
@@ -514,14 +514,48 @@ function spotMeses(){const hoy=hoyISO(),mesAct=hoy.slice(0,7),M={};
   const abiertos=meses.reduce((a,m)=>a+M[m].filter(x=>!(TAR.rev[x.sid]||{}).cerrado).length,0);
   return {M,meses,abiertos}}
 const tTag=e=>e&&e[1]?'<span class="tag '+e[0]+'">'+esc(e[1])+'</span>':'';
+/* v54 (Carlos 12-12-2026): Prioridades (tabla nexus_prioridades: abierto / en curso / cerrado; cerrado pasa al historial) y acordeón por empresa TM, GS, Somos B2B, GL Nexus, cerrados por defecto con pendientes en el encabezado */
+const PRI_EMP=[['gl_nexus','GL Nexus SpA'],['transportes_madrid','TM'],['global_solutions','GS'],['somos_b2b','Somos B2B']];
+const PRI_EST={abierto:['est','Abierto'],en_curso:['ok','En curso'],cerrado:['','Cerrado']};
+let PRI;
+async function priCargar(){if(PREVIEW||!window.supabase){PRI=[];return}try{const r=await tsb().from('nexus_prioridades').select('*').order('fecha_limite',{ascending:true,nullsFirst:false}).order('id').limit(1000);if(r.error)throw r.error;PRI=r.data||[]}catch(e){PRI=null}}
+function priFila(x){const hoy=hoyISO(),venc=x.estado!=='cerrado'&&x.fecha_limite&&x.fecha_limite<hoy;
+  return '<div class="trow"><div class="tt"><span>'+esc(x.titulo)+'</span>'+tTag(PRI_EST[x.estado])+'</div>'
+   +(x.proximo_paso?'<div class="s">Próximo paso: '+esc(x.proximo_paso)+'</div>':'')
+   +'<div class="s"'+(venc?' style="color:#9B2C2C;font-weight:800"':'')+'>'+(x.estado==='cerrado'?'Cerrado '+fDM(String(x.cerrado||'').slice(0,10)):'Fecha límite: '+(x.fecha_limite?fDM(x.fecha_limite):'sin fecha')+(venc?' · vencida':''))+'</div>'
+   +'<div><button class="btn sec" onclick="priForm('+x.id+')">Editar</button></div></div>'}
+function priHtml(){if(PRI===null)return '<div class="empty">No se pudieron leer las prioridades. Toca ↻ Actualizar.</div>';
+  const ab=PRI.filter(x=>x.estado!=='cerrado'),ce=PRI.filter(x=>x.estado==='cerrado');
+  return '<div style="padding:10px 14px"><button class="btn" onclick="priForm()">+ Agregar prioridad</button></div>'
+   +PRI_EMP.map(([k,n])=>{const l=ab.filter(x=>x.empresa===k);return l.length?'<div style="padding:6px 14px 0;font-weight:900;color:var(--navy)">'+n+' ('+l.length+')</div>'+l.map(priFila).join(''):''}).join('')
+   +(ab.length?'':'<div class="empty">Sin prioridades abiertas</div>')
+   +'<details class="acc sub" data-tk="pri-hist"'+(TAR_AB.has('pri-hist')?' open':'')+' ontoggle="tarTog(this)"><summary>Ver historial<span class="n"><span>'+ce.length+'</span></span></summary><div class="body">'
+   +(ce.length?ce.slice().sort((a,b)=>String(b.cerrado||'')<String(a.cerrado||'')?-1:1).map(x=>'<div style="padding:4px 14px 0;font-size:11px;color:var(--muted)">'+(PRI_EMP.find(e=>e[0]===x.empresa)||['',''])[1]+'</div>'+priFila(x)).join(''):'<div class="empty">Sin prioridades cerradas</div>')+'</div></details>'}
+function priForm(id){const x=id?(PRI||[]).find(z=>z.id===id):null;
+  abrirModal(x?'Editar prioridad':'Nueva prioridad',
+   '<label style="display:block;margin-top:8px">Empresa<select id="pr-e">'+PRI_EMP.map(([k,n])=>'<option value="'+k+'"'+(x&&x.empresa===k?' selected':'')+'>'+n+'</option>').join('')+'</select></label>'
+   +'<label style="display:block;margin-top:8px">Título<input id="pr-t" value="'+esc(x?x.titulo:'')+'"></label>'
+   +'<label style="display:block;margin-top:8px">Próximo paso<textarea id="pr-p" rows="3">'+esc(x?x.proximo_paso||'':'')+'</textarea></label>'
+   +'<label style="display:block;margin-top:8px">Fecha límite<input id="pr-f" type="date" value="'+esc(x?x.fecha_limite||'':'')+'"></label>'
+   +'<label style="display:block;margin-top:8px">Estado<select id="pr-s">'+Object.keys(PRI_EST).map(k=>'<option value="'+k+'"'+((x?x.estado:'abierto')===k?' selected':'')+'>'+PRI_EST[k][1]+'</option>').join('')+'</select></label>',
+   '<button class="btn" onclick="priGuardar('+(x?x.id:0)+')">Guardar</button>')}
+async function priGuardar(id){const t=$('pr-t').value.trim();if(!t){alert('Falta el título');return}
+  const x=id?(PRI||[]).find(z=>z.id===id):null,est=$('pr-s').value;
+  const o={empresa:$('pr-e').value,titulo:t,proximo_paso:$('pr-p').value.trim()||null,fecha_limite:$('pr-f').value||null,estado:est,actualizado:new Date().toISOString(),cerrado:est==='cerrado'?((x&&x.cerrado)||new Date().toISOString()):null};
+  const s=tsb(),r=id?await s.from('nexus_prioridades').update(o).eq('id',id):await s.from('nexus_prioridades').insert({...o,creado_por:TAR_POR});
+  if(r.error){alert('No se pudo guardar. Revisa tu internet e intenta de nuevo.');return}
+  cerrarModal();await priCargar();pintarTareas()}
 function tarLista(){
-  const sec=(t,n,h)=>'<div class="tsec card" style="padding:0"><h3><span>'+t+'</span><span>'+n+'</span></h3>'+h+'</div>';
-  const vac='<div class="empty">Sin tareas definidas todavía</div>';
-  if(!TAR)return sec('Tareas TM','','<div class="empty">Cargando…</div>')+sec('Tareas GS','',vac)+sec('Tareas GL Nexus','',vac);
-  if(TAR.err)return sec('Tareas TM','','<div class="empty">'+esc(TAR.err)+'</div>')+sec('Tareas GS','',vac)+sec('Tareas GL Nexus','',vac);
-  const D=tarDefs(),n=D.filter(x=>x.e[0]==='no'||x.e[0]==='est').length;
-  const fil=D.map(x=>'<a class="trow" onclick="tarAbrir(\''+x.k+'\')"><div class="tt"><span>'+esc(x.t)+' ›</span>'+tTag(x.e)+'</div><div class="s">'+esc(x.f)+(x.tipo==='spot'?'':' · Última vez: '+fDM(x.u))+'</div></a>').join('');
-  return sec('Tareas TM',n+' pendientes',fil)+sec('Tareas GS','0',vac)+sec('Tareas GL Nexus','0',vac)}
+  const acc=(k,t,n,h)=>'<details class="acc" data-tk="'+k+'"'+(TAR_AB.has(k)?' open':'')+' ontoggle="tarTog(this)"><summary>'+t+'<span class="n"><span>'+n+'</span></span></summary><div class="body">'+h+'</div></details>';
+  const vac='<div class="empty">Sin tareas rutinarias definidas todavía</div>';
+  const nPri=PRI?PRI.filter(x=>x.estado!=='cerrado').length:'';
+  const pri=acc('pri','★ Prioridades',nPri===''?'':nPri+' abiertas',PRI===undefined?'<div class="empty">Cargando…</div>':priHtml());
+  let tm,n='';
+  if(!TAR)tm='<div class="empty">Cargando…</div>';
+  else if(TAR.err)tm='<div class="empty">'+esc(TAR.err)+'</div>';
+  else{const D=tarDefs();n=D.filter(x=>x.e[0]==='no'||x.e[0]==='est').length+' pendientes';
+    tm=D.map(x=>'<a class="trow" onclick="tarAbrir(\''+x.k+'\')"><div class="tt"><span>'+esc(x.t)+' ›</span>'+tTag(x.e)+'</div><div class="s">'+esc(x.f)+(x.tipo==='spot'?'':' · Última vez: '+fDM(x.u))+'</div></a>').join('')}
+  return pri+'<div style="height:6px"></div>'+acc('acc-tm','TM',n,tm)+acc('acc-gs','GS','0 pendientes',vac)+acc('acc-sb','Somos B2B','0 pendientes',vac)+acc('acc-nx','GL Nexus','0 pendientes',vac)}
 function tarDetalle(){if(!TAR||TAR.err||!TAR_DET)return '<div class="empty">Cargando…</div>';
   const x=tarDefs().find(z=>z.k===TAR_DET);if(!x)return '';
   let h='<h1>'+esc(x.t)+'</h1><div class="sub">Tareas TM · '+esc(x.f)+'</div><div style="margin-bottom:10px"><a class="lnk" onclick="atras()">← Volver a Tareas del día</a></div>'
