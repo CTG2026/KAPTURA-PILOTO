@@ -319,7 +319,7 @@ const SUPA_URL='https://aqunzrukuruwzwywnurq.supabase.co';
 const SUPA_KEY='sb_publishable_70t9UxFlcqYDj7AMybsrHg__IMGNA8C';
 const PREVIEW=false;
 /* ── Versión en la dirección: siempre carga la última (Carlos 07-12-2026) ── */
-const VERSION=50;
+const VERSION=51;
 (function(){try{
   const v=new URLSearchParams(location.search).get('v');
   if(String(v)!==String(VERSION))history.replaceState(null,'',location.pathname+'?v='+VERSION+location.hash);
@@ -467,7 +467,8 @@ function pintarModelo(){
    TM: cartolas Santander (lun–sáb), SII (viernes) y Aramco (sábado; la carga automática API Esmax cuenta como hecha): última vez = última carga en cargas_lote.
    SPOT (con y sin cliente) de servicios_piloto: por SPOT una observación de Carlos y Cerrar; se guarda en tareas (recurrencia 'spot_rev', JSON en titulo); no toca servicios_piloto.
    El mes queda cerrado cuando no le queda ningún SPOT abierto, y deja de aparecer.
-   Remuneraciones e Informe de resultados: desde el día 5, se repiten cada día hasta marcar Hecha (tareas_admin, tareas 'nx_remu' / 'nx_informe').
+   Remuneraciones (v51): hecha sola cuando el mes anterior está en remuneraciones_mes con liq_drival; si falta, desde el día 5 pide Cargar con Claude (la tabla es solo lectura para la página).
+   Informe de resultados: desde el día 5, se repite cada día hasta marcar Hecha (tareas_admin 'nx_informe').
    Las Tareas de hoy del Inicio de Kaptura (registro-tm.html) no se tocan. */
 const TM_EMP='transportes_madrid',TAR_POR='Nexus Comercial';
 let TAR=null,_tsb=null,TAR_DET=null;const TAR_AB=new Set();
@@ -481,13 +482,15 @@ function tEst(ult,exp){const hoy=hoyISO();if(ult&&ult>=exp)return ['ok','Al día
 async function tarCargar(){
   if(PREVIEW||!window.supabase){TAR={err:'Vista previa: sin datos en línea'};pintarTareas();return}
   try{const s=tsb();
-    const [cl,ta,sp,rv]=await Promise.all([
+    const pm=mesAnt();const [cl,ta,sp,rv,rm]=await Promise.all([
       s.from('cargas_lote').select('tipo,creado,creado_por,anulado').eq('empresa',TM_EMP).in('tipo',['santander','sii','aramco']).order('creado',{ascending:false}).limit(300),
       s.from('tareas_admin').select('tarea,fecha,hecha_por,hora').eq('empresa',TM_EMP).in('tarea',['nx_remu','nx_informe']).order('fecha',{ascending:false}).limit(60),
       s.from('servicios_piloto').select('id,fecha,cliente,patente,conductor,tarifa_neta,notas').eq('empresa',TM_EMP).eq('modo','registro_tm').neq('estado','anulado').like('notas','%"spot"%').order('fecha').limit(3000),
-      s.from('tareas').select('id,titulo').eq('empresa',TM_EMP).eq('recurrencia','spot_rev').limit(5000)]);
-    const e=[cl,ta,sp,rv].find(r=>r.error);if(e)throw e.error;
-    const T={cl:{},hist:{},ta:{},tah:{},spots:[],rev:{}};
+      s.from('tareas').select('id,titulo').eq('empresa',TM_EMP).eq('recurrencia','spot_rev').limit(5000),
+      s.from('remuneraciones_mes').select('periodo,liq_drival,actualizado').eq('empresa',TM_EMP).eq('periodo',pm).limit(200)]);
+    const e=[cl,ta,sp,rv,rm].find(r=>r.error);if(e)throw e.error;
+    const T={cl:{},hist:{},ta:{},tah:{},spots:[],rev:{},remu:{per:pm,n:0,u:null}};
+    (rm.data||[]).forEach(r=>{if(r.liq_drival==null)return;T.remu.n++;const f=r.actualizado?isoD(r.actualizado):null;if(f&&(!T.remu.u||f>T.remu.u))T.remu.u=f});
     (cl.data||[]).forEach(r=>{if(r.anulado)return;const f=isoD(r.creado);if(!T.cl[r.tipo]||f>T.cl[r.tipo])T.cl[r.tipo]=f;const h=(T.hist[r.tipo]=T.hist[r.tipo]||[]);if(h.length<10)h.push({f:f,por:r.creado_por||''})});
     (ta.data||[]).forEach(r=>{if(!T.ta[r.tarea]||r.fecha>T.ta[r.tarea])T.ta[r.tarea]=r.fecha;(T.tah[r.tarea]=T.tah[r.tarea]||[]).push({f:r.fecha,por:r.hecha_por||''})});
     (sp.data||[]).forEach(r=>{let n={};try{n=JSON.parse(r.notas||'{}')||{}}catch(x){}if(n.spot!==true)return;T.spots.push({sid:String(r.id),fecha:r.fecha||'',cliente:r.cliente||'',patente:r.patente||'',conductor:r.conductor||'',tarifa:r.tarifa_neta,servicio:String(n.servicio_sistema||'').replace(/^SPOT\s*·\s*/,'')})});
@@ -497,13 +500,13 @@ async function tarCargar(){
 /* Definición de cada tarea de TM: estado, última vez y su pantalla de trabajo */
 function tarDefs(){const hoy=hoyISO(),mes=hoy.slice(0,7),d5=mes+'-05';
   const mens=id=>{const u=TAR.ta[id];if(u&&u>=mes+'-01')return [u,['ok','Al día']];if(hoy<d5)return [u,['','Desde el día 5']];return [u,hoy===d5?['est','Pendiente hoy']:['no','Atrasada']]};
-  const S=spotMeses(),r5=mens('nx_remu'),r6=mens('nx_informe');
+  const S=spotMeses(),R=TAR.remu||{n:0},r5=R.n?[R.u,['ok','Al día']]:[R.u,hoy<d5?['','Desde el día 5']:hoy===d5?['est','Pendiente hoy']:['no','Atrasada']],r6=mens('nx_informe');
   return [
     {k:'santander',t:'Cartola Santander',f:'Diaria, lunes a sábado',u:TAR.cl.santander,e:tEst(TAR.cl.santander,ultDia([1,2,3,4,5,6])),tipo:'cartola'},
     {k:'sii',t:'Cartola SII (RCV compras y ventas)',f:'Viernes',u:TAR.cl.sii,e:tEst(TAR.cl.sii,ultDia([5])),tipo:'cartola'},
     {k:'aramco',t:'Cartola Aramco',f:'Sábado · la carga automática cuenta',u:TAR.cl.aramco,e:tEst(TAR.cl.aramco,ultDia([6])),tipo:'cartola'},
     {k:'spot',t:'SPOT por revisar',f:'Mensual · cada SPOT se cierra; el mes se cierra cuando no quedan abiertos',u:null,e:S.abiertos?['no',S.abiertos+' abiertos']:['ok','Al día'],tipo:'spot'},
-    {k:'nx_remu',t:'Remuneraciones',f:'Mensual, desde el día 5',u:r5[0],e:r5[1],tipo:'mensual'},
+    {k:'nx_remu',t:'Remuneraciones',f:'Mensual, desde el día 5 · liquidación Drival del mes anterior',u:r5[0],e:r5[1],tipo:'remu'},
     {k:'nx_informe',t:'Informe de resultados',f:'Mensual, desde el día 5',u:r6[0],e:r6[1],tipo:'mensual'}]}
 function spotMeses(){const hoy=hoyISO(),mesAct=hoy.slice(0,7),M={};
   TAR.spots.forEach(x=>{const m=(x.fecha||hoy).slice(0,7);(M[m]=M[m]||[]).push(x)});
@@ -526,6 +529,7 @@ function tarDetalle(){if(!TAR||TAR.err||!TAR_DET)return '<div class="empty">Carg
   if(x.tipo==='cartola'){const l=TAR.hist[x.k]||[];h+='<button class="btn big" onclick="cargarConClaude(\''+x.k+'\')">Cargar con Claude</button><div class="s" style="margin-top:6px">Abre el portal y Claude (app de escritorio) con la instrucción escrita. Tú inicias sesión en el portal y presionas Enviar en Claude.</div></div><div class="tsec card" style="padding:0"><h3><span>Últimas cargas</span><span>'+l.length+'</span></h3>'+(l.length?l.map(c=>'<div class="trow"><div class="tt"><span>'+fDM(c.f)+'</span></div><div class="s">'+esc(c.por||'')+'</div></div>').join(''):'<div class="empty">Sin cargas registradas</div>')+'</div>'}
   else if(x.tipo==='mensual'){const l=TAR.tah[x.k]||[];h+=(x.e[0]!=='no'&&x.e[0]!=='est'?'':'<button class="btn big" onclick="tarHecha(\''+x.k+'\')">✔ Hecha</button>')+'</div>'
     +'<div class="tsec card" style="padding:0"><h3><span>Veces marcada</span><span>'+l.length+'</span></h3>'+(l.length?l.map(c=>'<div class="trow"><div class="tt"><span>'+fDM(c.f)+'</span></div><div class="s">'+esc(c.por||'')+'</div></div>').join(''):'<div class="empty">Sin registros</div>')+'</div>'}
+  else if(x.tipo==='remu'){const R=TAR.remu;h+=(R.n?'<div class="s" style="margin-top:6px">Liquidación de '+fMes(R.per)+' cargada: '+R.n+' trabajador(es).</div>':'<div style="margin-top:8px;font-weight:800">Falta cargar la liquidación de '+fMes(R.per)+'.</div><button class="btn big" onclick="cargarConClaude(\'remu\')">Cargar con Claude</button><div class="s" style="margin-top:6px">Abre Claude (app de escritorio) con la instrucción escrita. Adjunta la liquidación Drival y presiona Enviar. La tarea queda hecha sola cuando el mes está cargado.</div>')+'</div>'}
   else{h+='</div>'+tarSpots()}
   return h}
 function tarSpots(){const {M,meses}=spotMeses();
@@ -557,9 +561,11 @@ const CART_CL={
   santander:{n:'Santander',portal:'https://banco.santander.cl/empresas',q:(d,k)=>'Kaptura TM · Cartola Santander. Abrí el portal de Santander Empresas en el navegador. Cuando yo inicie sesión, descarga la cartola de la cuenta corriente de Transportes Madrid desde el '+d+' hasta hoy (Excel) y cárgala en Kaptura: '+k+' › 📥 Subir cartolas › Santander. No escribas claves. Si el portal no permite la descarga automática, avísame. Al terminar dime cuántos movimientos se cargaron y si el saldo cuadró.'},
   sii:{n:'SII (RCV)',portal:'https://www.sii.cl/destacados/f29/registrocompraventas.htm',q:(d,k)=>'Kaptura TM · Cartola SII (RCV compras y ventas). Abrí el Registro de Compras y Ventas del SII en el navegador. Cuando yo inicie sesión, descarga el detalle de compras y de ventas de Transportes Madrid del período actual (y del anterior si hay documentos nuevos desde el '+d+') y cárgalos en Kaptura: '+k+' › 📥 Subir cartolas › SII. No escribas claves. Al terminar dime cuántas compras y ventas nuevas se cargaron.'},
   aramco:{n:'Aramco',portal:'https://www.portaltarjetas.cl',q:(d,k)=>'Kaptura TM · Cartola Aramco. Abrí portaltarjetas.cl en el navegador. Cuando yo inicie sesión, descarga el Excel de transacciones de Transportes Madrid desde el '+d+' hasta hoy, guárdalo en …\\FINANCIERO\\ARAMCO\\ y cárgalo en Kaptura: '+k+' › 📥 Subir cartolas › Aramco (solo cargas nuevas; las de la API Esmax ya están). Anota también el saldo del portal. No escribas claves.'}};
+function mesAnt(){const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-1);return isoD(d).slice(0,7)}
+CART_CL.remu={n:'Remuneraciones',portal:null,q:(d,k)=>{const pm=mesAnt();return 'Kaptura TM · Remuneraciones '+fMes(pm)+'. Te adjunto la liquidación Drival de '+fMes(pm)+' de Transportes Madrid. Registra por trabajador (nombre y RUT) el monto de la liquidación Drival en Supabase kaptura, tabla remuneraciones_mes (empresa transportes_madrid, periodo '+pm+', columna liq_drival), con el mismo criterio de octubre y la regla de reglas_tm_kaptura (interna = pagado Santander; externa = liquidación Drival). No sobrescribas datos existentes sin preguntarme. Registra el cambio en kaptura_bitacora_cambios y dime los totales por trabajador.'}};
 function cargarConClaude(k){const c=CART_CL[k];if(!c)return;const u=(TAR&&TAR.cl&&TAR.cl[k])||'';const d=u?fDM(u):'último día cargado';
   const kap=new URL('registro-tm.html',location.href).href;
-  try{window.open(c.portal,'_blank','noopener')}catch(e){}
+  if(c.portal)try{window.open(c.portal,'_blank','noopener')}catch(e){}
   location.href='claude://claude.ai/new?q='+encodeURIComponent(c.q(d,kap))}
 /* Editar SPOT (Carlos 12-12-2026, v50): mismos campos que Servicios registrados de Kaptura (regEdit) + quién lo hizo y su costo (editCostoSv).
    Escribe en servicios_piloto. Antes de guardar deja copia completa de la fila en respaldo_claude; si el respaldo falla, no guarda. No anula, no cambia empresa ni estado. */
