@@ -173,6 +173,8 @@ details.acc.sub>summary::before,details.acc.sub>summary .n,details.acc.sub>summa
 <nav id="nav">
   <div class="t">NEXUS COMERCIAL</div>
   <button data-s="tareas" class="on" onclick="ir('tareas')">Tareas del día</button>
+  <div class="g" style="margin-top:2px;color:var(--navy)">GL Nexus</div>
+  <button data-s="opn" onclick="pintarOpn();ir('opn')">Oportunidades</button>
   <div class="g" style="margin-top:2px;color:var(--navy)">Somos B2B</div>
   <button data-s="modelo" onclick="ir('modelo')">Modelo</button>
   <button data-s="plan" onclick="ir('plan')">Plan</button>
@@ -207,6 +209,12 @@ details.acc.sub>summary::before,details.acc.sub>summary .n,details.acc.sub>summa
 
   <section id="s-tarea" class="screen">
     <div id="t-det" class="tlist tdet"></div>
+  </section>
+
+  <section id="s-opn" class="screen">
+    <h1>Oportunidades</h1>
+    <div class="sub">Todo entra aquí · se verifica, se clasifica y pasa al negocio que corresponde · hasta el cobro de tu comisión</div>
+    <div id="opn-acc" style="max-width:860px;margin:0 auto"></div>
   </section>
 
   <section id="s-modelo" class="screen">
@@ -319,7 +327,7 @@ const SUPA_URL='https://aqunzrukuruwzwywnurq.supabase.co';
 const SUPA_KEY='sb_publishable_70t9UxFlcqYDj7AMybsrHg__IMGNA8C';
 const PREVIEW=false;
 /* ── Versión en la dirección: siempre carga la última (Carlos 07-12-2026) ── */
-const VERSION=54;
+const VERSION=55;
 (function(){try{
   const v=new URLSearchParams(location.search).get('v');
   if(String(v)!==String(VERSION))history.replaceState(null,'',location.pathname+'?v='+VERSION+location.hash);
@@ -421,7 +429,7 @@ async function entrar(){
   else if(ok===false){$('k-err').textContent='PIN incorrecto. Tras 5 intentos fallidos se bloquea 15 minutos.'}
 }
 function pintarTodo(){llenarSelects();pintarModelo();pintarPlan();pintarHoy();pintarFoco();pintarCartera();pintarOferta();pintarRed();pintarAct();pintarPrecios();pintarCots();pintarNotas();restaurarBorradores(document)}
-function mostrar(){$('lock').style.display='none';$('app').style.display='block';pintarTodo();PILA=[];verPant('tareas');tarCargar()} /* al entrar siempre Tareas del día (Carlos 12-12) */
+function mostrar(){$('lock').style.display='none';$('app').style.display='block';pintarTodo();PILA=[];verPant('tareas');tarCargar();opnCargar()} /* al entrar siempre Tareas del día (Carlos 12-12) */
 function salirNexus(){try{localStorage.removeItem('nexus_clave')}catch(e){}volver()}
 
 
@@ -545,6 +553,121 @@ async function priGuardar(id){const t=$('pr-t').value.trim();if(!t){alert('Falta
   const s=tsb(),r=id?await s.from('nexus_prioridades').update(o).eq('id',id):await s.from('nexus_prioridades').insert({...o,creado_por:TAR_POR});
   if(r.error){alert('No se pudo guardar. Revisa tu internet e intenta de nuevo.');return}
   cerrarModal();await priCargar();pintarTareas()}
+/* ── GL Nexus › Oportunidades (Carlos 13-12-2026, v55): bandeja única. Todo entra aquí, se verifica, se clasifica a TM, GS, TM+GS, Somos B2B u Otro
+   (crea la ficha en prospectos o en la cartera Somos y la sigue en un solo sentido) y llega hasta el cobro de la comisión de GL Nexus.
+   Tablas cerradas gl_nexus_oportunidades y gl_nexus_comisiones; se leen y guardan solo con el PIN Nexus (gl_nexus_opn_datos / gl_nexus_opn_guardar). */
+const OPN_ET=['','1. Identificado','2. Investigado','3. Contactado','4. Reunión','5. Cotizado','6. Negociación','7. Ganado / Perdido'];
+const OPN_NEG=['TM','GS','TM+GS','Somos B2B','Otro'];
+const OPN_EMP={transportes_madrid:'TM',global_solutions:'GS',somos_b2b:'Somos B2B',otro:'Otro'};
+const OPN_CE={por_facturar:['est','Por facturar'],facturada:['','Facturada'],cobrada:['ok','Cobrada'],anulada:['','Anulada']};
+let OPN;const OPN_AB=new Set();
+async function opnCargar(){if(PREVIEW||!window.supabase){OPN={oportunidades:[],comisiones:[],fichas:[],cartera:[]};return}
+  try{const r=await tsb().rpc('gl_nexus_opn_datos',{p_clave:getK()});if(r.error||!r.data)throw r.error||new Error('sin datos');OPN=r.data}catch(e){OPN=null}
+  pintarOpn();pintarTareas()}
+async function opnGuardar(tipo,datos){try{const r=await tsb().rpc('gl_nexus_opn_guardar',{p_clave:getK(),p_tipo:tipo,p_datos:datos});
+  if(r.error||!r.data)throw r.error||new Error('no guardado');if(!r.data.ok){alert(r.data.error||'No se pudo guardar');return false}
+  if(datos&&(datos.id||datos.oportunidad_id))OPN_AB.add('op-'+(datos.id||datos.oportunidad_id));if(r.data.id)OPN_AB.add('op-'+r.data.id);
+  cerrarModal();await opnCargar();return true}catch(e){alert('No se pudo guardar. Revisa tu internet e intenta de nuevo.');return false}}
+const opnHoy=()=>hoyISO();
+function opnVence(x){return ['en_curso','ganada'].includes(x.estado)&&x.proximo_fecha&&x.proximo_fecha<=opnHoy()}
+function opnComPend(){return (OPN&&OPN.comisiones||[]).filter(c=>c.estado==='por_facturar'||c.estado==='facturada')}
+function opnFicha(x){const F=(OPN.fichas||[]),C=(OPN.cartera||[]),l=[];
+  [['prospecto_tm','TM'],['prospecto_gs','GS']].forEach(([k,n])=>{if(x[k]){const f=F.find(z=>z.id==x[k]);l.push('Pipeline '+n+' #'+x[k]+(f?' · '+(OPN_ET[f.etapa]||f.etapa)+(f.etapa!==x.etapa?' (distinta a la bandeja)':''):''))}});
+  if(x.cartera_id){const c=C.find(z=>z.id==x.cartera_id);l.push('Cartera Somos #'+x.cartera_id+(c?' · '+c.etapa:''))}
+  return l.join(' · ')}
+function opnFila(x){const k='op-'+x.id,venc=opnVence(x),O=OPN.oportunidades||[],hijas=O.filter(z=>z.origen_id==x.id),madre=x.origen_id?O.find(z=>z.id==x.origen_id):null;
+  const cm=(OPN.comisiones||[]).filter(c=>c.oportunidad_id==x.id),est={por_clasificar:['est','Por clasificar'],en_curso:['ok','En curso'],ganada:['ok','Ganada'],perdida:['no','Perdida'],descartada:['','Descartada'],cerrada:['','Cerrada']}[x.estado];
+  const rep=x.reparto&&Object.keys(x.reparto).length?Object.entries(x.reparto).map(([e,v])=>(OPN_EMP[e]||e)+': '+v).join(' · '):'';
+  const com=x.comision&&Object.keys(x.comision).length?Object.entries(x.comision).map(([e,v])=>(OPN_EMP[e]||e)+': '+(v&&v.pct!=null?v.pct+'% del neto':(v&&v.nota)||'por definir')).join(' · '):'';
+  const B=(t,f,p)=>'<button class="btn'+(p?'':' sec')+'" onclick="'+f+'">'+t+'</button> ';
+  let bt='';
+  if(x.estado==='por_clasificar')bt=B(x.verificada?'Quitar verificación':'Verificar','opnVerificar('+x.id+')')+B('Clasificar','opnClasificar('+x.id+')',1)+B('Descartar','opnCerrar('+x.id+',\'descartar\')');
+  else if(x.estado==='en_curso')bt=(x.verificada?'':B('Verificar','opnVerificar('+x.id+')',1))+B('Avanzar','opnAvance('+x.id+')',x.verificada)+B('Ganada','opnGanar('+x.id+')')+B('Perdida','opnCerrar('+x.id+',\'perder\')')+(x.negocio==='TM'||x.negocio==='GS'?B('Agregar negocio','opnClasificar('+x.id+')'):'');
+  else if(x.estado==='ganada')bt=B('Comisión del mes','opnComision('+x.id+')',1);
+  bt+=B('Nota','opnNota('+x.id+')')+B('Origina otra','opnNueva('+x.id+')')+(['por_clasificar','en_curso'].includes(x.estado)?B('Editar','opnEditar('+x.id+')'):'');
+  return '<details class="acc sub" data-tk="'+k+'"'+(OPN_AB.has(k)?' open':'')+' ontoggle="opnTog(this)"><summary>#'+x.id+' '+esc(x.titulo)+'<span class="n"><span>'+(x.estado==='en_curso'||x.estado==='ganada'?esc(OPN_ET[x.etapa]):'')+'</span></span></summary><div class="body"><div class="trow">'
+   +'<div class="tt"><span>'+(x.negocio?esc(x.negocio):'Sin clasificar')+'</span><span>'+tTag(est)+' '+(x.verificada?'<span class="tag ok">Verificada</span>':'<span class="tag no">Sin verificar</span>')+'</span></div>'
+   +(x.proximo_paso?'<div class="s"'+(venc?' style="color:#9B2C2C;font-weight:800"':'')+'>Próximo paso: '+esc(x.proximo_paso)+' · '+(x.proximo_fecha?fDM(x.proximo_fecha):'sin fecha')+(venc?' · vencido o para hoy':'')+'</div>':'')
+   +'<div class="s">Ingresó '+fDM(x.fecha_ingreso)+(x.fuente?' · Fuente: '+esc(x.fuente):'')+(x.traida_por?' · La trae: '+esc(x.traida_por):'')+'</div>'
+   +(x.descripcion?'<div class="tobs">'+esc(x.descripcion)+'</div>':'')
+   +(x.verificacion?'<div class="s">Verificación: '+esc(x.verificacion)+'</div>':'')
+   +(rep?'<div class="s">Camiones: '+esc(rep)+'</div>':'')+(opnFicha(x)?'<div class="s">Fichas: '+esc(opnFicha(x))+'</div>':'')
+   +(madre?'<div class="s">Viene de: #'+madre.id+' '+esc(madre.titulo)+'</div>':'')+(hijas.length?'<div class="s">Originó: '+hijas.map(h=>'#'+h.id+' '+esc(h.titulo)).join(' · ')+'</div>':'')
+   +(x.condiciones?'<div class="s">Condiciones: '+esc(x.condiciones)+(x.vigencia_hasta?' · vigente hasta '+fDM(x.vigencia_hasta):'')+'</div>':'')+(com?'<div class="s">Comisión GL Nexus: '+esc(com)+'</div>':'')
+   +(x.motivo_perdida?'<div class="s">Motivo: '+esc(x.motivo_perdida)+'</div>':'')
+   +(cm.length?'<div style="margin-top:6px;font-weight:800">Comisiones</div>'+cm.map(opnComFila).join(''):'')
+   +'<div>'+bt+'</div>'
+   +'<details class="acc sub" style="margin-top:8px"><summary>Historial<span class="n"><span>'+(x.historial||[]).length+'</span></span></summary><div class="body">'+(x.historial||[]).slice().reverse().map(h=>'<div class="trow"><div class="s">'+esc(String(h.f||'').slice(0,10).split('-').reverse().join('-'))+' · '+esc(h.por||'')+'</div><div>'+esc(h.t||'')+'</div></div>').join('')+'</div></details>'
+   +'</div></div></details>'}
+function opnComFila(c){return '<div class="trow"><div class="tt"><span>'+fMes(c.periodo)+' · '+(OPN_EMP[c.empresa]||c.empresa)+' · '+clp(c.monto_neto)+' + IVA</span>'+tTag(OPN_CE[c.estado])+'</div>'
+  +'<div class="s">'+c.pct+'% de '+clp(c.base_neta)+' neto'+(c.factura?' · factura '+esc(c.factura):'')+(c.fecha_cobro?' · cobrada '+fDM(c.fecha_cobro):'')+(c.nota?' · '+esc(c.nota):'')+'</div>'
+  +(c.estado==='por_facturar'?'<button class="btn sec" onclick="opnComEstado('+c.id+',\'facturada\')">Facturada</button> ':'')+(c.estado==='facturada'?'<button class="btn" onclick="opnComEstado('+c.id+',\'cobrada\')">Cobrada</button> ':'')+'</div>'}
+function opnTog(el){const k=el.dataset.tk;if(!k)return;if(el.open)OPN_AB.add(k);else OPN_AB.delete(k)}
+function pintarOpn(){const a=$('opn-acc');if(!a)return;
+  if(OPN===undefined){a.innerHTML='<div class="empty">Cargando…</div>';return}
+  if(OPN===null){a.innerHTML='<div class="empty">No se pudo leer la bandeja. Toca ↻ Actualizar.</div>';return}
+  const O=OPN.oportunidades||[],G=(t,l,k,open)=>'<details class="acc" data-tk="'+k+'"'+(OPN_AB.has(k)||(open&&l.length&&!OPN_AB.has('x-'+k))?' open':'')+' ontoggle="opnTog2(this)"><summary>'+t+'<span class="n"><span>'+l.length+'</span></span></summary><div class="body">'+(l.length?l.map(opnFila).join(''):'<div class="empty">Nada por aquí</div>')+'</div></details>';
+  const cp=opnComPend(),enc=O.filter(x=>x.estado==='en_curso').sort((a,b)=>String(a.proximo_fecha||'9')<String(b.proximo_fecha||'9')?-1:1);
+  a.innerHTML='<div style="margin-bottom:10px"><button class="btn" onclick="opnNueva()">+ Nueva oportunidad</button></div>'
+   +G('Por clasificar',O.filter(x=>x.estado==='por_clasificar'),'g-pc',1)
+   +G('En curso',enc,'g-ec',1)
+   +G('Ganadas · comisión'+(cp.length?' ('+cp.length+' por cobrar)':''),O.filter(x=>x.estado==='ganada'),'g-ga',1)
+   +G('Historial (cerradas, perdidas y descartadas)',O.filter(x=>['cerrada','perdida','descartada'].includes(x.estado)),'g-hi',0)}
+function opnTog2(el){const k=el.dataset.tk;if(el.open){OPN_AB.add(k);OPN_AB.delete('x-'+k)}else{OPN_AB.delete(k);OPN_AB.add('x-'+k)}}
+const opnX=id=>(OPN.oportunidades||[]).find(z=>z.id==id);
+const opnL=(t,h)=>'<label style="display:block;margin-top:8px">'+t+h+'</label>';
+function opnNueva(origen){const m=origen?opnX(origen):null;
+  abrirModal(m?'Origina otra desde #'+m.id:'Nueva oportunidad',(m?'<div class="s">Queda ligada a #'+m.id+' '+esc(m.titulo)+'</div>':'')
+   +opnL('Título','<input id="on-t">')+opnL('Qué es (texto del aviso, lo que se sabe)','<textarea id="on-d" rows="5"></textarea>')
+   +opnL('Fuente (dónde salió)','<input id="on-f" placeholder="Ej. Facebook, WhatsApp, cliente, red">')+opnL('Quién la trae','<input id="on-p">')
+   +opnL('Fecha de ingreso','<input id="on-fi" type="date" value="'+opnHoy()+'">'),
+   '<button class="btn" onclick="opnNuevaOk('+(origen||0)+')">Guardar</button>')}
+function opnNuevaOk(origen){const t=$('on-t').value.trim();if(!t){alert('Falta el título');return}
+  opnGuardar('nueva',{titulo:t,descripcion:$('on-d').value.trim(),fuente:$('on-f').value.trim(),traida_por:$('on-p').value.trim(),fecha_ingreso:$('on-fi').value,origen_id:origen||''})}
+function opnEditar(id){const x=opnX(id);abrirModal('Editar #'+id,opnL('Título','<input id="oe-t" value="'+esc(x.titulo)+'">')+opnL('Qué es','<textarea id="oe-d" rows="5">'+esc(x.descripcion||'')+'</textarea>')+opnL('Fuente','<input id="oe-f" value="'+esc(x.fuente||'')+'">')+opnL('Quién la trae','<input id="oe-p" value="'+esc(x.traida_por||'')+'">'),
+  '<button class="btn" onclick="opnGuardar(\'editar\',{id:'+id+',titulo:$(\'oe-t\').value,descripcion:$(\'oe-d\').value,fuente:$(\'oe-f\').value,traida_por:$(\'oe-p\').value})">Guardar</button>')}
+function opnVerificar(id){const x=opnX(id);if(x.verificada){if(confirm('¿Marcarla sin verificar?'))opnGuardar('verificar',{id:id,verificada:false,verificacion:'Se quitó la verificación'});return}
+  abrirModal('Verificar #'+id,'<div class="s">Confirma por un canal propio (sitio o teléfono oficial de la empresa), no por los datos del aviso.</div>'+opnL('Cómo se verificó','<textarea id="ov-t" rows="3"></textarea>'),
+  '<button class="btn" onclick="if(!$(\'ov-t\').value.trim()){alert(\'Escribe cómo se verificó\')}else opnGuardar(\'verificar\',{id:'+id+',verificada:true,verificacion:$(\'ov-t\').value.trim()})">Marcar verificada</button>')}
+function opnClasificar(id){const x=opnX(id),r=x.reparto||{};
+  abrirModal('Clasificar #'+id,'<div class="s">Crea la ficha en el pipeline del negocio y la mantiene al día desde aquí.</div>'
+   +opnL('Negocio','<select id="oc-n">'+OPN_NEG.map(n=>'<option'+(x.negocio===n?' selected':'')+'>'+n+'</option>').join('')+'</select>')
+   +opnL('Camiones TM','<input id="oc-tm" value="'+esc(r.transportes_madrid||'')+'" placeholder="Ej. 2 tractos, o por confirmar">')
+   +opnL('Camiones GS','<input id="oc-gs" value="'+esc(r.global_solutions||'')+'" placeholder="Ej. 1 camión, o por confirmar">'),
+   '<button class="btn" onclick="opnClasOk('+id+')">Clasificar</button>')}
+function opnClasOk(id){const n=$('oc-n').value,rp={};if(/TM/.test(n)&&$('oc-tm').value.trim())rp.transportes_madrid=$('oc-tm').value.trim();if(/GS/.test(n)&&$('oc-gs').value.trim())rp.global_solutions=$('oc-gs').value.trim();
+  const d={id:id,negocio:n};if(Object.keys(rp).length)d.reparto=rp;opnGuardar('clasificar',d)}
+function opnAvance(id){const x=opnX(id);
+  abrirModal('Avanzar #'+id,(x.verificada?'':'<div class="s" style="color:#9B2C2C">Sin verificar: no puede pasar a Cotizado.</div>')
+   +opnL('Etapa','<select id="oa-e">'+OPN_ET.slice(1,7).map((e,i)=>'<option value="'+(i+1)+'"'+(x.etapa===i+1?' selected':'')+'>'+e+'</option>').join('')+'</select>')
+   +opnL('Próximo paso','<textarea id="oa-p" rows="3">'+esc(x.proximo_paso||'')+'</textarea>')+opnL('Fecha','<input id="oa-f" type="date" value="'+esc(x.proximo_fecha||'')+'">')+opnL('Nota (opcional)','<input id="oa-n">'),
+   '<button class="btn" onclick="opnGuardar(\'avance\',{id:'+id+',etapa:$(\'oa-e\').value,proximo_paso:$(\'oa-p\').value,proximo_fecha:$(\'oa-f\').value,nota:$(\'oa-n\').value})">Guardar</button>')}
+function opnGanar(id){const x=opnX(id),c=x.comision||{},tm=/TM/.test(x.negocio||''),gs=/GS/.test(x.negocio||''),sb=x.negocio==='Somos B2B';
+  const pc=(e,def)=>((c[e]&&c[e].pct!=null)?c[e].pct:def);
+  abrirModal('Ganada #'+id,opnL('Condiciones (tarifa, volumen, cómo se cobra)','<textarea id="og-c" rows="4">'+esc(x.condiciones||'')+'</textarea>')+opnL('Vigente hasta','<input id="og-v" type="date" value="'+esc(x.vigencia_hasta||'')+'">')
+   +(tm?opnL('Comisión GL Nexus sobre TM (% del neto)','<input id="og-tm" type="number" step="0.1" value="'+pc('transportes_madrid',3)+'">'):'')
+   +(gs?opnL('Comisión GL Nexus sobre GS (% del neto, vacío = por definir)','<input id="og-gs" type="number" step="0.1" value="'+esc(pc('global_solutions',''))+'">'):'')
+   +(sb?opnL('Comisión Somos (% del neto)','<input id="og-sb" type="number" step="0.1" value="'+esc(pc('somos_b2b',''))+'">'):'')
+   +opnL('Próximo paso','<input id="og-p" value="Registrar la comisión del mes">')+opnL('Fecha','<input id="og-f" type="date">'),
+   '<button class="btn" onclick="opnGanarOk('+id+')">Marcar ganada</button>')}
+function opnGanarOk(id){const cm={},v=k=>$(k)?$(k).value.trim():null;
+  [['og-tm','transportes_madrid'],['og-gs','global_solutions'],['og-sb','somos_b2b']].forEach(([k,e])=>{const x=v(k);if(x===null)return;cm[e]=x===''?{pct:null,nota:'por definir'}:{pct:Number(x),base:'venta neta'}});
+  opnGuardar('ganar',{id:id,condiciones:$('og-c').value,vigencia_hasta:$('og-v').value,comision:cm,proximo_paso:$('og-p').value,proximo_fecha:$('og-f').value})}
+function opnCerrar(id,tipo){const m=prompt(tipo==='perder'?'¿Por qué se perdió?':'¿Por qué se descarta?');if(m===null)return;opnGuardar(tipo,{id:id,motivo:m})}
+function opnNota(id){abrirModal('Nota #'+id,'<textarea id="ono" rows="4"></textarea>','<button class="btn" onclick="opnGuardar(\'nota\',{id:'+id+',texto:$(\'ono\').value})">Guardar nota</button>')}
+function opnComision(id){const x=opnX(id),c=x.comision||{},emps=Object.keys(c).length?Object.keys(c):['transportes_madrid'];const pm=hoyISO().slice(0,7);
+  abrirModal('Comisión del mes #'+id,opnL('Empresa','<select id="ocm-e">'+emps.map(e=>'<option value="'+e+'">'+(OPN_EMP[e]||e)+'</option>').join('')+'</select>')
+   +opnL('Mes','<input id="ocm-m" type="month" value="'+pm+'">')+opnL('Venta neta del mes en este negocio ($)','<input id="ocm-b" type="number">')
+   +opnL('% (vacío = el acordado)','<input id="ocm-p" type="number" step="0.1">')+opnL('Nota','<input id="ocm-n">'),
+   '<button class="btn" onclick="opnGuardar(\'comision\',{oportunidad_id:'+id+',empresa:$(\'ocm-e\').value,periodo:$(\'ocm-m\').value,base_neta:$(\'ocm-b\').value,pct:$(\'ocm-p\').value,nota:$(\'ocm-n\').value})">Registrar</button>')}
+function opnComEstado(cid,est){const d={id:cid,estado:est};if(est==='facturada'){const f=prompt('N° de factura');if(f===null)return;d.factura=f}if(est==='cobrada'&&!confirm('¿Marcar cobrada hoy?'))return;opnGuardar('comision_estado',d)}
+/* Acordeón GL Nexus de Tareas del día: lo pendiente de la bandeja */
+function opnTareas(){if(OPN===undefined)return ['','<div class="empty">Cargando…</div>'];if(OPN===null)return ['','<div class="empty">No se pudo leer la bandeja. Toca ↻ Actualizar.</div>'];
+  const O=OPN.oportunidades||[],pc=O.filter(x=>x.estado==='por_clasificar'),ve=O.filter(opnVence),cp=opnComPend(),n=pc.length+ve.length+cp.length;
+  const f=(x,t)=>'<a class="trow" onclick="OPN_AB.add(\'op-'+x.id+'\');pintarOpn();ir(\'opn\')"><div class="tt"><span>#'+x.id+' '+esc(x.titulo)+' ›</span><span class="tag '+(t==='Por clasificar'?'est':'no')+'">'+t+'</span></div>'+(x.proximo_paso&&t!=='Por clasificar'?'<div class="s">'+esc(x.proximo_paso)+' · '+fDM(x.proximo_fecha)+'</div>':'')+'</a>';
+  const h=pc.map(x=>f(x,'Por clasificar')).join('')+ve.map(x=>f(x,'Paso vencido o hoy')).join('')
+   +cp.map(c=>{const x=opnX(c.oportunidad_id)||{id:c.oportunidad_id,titulo:''};return '<a class="trow" onclick="OPN_AB.add(\'op-'+x.id+'\');pintarOpn();ir(\'opn\')"><div class="tt"><span>Comisión '+fMes(c.periodo)+' · #'+x.id+' '+esc(x.titulo)+' ›</span>'+tTag(OPN_CE[c.estado])+'</div><div class="s">'+clp(c.monto_neto)+' + IVA</div></a>'}).join('');
+  return [n+' pendientes',(h||'<div class="empty">Nada pendiente en la bandeja</div>')+'<a class="trow" onclick="ir(\'opn\')"><div class="tt"><span>Abrir Oportunidades ›</span></div></a>']}
 function tarLista(){
   const acc=(k,t,n,h)=>'<details class="acc" data-tk="'+k+'"'+(TAR_AB.has(k)?' open':'')+' ontoggle="tarTog(this)"><summary>'+t+'<span class="n"><span>'+n+'</span></span></summary><div class="body">'+h+'</div></details>';
   const vac='<div class="empty">Sin tareas rutinarias definidas todavía</div>';
@@ -555,7 +678,7 @@ function tarLista(){
   else if(TAR.err)tm='<div class="empty">'+esc(TAR.err)+'</div>';
   else{const D=tarDefs();n=D.filter(x=>x.e[0]==='no'||x.e[0]==='est').length+' pendientes';
     tm=D.map(x=>'<a class="trow" onclick="tarAbrir(\''+x.k+'\')"><div class="tt"><span>'+esc(x.t)+' ›</span>'+tTag(x.e)+'</div><div class="s">'+esc(x.f)+(x.tipo==='spot'?'':' · Última vez: '+fDM(x.u))+'</div></a>').join('')}
-  return pri+'<div style="height:6px"></div>'+acc('acc-tm','TM',n,tm)+acc('acc-gs','GS','0 pendientes',vac)+acc('acc-sb','Somos B2B','0 pendientes',vac)+acc('acc-nx','GL Nexus','0 pendientes',vac)}
+  return pri+'<div style="height:6px"></div>'+acc('acc-tm','TM',n,tm)+acc('acc-gs','GS','0 pendientes',vac)+acc('acc-sb','Somos B2B','0 pendientes',vac)+(o=>acc('acc-nx','GL Nexus',o[0],o[1]))(opnTareas())}
 function tarDetalle(){if(!TAR||TAR.err||!TAR_DET)return '<div class="empty">Cargando…</div>';
   const x=tarDefs().find(z=>z.k===TAR_DET);if(!x)return '';
   let h='<h1>'+esc(x.t)+'</h1><div class="sub">Tareas TM · '+esc(x.f)+'</div><div style="margin-bottom:10px"><a class="lnk" onclick="atras()">← Volver a Tareas del día</a></div>'
