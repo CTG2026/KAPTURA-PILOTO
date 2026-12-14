@@ -5398,6 +5398,8 @@ function docBtnStyle(tipo, id) {
   var hoy  = new Date();
   var venc = docs.some(function(d){ return d.fecha_vencimiento && new Date(d.fecha_vencimiento) < hoy; });
   var prox = docs.some(function(d){ return d.fecha_vencimiento && Math.round((new Date(d.fecha_vencimiento)-hoy)/864e5) <= 30; });
+  // Licencia sin fecha de vencimiento: amarillo, no verde (Carlos 14-12-2026)
+  if(docs.some(function(d){ return d.tipo_doc==='licencia' && !d.fecha_vencimiento; })) prox = true;
   var bg  = (!docs.length||venc) ? 'rgba(239,68,68,0.15)' : prox ? 'rgba(201,168,76,0.15)' : 'rgba(76,175,122,0.15)';
   var br  = (!docs.length||venc) ? 'rgba(239,68,68,0.3)'  : prox ? 'rgba(201,168,76,0.3)'  : 'rgba(76,175,122,0.3)';
   var col = (!docs.length||venc) ? 'var(--danger)'        : prox ? 'var(--gold)'            : 'var(--green)';
@@ -5418,7 +5420,7 @@ function renderDocumentos() {
   var html = "";
   tipos.forEach(function(t) {
     var doc = docsEnt.find(function(d){ return d.tipo_doc===t.id; });
-    var sem = doc ? semaforo(doc.fecha_vencimiento) : "<span style=\"color:var(--muted);font-size:10px\">Sin documento</span>";
+    var sem = doc ? ((t.id==="licencia" && !doc.fecha_vencimiento) ? "<span style=\"color:#C9A84C;font-weight:800\">⚪ SIN FECHA</span>" : semaforo(doc.fecha_vencimiento)) : "<span style=\"color:var(--muted);font-size:10px\">Sin documento</span>"; /* licencia sin fecha: no se muestra como vigente (Carlos 14-12-2026) */
     html += "<div style=\"background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:10px\">";
     html += "<div style=\"display:flex;justify-content:space-between;align-items:center;margin-bottom:8px\">";
     html += "<div style=\"font-size:12px;font-weight:800;color:var(--text)\">"+t.lbl+"</div><div style=\"font-size:11px\">"+sem+"</div></div>";
