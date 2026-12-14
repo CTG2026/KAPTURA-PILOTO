@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tablero de mando · Kaptura</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600;800;900&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<!-- Tablero de mando (Carlos 14-12-2026): mirada grande + 3 columnas (Puedo avanzar / Esperando a otro / En secuencia).
+     Tarjetas numeradas por prioridad (el número no cambia al cambiar de columna); al tocar se despliegan.
+     Editar trae "Pedir a Claude": el pedido queda en la cola (tablero_pedidos) y Claude lo revisa cuando Carlos lo pide en el chat;
+     en el PC también se puede abrir Claude de escritorio con la nota escrita.
+     Datos en Supabase (tablero_mirada, tablero_frentes, tablero_pedidos), cerrados al público: solo por RPC con el PIN Nexus.
+     No se escriben montos ni datos en este archivo (repo público). -->
+<style>
+:root{--bg:#F4F6F9;--surface:#FFFFFF;--surface2:#F1F4F8;--border:#DDE3EA;--text:#1E2B3A;--muted:#5B6B7D;--blue:#2563EB;--navy:#1F3A5F;--green:#1F7A3A;--greenbg:#DFF2E1;--amber:#9A5B00;--amberbg:#FFF3DC;--gray:#4B5563;--graybg:#ECEEF1}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--bg);color:var(--text);font-family:'DM Sans',system-ui,sans-serif;font-size:14px}
+.hdr{position:sticky;top:0;height:56px;background:var(--navy);color:#fff;display:flex;align-items:center;padding:0 20px;z-index:60;box-shadow:0 1px 4px rgba(0,0,0,.15)}
+.brand{font-weight:900;letter-spacing:.12em;font-size:13px;line-height:1.3}
+.hdr .right{margin-left:auto;display:flex;gap:16px;align-items:center;font-size:13px}
+.hdr a{color:#C9D6E8;text-decoration:underline;cursor:pointer}
+main{padding:18px 20px 40px;max-width:1280px;margin:0 auto}
+.mirada{background:#F2F2F2;border-radius:14px;padding:14px 18px;margin-bottom:14px}
+.mirada .l{color:var(--muted);font-size:13px}
+.mirada .t{font-size:20px;font-weight:800;margin:4px 0 6px}
+.mirada .r{color:var(--muted);font-size:13px}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:start}
+@media (max-width:760px){.cols{grid-template-columns:1fr}.hdr .right{gap:12px}.brand{font-size:12px}}
+.col{background:#fff;border:1px solid var(--border);border-radius:14px;padding:12px;min-height:120px}
+.ch{border-radius:10px;padding:9px 14px;font-weight:800;font-size:15px;margin-bottom:10px}
+.ch.avanzar{background:var(--greenbg);color:var(--green)}.ch.esperando{background:var(--amberbg);color:var(--amber)}.ch.secuencia{background:var(--graybg);color:var(--gray)}
+.card{background:#fff;border:1px solid var(--border);border-radius:12px;margin-bottom:10px}
+.card>summary{list-style:none;cursor:pointer;padding:12px 14px}
+.card>summary::-webkit-details-marker{display:none}
+.card .tt{display:flex;align-items:baseline;gap:10px;font-weight:800;font-size:16px}
+.card .n{color:var(--muted);font-size:13px;font-weight:800;min-width:16px}
+.card .pa{color:var(--muted);font-size:13px;margin-top:4px;line-height:1.35}
+.card[open]{border-color:#B8C4D3;box-shadow:0 2px 8px rgba(31,58,95,.08)}
+.chip{display:inline-block;font-size:11px;font-weight:800;border-radius:999px;padding:2px 8px;margin:6px 6px 0 0}
+.chip.pend{background:var(--amberbg);color:var(--amber)}.chip.nueva{background:#E3EDFF;color:var(--blue)}
+.det{padding:0 14px 12px;border-top:1px solid var(--surface2)}
+.det .k{font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-top:10px}
+.det .v{white-space:pre-line;line-height:1.4;margin-top:2px}
+.det .v.vac{color:#9AA5B1;font-style:italic}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.btn{background:var(--blue);color:#fff;border:none;border-radius:8px;padding:8px 12px;font:800 13px 'DM Sans',sans-serif;cursor:pointer}
+.btn.sec{background:var(--surface2);color:var(--navy);border:1px solid var(--border)}
+.btn.cl{background:#C15F3C}
+.btn:disabled{opacity:.5;cursor:default}
+.ped{border:1px solid var(--border);border-radius:10px;padding:8px 10px;margin-top:8px;background:#FAFBFC}
+.ped .h{display:flex;gap:8px;align-items:center;font-size:12px;color:var(--muted)}
+.ped .tx{white-space:pre-line;margin-top:4px}
+.ped .rs{white-space:pre-line;margin-top:6px;padding-top:6px;border-top:1px dashed var(--border)}
+.est{font-size:11px;font-weight:800;border-radius:999px;padding:1px 8px}
+.est.pendiente{background:var(--amberbg);color:var(--amber)}.est.en_curso{background:#E3EDFF;color:var(--blue)}.est.resuelto{background:var(--greenbg);color:var(--green)}.est.espera_ok{background:#FDE2E2;color:#9B2C2C}
+.empty{color:var(--muted);font-size:13px;padding:6px 2px}
+.lock{max-width:360px;margin:60px auto;background:#fff;border:1px solid var(--border);border-radius:14px;padding:22px;text-align:center}
+.lock h1{font-size:20px;font-weight:900;margin-bottom:6px}.lock p{color:var(--muted);margin-bottom:12px}
+.modal{position:fixed;inset:0;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;z-index:100;padding:12px}
+.modal>div{background:#fff;border-radius:14px;width:min(560px,100%);max-height:92vh;display:flex;flex-direction:column}
+.mhd{display:flex;align-items:center;padding:14px 16px;border-bottom:1px solid var(--border);font-weight:900;font-size:16px}
+.mhd a{margin-left:auto;color:var(--muted);font-size:13px;font-weight:600;cursor:pointer;text-decoration:underline}
+.mbd{padding:6px 16px 12px;overflow-y:auto}
+.mft{padding:12px 16px;border-top:1px solid var(--border);display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+label{display:block;margin-top:10px;font-size:12px;font-weight:800;color:var(--muted)}
+label input,label textarea,label select{display:block;width:100%;margin-top:4px;padding:9px 10px;border:1px solid #CBD5E1;border-radius:8px;font:400 14px 'DM Sans',sans-serif;color:var(--text);background:#fff}
+.nota{margin-top:14px;padding:10px 12px;border:1px solid #F0C9B8;background:#FFF7F3;border-radius:10px}
+.nota .b{font-weight:800;font-size:13px;color:#8A3B1E}
+.nota .s{font-size:12px;color:var(--muted);margin-top:2px}
+.msg{margin-top:8px;font-size:13px;font-weight:700;min-height:18px}
+</style>
+</head>
+<body>
+<div class="hdr"><div class="brand">KAPTURA · TABLERO DE MANDO <span id="ver" style="font-size:11px;font-weight:600;opacity:.6"></span></div><div class="right"><a onclick="refrescar()" title="Carga la última versión publicada">↻ Actualizar</a><a onclick="volver()">← Volver</a></div></div>
+<main>
+  <div id="lock" class="lock" style="display:none"><h1>PIN Nexus</h1><p>Ingresa tu PIN. Este equipo lo recordará.</p>
+    <input id="k-in" type="password" inputmode="numeric" maxlength="12" autocomplete="current-password" style="width:100%;padding:12px;border:1px solid #CBD5E1;border-radius:10px;font:700 16px 'DM Sans';text-align:center" onkeydown="if(event.key==='Enter')entrar()">
+    <button class="btn" style="width:100%;margin-top:10px;padding:12px;font-size:15px" onclick="entrar()">Entrar</button>
+    <div id="k-err" style="color:#D64545;font-weight:700;margin-top:10px;min-height:20px"></div></div>
+  <div id="app" style="display:none">
+    <div class="mirada" id="mirada"></div>
+    <div class="cols" id="cols"></div>
+  </div>
+  <div id="cargando" class="empty" style="text-align:center;padding:40px">Cargando…</div>
+</main>
+<script>
+const VERSION=1;
+(function(){const v=new URLSearchParams(location.search).get('v');
+  fetch('tablero-version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{if(j&&j.v>VERSION)location.replace(location.pathname+'?v='+j.v)}).catch(()=>{});
+  if(String(v)!==String(VERSION))history.replaceState(null,'',location.pathname+'?v='+VERSION);
+  document.addEventListener('DOMContentLoaded',()=>{const e=document.getElementById('ver');if(e)e.textContent='v'+VERSION})})();
+const SUPA_URL='https://aqunzrukuruwzwywnurq.supabase.co';
+const SUPA_KEY='sb_publishable_70t9UxFlcqYDj7AMybsrHg__IMGNA8C';
+const $=id=>document.getElementById(id);
+const esc=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const COLS=[['avanzar','▷ Puedo avanzar'],['esperando','◷ Esperando a otro'],['secuencia','→ En secuencia']];
+const EST={pendiente:'Pendiente',en_curso:'En curso',resuelto:'Resuelto',espera_ok:'Espera tu OK'};
+const ES_PC=window.matchMedia&&window.matchMedia('(hover:hover) and (pointer:fine)').matches;
+let D=null,_sb=null;const ABIERTOS=new Set();
+function sb(){return _sb||(_sb=window.supabase.createClient(SUPA_URL,SUPA_KEY))}
+function getK(){try{return localStorage.getItem('nexus_clave')}catch(e){return null}} /* mismo PIN Nexus que recuerda Nexus Comercial */
+function volver(){location.href='registro-tm.html'}
+function refrescar(){fetch('tablero-version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{const v=(j&&j.v>VERSION)?j.v:VERSION;location.replace(location.pathname+'?v='+v+'&t='+Date.now())}).catch(()=>location.reload())}
+const fDT=s=>{if(!s)return '';const d=new Date(s);return d.toLocaleDateString('es-CL',{day:'2-digit',month:'2-digit'})+' '+d.toLocaleTimeString('es-CL',{hour:'2-digit',minute:'2-digit'})};
+
+async function cargar(k){
+  try{const r=await sb().rpc('tablero_datos',{p_clave:k});if(r.error)throw r.error;if(!r.data)return false;D=r.data;return true}
+  catch(e){return null}}
+function pedirClave(msg){$('cargando').style.display='none';$('app').style.display='none';$('lock').style.display='block';$('k-err').textContent=msg||'';setTimeout(()=>$('k-in').focus(),50)}
+async function entrar(){const k=$('k-in').value.trim();if(!k)return;$('k-err').textContent='Verificando…';
+  const ok=await cargar(k);
+  if(ok===true){try{localStorage.setItem('nexus_clave',k)}catch(e){}mostrar()}
+  else if(ok===false)$('k-err').textContent='PIN incorrecto. Tras 5 intentos fallidos se bloquea 15 minutos.';
+  else $('k-err').textContent='No se pudo conectar. Revisa tu internet e intenta de nuevo.'}
+function mostrar(){$('cargando').style.display='none';$('lock').style.display='none';$('app').style.display='block';pintar()}
+async function recargar(){const ok=await cargar(getK());if(ok===true)pintar();else if(ok===false)pedirClave('Vuelve a ingresar tu PIN.')}
+
+function pedidosDe(id){return ((D&&D.pedidos)||[]).filter(p=>p.frente_id===id)}
+function campo(k,v){return '<div class="k">'+k+'</div><div class="v'+(v?'':' vac')+'">'+(v?esc(v):'Por completar')+'</div>'}
+function tarjeta(f){const ps=pedidosDe(f.id),pend=ps.filter(p=>p.estado==='pendiente'||p.estado==='en_curso').length,nuevas=ps.filter(p=>p.respuesta&&!p.visto).length;
+  return '<details class="card" data-id="'+f.id+'"'+(ABIERTOS.has(f.id)?' open':'')+' ontoggle="tog(this)"><summary>'
+   +'<div class="tt"><span class="n">'+f.numero+'</span><span>'+esc(f.titulo)+'</span></div>'
+   +'<div class="pa">'+esc(f.proxima_accion||'')+'</div>'
+   +(pend?'<span class="chip pend">'+pend+' pedido'+(pend>1?'s':'')+' a Claude</span>':'')+(nuevas?'<span class="chip nueva">'+nuevas+' respuesta'+(nuevas>1?'s':'')+' nueva'+(nuevas>1?'s':'')+'</span>':'')
+   +'</summary><div class="det">'
+   +campo('Para qué',f.para_que)+campo('Próxima acción',f.proxima_accion)+campo('Depende de',f.depende_de)+campo('Qué viene',f.que_viene)
+   +(ps.length?'<div class="k">Pedidos a Claude</div>'+ps.map(p=>'<div class="ped"><div class="h"><span class="est '+p.estado+'">'+EST[p.estado]+'</span><span>'+fDT(p.creado)+(p.canal==='escritorio'?' · Claude de escritorio':'')+'</span></div><div class="tx">'+esc(p.texto)+'</div>'+(p.respuesta?'<div class="rs"><b>Claude:</b> '+esc(p.respuesta)+'</div>':'')+'</div>').join(''):'')
+   +'<div class="btns"><button class="btn" onclick="editar('+f.id+')">Editar</button>'
+   +(f.enlace?'<button class="btn sec" onclick="location.href=\''+esc(f.enlace)+'\'">'+esc(f.enlace_txt||'Abrir')+'</button>':'')+'</div>'
+   +'</div></details>'}
+function pintar(){if(!D)return;const m=D.mirada||{};
+  $('mirada').innerHTML='<div class="l">Mirada grande</div><div class="t">'+esc(m.titulo||'')+'</div>'+(m.regla?'<div class="r">Regla: '+esc(m.regla.charAt(0).toLowerCase()+m.regla.slice(1))+'</div>':'');
+  const fs=D.frentes||[];
+  $('cols').innerHTML=COLS.map(([k,t])=>{const l=fs.filter(f=>f.columna===k);return '<div class="col"><div class="ch '+k+'">'+t+'</div>'+(l.length?l.map(tarjeta).join(''):'<div class="empty">Sin tarjetas</div>')+'</div>'}).join('')}
+function tog(el){const id=Number(el.dataset.id);if(el.open){ABIERTOS.add(id);const ps=pedidosDe(id);if(ps.some(p=>p.respuesta&&!p.visto))guardar('visto',{frente_id:id}).then(()=>{ps.forEach(p=>{if(p.respuesta)p.visto=true});const c=el.querySelector('.chip.nueva');if(c)c.remove()})}else ABIERTOS.delete(id)}
+
+async function guardar(tipo,datos){try{const r=await sb().rpc('tablero_guardar',{p_clave:getK(),p_tipo:tipo,p_datos:datos});if(r.error)throw r.error;if(!r.data)return {err:'pin'};return r.data}catch(e){return {err:'red'}}}
+function abrirModal(t,body,foot){cerrarModal();const m=document.createElement('div');m.id='modal';m.className='modal';m.innerHTML='<div><div class="mhd"><span>'+t+'</span><a onclick="cerrarModal()">Cerrar ✕</a></div><div class="mbd">'+body+'</div><div class="mft">'+(foot||'')+'</div></div>';document.body.appendChild(m);document.body.style.overflow='hidden'}
+function cerrarModal(){const m=$('modal');if(m)m.remove();document.body.style.overflow=''}
+function editar(id){const f=(D.frentes||[]).find(x=>x.id===id);if(!f)return;
+  abrirModal(f.numero+'. '+esc(f.titulo),
+   '<label>Columna<select id="e-col">'+COLS.map(([k,t])=>'<option value="'+k+'"'+(f.columna===k?' selected':'')+'>'+t.slice(2)+'</option>').join('')+'</select></label>'
+   +'<label>Próxima acción<textarea id="e-pa" rows="2">'+esc(f.proxima_accion||'')+'</textarea></label>'
+   +'<label>Para qué<textarea id="e-pq" rows="2">'+esc(f.para_que||'')+'</textarea></label>'
+   +'<label>Depende de<textarea id="e-dd" rows="2">'+esc(f.depende_de||'')+'</textarea></label>'
+   +'<label>Qué viene<textarea id="e-qv" rows="2">'+esc(f.que_viene||'')+'</textarea></label>'
+   +'<div class="nota"><div class="b">Nota para Claude</div><div class="s">Apuntes, observaciones, una instrucción o una idea. Claude la revisa y ve qué acciones tomar en GL Nexus, TM, GS o Somos B2B. Lo que necesite tu OK te lo pregunta en el chat.</div>'
+   +'<label style="margin-top:6px">Tu nota<textarea id="e-nota" rows="4"></textarea></label>'
+   +'<div class="btns"><button class="btn cl" onclick="pedir('+f.id+',\'cola\',this)">Pedir a Claude</button>'+(ES_PC?'<button class="btn sec" onclick="pedir('+f.id+',\'escritorio\',this)">Abrir en Claude de escritorio</button>':'')+'</div>'
+   +'<div class="s" style="margin-top:6px">'+(ES_PC?'Pedir a Claude: queda en la cola y se revisa desde el chat cuando lo pidas. Claude de escritorio: se trabaja al momento y usa tu plan Pro.':'Queda en la cola y se revisa desde el chat cuando lo pidas.')+'</div>'
+   +'<div class="msg" id="e-msg"></div></div>',
+   '<button class="btn sec" onclick="cerrarModal()">Cancelar</button><button class="btn" onclick="guardarFrente('+f.id+',this)">Guardar cambios</button>')}
+async function guardarFrente(id,b){b.disabled=true;
+  const r=await guardar('frente',{id:id,columna:$('e-col').value,proxima_accion:$('e-pa').value,para_que:$('e-pq').value,depende_de:$('e-dd').value,que_viene:$('e-qv').value});
+  b.disabled=false;if(r.err){alert(r.err==='pin'?'Tu PIN Nexus no es válido en este equipo. Toca ↻ Actualizar e ingrésalo de nuevo.':'No se pudo guardar. Revisa tu internet e intenta de nuevo.');return}
+  cerrarModal();await recargar()}
+function textoEscritorio(f,pid,nota){
+  return 'Kaptura · Tablero de mando · Pedido #'+pid+' · Frente '+f.numero+' "'+f.titulo+'".\n\nNota de Carlos: '+nota
+   +'\n\nContexto del frente: próxima acción: '+(f.proxima_accion||'—')+'; para qué: '+(f.para_que||'—')+'; depende de: '+(f.depende_de||'—')+'; qué viene: '+(f.que_viene||'—')+'.'
+   +'\n\nRevisa la nota y evalúa qué acciones corresponden en el sistema (GL Nexus, Transportes Madrid, Global Solutions, Somos B2B) con Supabase kaptura (aqunzrukuruwzwywnurq) y el resto de mis herramientas. Antes de modificar datos, código o enviar algo, preséntame qué harías y espera mi OK.'
+   +' Al terminar, deja tu respuesta breve en public.tablero_pedidos id '+pid+' (respuesta, estado = resuelto o espera_ok, respondido = now()).'}
+async function pedir(id,canal,b){const nota=$('e-nota').value.trim();if(!nota){$('e-msg').style.color='#9B2C2C';$('e-msg').textContent='Escribe la nota primero.';return}
+  b.disabled=true;$('e-msg').style.color='var(--muted)';$('e-msg').textContent='Enviando…';
+  const r=await guardar('pedido',{frente_id:id,texto:nota,canal:canal});b.disabled=false;
+  if(r.err){$('e-msg').style.color='#9B2C2C';$('e-msg').textContent=r.err==='pin'?'Tu PIN Nexus no es válido en este equipo. Toca ↻ Actualizar e ingrésalo de nuevo.':'No se pudo enviar. Revisa tu internet e intenta de nuevo.';return}
+  const f=(D.frentes||[]).find(x=>x.id===id);
+  $('e-nota').value='';$('e-msg').style.color='var(--green)';$('e-msg').textContent='Pedido #'+r.id+' en la cola de Claude.';
+  ABIERTOS.add(id);await recargar();
+  if(canal==='escritorio'&&f)location.href='claude://claude.ai/new?q='+encodeURIComponent(textoEscritorio(f,r.id,nota))}
+
+(async()=>{const k=getK();if(!k){pedirClave();return}const ok=await cargar(k);if(ok===true)mostrar();else if(ok===false)pedirClave();else{$('cargando').textContent='No se pudo conectar. Revisa tu internet y toca ↻ Actualizar.'}})();
+</script>
+</body>
+</html>
