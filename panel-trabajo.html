@@ -37,6 +37,7 @@ main{padding:18px 20px 40px;max-width:1280px;margin:0 auto}
 .card .n{color:var(--muted);font-size:13px;font-weight:800;min-width:16px}
 .card .pa{color:var(--muted);font-size:13px;margin-top:4px;line-height:1.35}
 .card[open]{border-color:#B8C4D3;box-shadow:0 2px 8px rgba(31,58,95,.08)}
+.card[open]>summary{background:#E8F0FB;border-radius:11px 11px 0 0;border-bottom:1px solid #C9D6E8} /* cabecera abierta en otro tono para ver dónde contraer (regla Carlos 14-12) */
 .chip{display:inline-block;font-size:11px;font-weight:800;border-radius:999px;padding:2px 8px;margin:6px 6px 0 0}
 .chip.pend{background:var(--amberbg);color:var(--amber)}.chip.nueva{background:#E3EDFF;color:var(--blue)}
 .det{padding:0 14px 12px;border-top:1px solid var(--surface2)}
@@ -85,7 +86,7 @@ label input,label textarea,label select{display:block;width:100%;margin-top:4px;
   <div id="cargando" class="empty" style="text-align:center;padding:40px">Cargando…</div>
 </main>
 <script>
-const VERSION=1;
+const VERSION=2;
 (function(){const v=new URLSearchParams(location.search).get('v');
   fetch('tablero-version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{if(j&&j.v>VERSION)location.replace(location.pathname+'?v='+j.v)}).catch(()=>{});
   if(String(v)!==String(VERSION))history.replaceState(null,'',location.pathname+'?v='+VERSION);
