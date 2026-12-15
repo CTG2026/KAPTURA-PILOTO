@@ -74,6 +74,13 @@ label input,label textarea,label select{display:block;width:100%;margin-top:4px;
 .nota .b{font-weight:800;font-size:13px;color:#8A3B1E}
 .nota .s{font-size:12px;color:var(--muted);margin-top:2px}
 .msg{margin-top:8px;font-size:13px;font-weight:700;min-height:18px}
+/* Editar por punto (Carlos 15-12): Depende de y Qué viene, un punto por caja */
+.fld{margin-top:10px;font-size:12px;font-weight:800;color:var(--muted)}
+.pt{display:flex;gap:6px;align-items:flex-start;margin-top:4px}
+.pt .pn{min-width:22px;padding-top:10px;font-size:13px;font-weight:800;color:var(--navy)}
+.pt textarea{flex:1;min-width:0;padding:9px 10px;border:1px solid #CBD5E1;border-radius:8px;font:400 14px 'DM Sans',sans-serif;color:var(--text);background:#fff;resize:vertical}
+.pt .x{border:none;background:none;color:var(--muted);font-size:16px;cursor:pointer;padding:9px 4px}
+.btn.add{margin-top:6px;padding:6px 10px;font-size:12px}
 </style>
 </head>
 <body>
@@ -90,7 +97,7 @@ label input,label textarea,label select{display:block;width:100%;margin-top:4px;
   <div id="cargando" class="empty" style="text-align:center;padding:40px">Cargando…</div>
 </main>
 <script>
-const VERSION=3;
+const VERSION=4;
 (function(){const v=new URLSearchParams(location.search).get('v');
   fetch('tablero-version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{if(j&&j.v>VERSION)location.replace(location.pathname+'?v='+j.v)}).catch(()=>{});
   if(String(v)!==String(VERSION))history.replaceState(null,'',location.pathname+'?v='+VERSION);
@@ -160,16 +167,25 @@ function editar(id){const f=(D.frentes||[]).find(x=>x.id===id);if(!f)return;
    '<label>Columna<select id="e-col">'+COLS.map(([k,t])=>'<option value="'+k+'"'+(f.columna===k?' selected':'')+'>'+t.slice(2)+'</option>').join('')+'</select></label>'
    +'<label>Próxima acción<textarea id="e-pa" rows="2">'+esc(f.proxima_accion||'')+'</textarea></label>'
    +'<label>Para qué<textarea id="e-pq" rows="2">'+esc(f.para_que||'')+'</textarea></label>'
-   +'<label>Depende de<textarea id="e-dd" rows="2">'+esc(f.depende_de||'')+'</textarea></label>'
-   +'<label>Qué viene<textarea id="e-qv" rows="2">'+esc(f.que_viene||'')+'</textarea></label>'
+   +'<div class="fld">Depende de'+listaPuntos('e-dd',f.depende_de)+'</div>'
+   +'<div class="fld">Qué viene'+listaPuntos('e-qv',f.que_viene)+'</div>'
    +'<div class="nota"><div class="b">Nota para Claude</div><div class="s">Apuntes, observaciones, una instrucción o una idea. Claude la revisa y ve qué acciones tomar en GL Nexus, TM, GS o Somos B2B. Lo que necesite tu OK te lo pregunta en el chat.</div>'
    +'<label style="margin-top:6px">Tu nota<textarea id="e-nota" rows="4"></textarea></label>'
    +'<div class="btns"><button class="btn cl" onclick="pedir('+f.id+',\'cola\',this)">Pedir a Claude</button>'+(ES_PC?'<button class="btn sec" onclick="pedir('+f.id+',\'escritorio\',this)">Abrir en Claude de escritorio</button>':'')+'</div>'
    +'<div class="s" style="margin-top:6px">'+(ES_PC?'Pedir a Claude: queda en la cola y se revisa desde el chat cuando lo pidas. Claude de escritorio: se trabaja al momento y usa tu plan Pro.':'Queda en la cola y se revisa desde el chat cuando lo pidas.')+'</div>'
    +'<div class="msg" id="e-msg"></div></div>',
-   '<button class="btn sec" onclick="cerrarModal()">Cancelar</button><button class="btn" onclick="guardarFrente('+f.id+',this)">Guardar cambios</button>')}
+   '<button class="btn sec" onclick="cerrarModal()">Cancelar</button><button class="btn" onclick="guardarFrente('+f.id+',this)">Guardar cambios</button>');
+  renumerar('e-dd');renumerar('e-qv')}
+/* Editar por punto (Carlos 15-12): cada línea guardada es un punto; al abrir se quita el "1. " del inicio y al guardar se numera de nuevo (un solo punto se guarda sin número). */
+function puntos(t){const l=String(t||'').split('\n').map(s=>s.replace(/^\s*\d+[.)]\s*/,'').trim()).filter(Boolean);return l.length?l:['']}
+function ptHtml(t){return '<div class="pt"><span class="pn"></span><textarea rows="1">'+esc(t)+'</textarea><button type="button" class="x" title="Quitar punto" onclick="quitarPunto(this)">✕</button></div>'}
+function listaPuntos(id,t){return '<div class="pts" id="'+id+'">'+puntos(t).map(ptHtml).join('')+'</div><button type="button" class="btn sec add" onclick="agregarPunto(\''+id+'\')">+ Agregar punto</button>'}
+function renumerar(id){const b=$(id);if(b)b.querySelectorAll('.pt .pn').forEach((s,i)=>{s.textContent=(i+1)+'.'})}
+function agregarPunto(id){$(id).insertAdjacentHTML('beforeend',ptHtml(''));renumerar(id);const ts=$(id).querySelectorAll('textarea');ts[ts.length-1].focus()}
+function quitarPunto(b){const box=b.closest('.pts');b.closest('.pt').remove();if(!box.querySelector('.pt'))box.insertAdjacentHTML('beforeend',ptHtml(''));renumerar(box.id)}
+function leerPuntos(id){const l=[...$(id).querySelectorAll('textarea')].map(t=>t.value.replace(/\s*\n\s*/g,' ').trim()).filter(Boolean);return l.length>1?l.map((t,i)=>(i+1)+'. '+t).join('\n'):(l[0]||'')}
 async function guardarFrente(id,b){b.disabled=true;
-  const r=await guardar('frente',{id:id,columna:$('e-col').value,proxima_accion:$('e-pa').value,para_que:$('e-pq').value,depende_de:$('e-dd').value,que_viene:$('e-qv').value});
+  const r=await guardar('frente',{id:id,columna:$('e-col').value,proxima_accion:$('e-pa').value,para_que:$('e-pq').value,depende_de:leerPuntos('e-dd'),que_viene:leerPuntos('e-qv')});
   b.disabled=false;if(r.err){alert(r.err==='pin'?'Tu PIN Nexus no es válido en este equipo. Toca ↻ Actualizar e ingrésalo de nuevo.':'No se pudo guardar. Revisa tu internet e intenta de nuevo.');return}
   cerrarModal();await recargar()}
 function textoEscritorio(f,pid,nota){
