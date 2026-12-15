@@ -78,7 +78,7 @@ label input,label textarea,label select{display:block;width:100%;margin-top:4px;
 .pr{display:flex;gap:8px;align-items:flex-start;padding:6px 8px;margin-top:4px;border:1px solid var(--surface2);border-radius:8px;background:#fff;cursor:pointer}
 .pr:hover{background:#F2F6FC;border-color:#C9D6E8}
 .pr .pn{min-width:20px;font-weight:800;color:var(--navy)}
-.pr .tx{flex:1;line-height:1.4}
+.pr .tx{flex:1;line-height:1.4;white-space:pre-line}
 .pr .ed{color:var(--muted);font-size:13px}
 .btn.add{margin-top:6px;padding:6px 10px;font-size:12px}
 .btn.del{background:#fff;color:#9B2C2C;border:1px solid #E8B4B4;margin-right:auto}
@@ -99,7 +99,7 @@ textarea.big{display:block;width:100%;margin-top:8px;padding:10px;border:1px sol
   <div id="cargando" class="empty" style="text-align:center;padding:40px">Cargando…</div>
 </main>
 <script>
-const VERSION=6;
+const VERSION=7;
 (function(){const v=new URLSearchParams(location.search).get('v');
   fetch('tablero-version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{if(j&&j.v>VERSION)location.replace(location.pathname+'?v='+j.v)}).catch(()=>{});
   if(String(v)!==String(VERSION))history.replaceState(null,'',location.pathname+'?v='+VERSION);
@@ -177,10 +177,10 @@ function editar(id){const f=(D.frentes||[]).find(x=>x.id===id);if(!f)return;
    +'<div class="s" style="margin-top:6px">'+(ES_PC?'Pedir a Claude: queda en la cola y se revisa desde el chat cuando lo pidas. Claude de escritorio: se trabaja al momento y usa tu plan Pro.':'Queda en la cola y se revisa desde el chat cuando lo pidas.')+'</div>'
    +'<div class="msg" id="e-msg"></div></div>',
    '<button class="btn sec" onclick="cerrarModal()">Cancelar</button><button class="btn" onclick="guardarFrente('+f.id+',this)">Guardar cambios</button>')}
-/* Puntos tocables (Carlos 15-12): cada línea guardada es un punto; al leer se quita el "1. " del inicio y al guardar se numera de nuevo (un solo punto se guarda sin número). Editar ya no muestra estos campos: se editan tocando el punto en la tarjeta. */
+/* Puntos tocables (Carlos 15-12): cada línea guardada sin sangría es un punto; las líneas internas de un punto se guardan con 3 espacios de sangría y se muestran tal como se escriben (Carlos 15-12, v7); al leer se quita el "1. " del inicio y al guardar se numera de nuevo (un solo punto se guarda sin número). Editar ya no muestra estos campos: se editan tocando el punto en la tarjeta. */
 const NOMBRE_CAMPO={depende_de:'Depende de',que_viene:'Qué viene'};
-function puntos(t){return String(t||'').split('\n').map(s=>s.replace(/^\s*\d+[.)]\s*/,'').trim()).filter(Boolean)}
-function unirPuntos(l){l=l.map(t=>String(t).replace(/\s*\n\s*/g,' ').trim()).filter(Boolean);return l.length>1?l.map((t,i)=>(i+1)+'. '+t).join('\n'):(l[0]||'')}
+function puntos(t){return String(t||'').split(/\n(?![ \t])/).map(s=>s.replace(/^\s*\d+[.)]\s*/,'').replace(/\n[ \t]+/g,'\n').trim()).filter(Boolean)}
+function unirPuntos(l){l=l.map(t=>String(t).replace(/\r/g,'').split('\n').map(x=>x.trim()).join('\n   ').trim()).filter(Boolean);return l.length>1?l.map((t,i)=>(i+1)+'. '+t).join('\n'):(l[0]||'')}
 function campoPuntos(k,c,f){const l=puntos(f[c]);
   return '<div class="k">'+k+'</div>'+(l.length?l.map((t,i)=>'<div class="pr" onclick="editarPunto('+f.id+',\''+c+'\','+i+')"><span class="pn">'+(i+1)+'.</span><span class="tx">'+esc(t)+'</span><span class="ed">✎</span></div>').join(''):'<div class="v vac">Por completar</div>')
    +'<button type="button" class="btn sec add" onclick="editarPunto('+f.id+',\''+c+'\',-1)">+ Agregar punto</button>'}
@@ -191,7 +191,7 @@ function editarPunto(id,c,i){const f=(D.frentes||[]).find(x=>x.id===id);if(!f)re
    +'<button class="btn sec" onclick="cerrarModal()">Cancelar</button><button class="btn" onclick="guardarPunto('+id+',\''+c+'\','+i+',false,this)">Guardar</button>');
   setTimeout(()=>{const t=$('p-tx');if(t){t.focus();t.setSelectionRange(t.value.length,t.value.length)}},50)}
 function msgPunto(t,err){const m=$('p-msg');if(m){m.style.color=err?'#9B2C2C':'var(--muted)';m.textContent=t}}
-async function guardarPunto(id,c,i,quitar,b){const tx=$('p-tx'),txt=tx.value.replace(/\s*\n\s*/g,' ').trim(),o=tx.dataset.o;
+async function guardarPunto(id,c,i,quitar,b){const tx=$('p-tx'),txt=tx.value.replace(/\r/g,'').trim(),o=tx.dataset.o;
   if(!quitar&&!txt){msgPunto(i<0?'Escribe el punto.':'Escribe el punto o usa Quitar punto.',true);return}
   b.disabled=true;msgPunto('Guardando…');
   const ok=await cargar(getK());const f=ok===true&&(D.frentes||[]).find(x=>x.id===id);
