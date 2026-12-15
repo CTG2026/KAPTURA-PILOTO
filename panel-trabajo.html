@@ -99,7 +99,7 @@ textarea.big{display:block;width:100%;margin-top:8px;padding:10px;border:1px sol
   <div id="cargando" class="empty" style="text-align:center;padding:40px">Cargando…</div>
 </main>
 <script>
-const VERSION=5;
+const VERSION=6;
 (function(){const v=new URLSearchParams(location.search).get('v');
   fetch('tablero-version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{if(j&&j.v>VERSION)location.replace(location.pathname+'?v='+j.v)}).catch(()=>{});
   if(String(v)!==String(VERSION))history.replaceState(null,'',location.pathname+'?v='+VERSION);
@@ -132,14 +132,16 @@ async function recargar(){const ok=await cargar(getK());if(ok===true)pintar();el
 
 function pedidosDe(id){return ((D&&D.pedidos)||[]).filter(p=>p.frente_id===id)}
 function campo(k,v){return '<div class="k">'+k+'</div><div class="v'+(v?'':' vac')+'">'+(v?esc(v):'Por completar')+'</div>'}
-function tarjeta(f){const ps=pedidosDe(f.id),pend=ps.filter(p=>p.estado==='pendiente'||p.estado==='en_curso').length,nuevas=ps.filter(p=>p.respuesta&&!p.visto).length;
+/* Pedidos resueltos (Carlos 15-12): un pedido resuelto sigue a la vista hasta que Carlos abre la tarjeta y lee la respuesta; desde la siguiente actualización ya no se muestra. Queda guardado en tablero_pedidos. */
+const aLaVista=p=>!(p.estado==='resuelto'&&(p.visto||!p.respuesta));
+function tarjeta(f){const ps=pedidosDe(f.id),pv=ps.filter(aLaVista),pend=ps.filter(p=>p.estado==='pendiente'||p.estado==='en_curso').length,nuevas=ps.filter(p=>p.respuesta&&!p.visto).length;
   return '<details class="card" data-id="'+f.id+'"'+(ABIERTOS.has(f.id)?' open':'')+' ontoggle="tog(this)"><summary>'
    +'<div class="tt"><span class="n">'+(f._n||f.numero)+'</span><span>'+esc(f.titulo)+'</span></div>'
    +'<div class="pa">'+esc(f.proxima_accion||'')+'</div>'
    +(pend?'<span class="chip pend">'+pend+' pedido'+(pend>1?'s':'')+' a Claude</span>':'')+(nuevas?'<span class="chip nueva">'+nuevas+' respuesta'+(nuevas>1?'s':'')+' nueva'+(nuevas>1?'s':'')+'</span>':'')
    +'</summary><div class="det">'
    +campo('Para qué',f.para_que)+campo('Próxima acción',f.proxima_accion)+campoPuntos('Depende de','depende_de',f)+campoPuntos('Qué viene','que_viene',f)
-   +(ps.length?'<div class="k">Pedidos a Claude</div>'+ps.map(p=>'<div class="ped"><div class="h"><span class="est '+p.estado+'">'+EST[p.estado]+'</span><span>'+fDT(p.creado)+(p.canal==='escritorio'?' · Claude de escritorio':'')+'</span></div><div class="tx">'+esc(p.texto)+'</div>'+(p.respuesta?'<div class="rs"><b>Claude:</b> '+esc(p.respuesta)+'</div>':'')+'</div>').join(''):'')
+   +(pv.length?'<div class="k">Pedidos a Claude</div>'+pv.map(p=>'<div class="ped"><div class="h"><span class="est '+p.estado+'">'+EST[p.estado]+'</span><span>'+fDT(p.creado)+(p.canal==='escritorio'?' · Claude de escritorio':'')+'</span></div><div class="tx">'+esc(p.texto)+'</div>'+(p.respuesta?'<div class="rs"><b>Claude:</b> '+esc(p.respuesta)+'</div>':'')+'</div>').join(''):'')
    +'<div class="btns"><button class="btn" onclick="editar('+f.id+')">Editar</button>'
    +(f.enlace?'<button class="btn sec" onclick="location.href=\''+esc(f.enlace)+'\'">'+esc(f.enlace_txt||'Abrir')+'</button>':'')+'</div>'
    +'</div></details>'}
