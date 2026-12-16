@@ -327,7 +327,7 @@ const SUPA_URL='https://aqunzrukuruwzwywnurq.supabase.co';
 const SUPA_KEY='sb_publishable_70t9UxFlcqYDj7AMybsrHg__IMGNA8C';
 const PREVIEW=false;
 /* ── Versión en la dirección: siempre carga la última (Carlos 07-12-2026) ── */
-const VERSION=57;
+const VERSION=58;
 (function(){try{
   const v=new URLSearchParams(location.search).get('v');
   if(String(v)!==String(VERSION))history.replaceState(null,'',location.pathname+'?v='+VERSION+location.hash);
@@ -477,6 +477,7 @@ function pintarModelo(){
    El mes queda cerrado cuando no le queda ningún SPOT abierto, y deja de aparecer.
    Remuneraciones (v51): hecha sola cuando el mes anterior está en remuneraciones_mes con liq_drival; si falta, desde el día 5 pide Cargar con Claude (la tabla es solo lectura para la página).
    Informe de resultados: desde el día 5, se repite cada día hasta marcar Hecha (tareas_admin 'nx_informe').
+   Facturación (v58): pedir proformas/liquidaciones/OC desde el 14 y desde el 29 (27/28 feb), hasta marcar Hecha (tareas_admin 'nx_fact').
    Las Tareas de hoy del Inicio de Kaptura (registro-tm.html) no se tocan. */
 const TM_EMP='transportes_madrid',TAR_POR='Nexus Comercial';
 let TAR=null,_tsb=null,TAR_DET=null;const TAR_AB=new Set();
@@ -492,7 +493,7 @@ async function tarCargar(){
   try{const s=tsb();
     const pm=mesAnt();const [cl,ta,sp,rv,rm]=await Promise.all([
       s.from('cargas_lote').select('tipo,creado,creado_por,anulado').eq('empresa',TM_EMP).in('tipo',['santander','sii','aramco']).order('creado',{ascending:false}).limit(300),
-      s.from('tareas_admin').select('tarea,fecha,hecha_por,hora').eq('empresa',TM_EMP).in('tarea',['nx_remu','nx_informe']).order('fecha',{ascending:false}).limit(60),
+      s.from('tareas_admin').select('tarea,fecha,hecha_por,hora').eq('empresa',TM_EMP).in('tarea',['nx_remu','nx_informe','nx_fact']).order('fecha',{ascending:false}).limit(60),
       s.from('servicios_piloto').select('id,fecha,cliente,patente,conductor,tarifa_neta,notas').eq('empresa',TM_EMP).eq('modo','registro_tm').neq('estado','anulado').like('notas','%"spot"%').order('fecha').limit(3000),
       s.from('tareas').select('id,titulo').eq('empresa',TM_EMP).eq('recurrencia','spot_rev').limit(5000),
       s.from('remuneraciones_mes').select('periodo,liq_drival,actualizado').eq('empresa',TM_EMP).eq('periodo',pm).limit(200)]);
@@ -515,7 +516,14 @@ function tarDefs(){const hoy=hoyISO(),mes=hoy.slice(0,7),d5=mes+'-05';
     {k:'aramco',t:'Cartola Aramco',f:'Sábado · la carga automática cuenta',u:TAR.cl.aramco,e:tEst(TAR.cl.aramco,ultDia([6])),tipo:'cartola'},
     {k:'spot',t:'SPOT por revisar',f:'Mensual · cada SPOT se cierra; el mes se cierra cuando no quedan abiertos',u:null,e:S.abiertos?['no',S.abiertos+' abiertos']:['ok','Al día'],tipo:'spot'},
     {k:'nx_remu',t:'Remuneraciones',f:'Mensual, desde el día 5 · liquidación Drival del mes anterior',u:r5[0],e:r5[1],tipo:'remu'},
-    {k:'nx_informe',t:'Informe de resultados',f:'Mensual, desde el día 5',u:r6[0],e:r6[1],tipo:'mensual'}]}
+    {k:'nx_informe',t:'Informe de resultados',f:'Mensual, desde el día 5',u:r6[0],e:r6[1],tipo:'mensual'},
+    (f=>({k:'nx_fact',t:'Pedir proformas, liquidaciones u OC a los clientes (DDC, EBLOOMS, Ateuro)',f:'Quincenal, desde el día 14 y desde el día 29 (27 o 28 en febrero)',u:f[0],e:f[1],tipo:'mensual'}))(factEst())]}
+/* v58 (Carlos 16-12-2026): aviso de facturación un día antes del 15 y del 30. Ciclos: desde el 14 y desde el día min(29, último-1);
+   se repite cada día hasta marcar Hecha (tareas_admin 'nx_fact'). El Telegram nocturno (telegram-avisos) usa la misma regla. */
+function factInicio(hoy){const y=+hoy.slice(0,4),m=+hoy.slice(5,7),d=+hoy.slice(8,10),P=(yy,mm)=>Math.min(29,new Date(yy,mm,0).getDate()-1),z=n=>String(n).padStart(2,'0');
+  if(d>=P(y,m))return y+'-'+z(m)+'-'+z(P(y,m));if(d>=14)return y+'-'+z(m)+'-14';
+  const py=m===1?y-1:y,pm=m===1?12:m-1;return py+'-'+z(pm)+'-'+z(P(py,pm))}
+function factEst(){const hoy=hoyISO(),ini=factInicio(hoy),u=TAR.ta.nx_fact;if(u&&u>=ini)return [u,['ok','Al día']];return [u,hoy===ini?['est','Pendiente hoy']:['no','Atrasada']]}
 function spotMeses(){const hoy=hoyISO(),mesAct=hoy.slice(0,7),M={};
   TAR.spots.forEach(x=>{const m=(x.fecha||hoy).slice(0,7);(M[m]=M[m]||[]).push(x)});
   const meses=Object.keys(M).sort().filter(m=>m===mesAct||M[m].some(x=>!(TAR.rev[x.sid]||{}).cerrado));
