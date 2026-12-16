@@ -35,10 +35,12 @@ main{padding:18px 20px 40px;max-width:1280px;margin:0 auto}
 .card>summary::-webkit-details-marker{display:none}
 .card .tt{display:flex;align-items:baseline;gap:10px;font-weight:800;font-size:16px}
 .card .n{color:var(--muted);font-size:13px;font-weight:800;min-width:16px}
-.card .pa{color:var(--muted);font-size:13px;margin-top:4px;line-height:1.35}
+.card .pa{color:var(--muted);font-size:13px;margin-top:4px;line-height:1.35;white-space:pre-line}
 .card[open]{border-color:#B8C4D3;box-shadow:0 2px 8px rgba(31,58,95,.08)}
 .card[open]>summary{background:#E8F0FB;border-radius:11px 11px 0 0;border-bottom:1px solid #C9D6E8} /* cabecera abierta en otro tono para ver dónde contraer (regla Carlos 14-12) */
 .grp .gn{color:var(--muted);font-size:12px;font-weight:700;margin-top:4px}
+.grp .gn .gl{display:flex;gap:8px;padding:5px 0;line-height:1.35}.grp .gn .gl+.gl{border-top:1px solid var(--border)}.grp .gn .gnn{min-width:28px;font-weight:800;color:var(--navy)}
+.grp[open] .gn{display:none} /* Grupo (Carlos 16-12, v9): cerrado muestra una fila numerada por tarjeta; abierto se oculta porque las tarjetas se ven debajo */
 .grp[open]>summary{background:#D3E2F5;border-bottom-color:#B3C8E3} /* grupo abierto un tono más fuerte que la tarjeta abierta */
 .gbody{padding:10px 10px 2px;background:#F7F9FC;border-radius:0 0 11px 11px}
 .gbody .card{margin-bottom:8px}
@@ -113,7 +115,7 @@ textarea.big{display:block;width:100%;margin-top:8px;padding:10px;border:1px sol
   <div id="cargando" class="empty" style="text-align:center;padding:40px">Cargando…</div>
 </main>
 <script>
-const VERSION=8;
+const VERSION=9;
 (function(){const v=new URLSearchParams(location.search).get('v');
   fetch('tablero-version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{if(j&&j.v>VERSION)location.replace(location.pathname+'?v='+j.v)}).catch(()=>{});
   if(String(v)!==String(VERSION))history.replaceState(null,'',location.pathname+'?v='+VERSION);
@@ -171,7 +173,7 @@ function items(l){const out=[],g={};l.forEach(f=>{f._n=f.numero;if(!f.grupo){out
 function grupoHtml(it){const key='g:'+it.g,ps=it.fs.flatMap(f=>pedidosDe(f.id)),pend=ps.filter(p=>p.estado==='pendiente'||p.estado==='en_curso').length,nuevas=ps.filter(p=>p.respuesta&&!p.visto).length;
   return '<details class="card grp" data-g="'+esc(it.g)+'"'+(ABIERTOS.has(key)?' open':'')+' ontoggle="togG(this)"><summary>'
    +'<div class="tt"><span class="n">'+it.n+'</span><span>'+esc(it.g)+'</span></div>'
-   +'<div class="gn">'+it.fs.length+' tarjetas: '+it.fs.map(f=>esc(f.titulo)).join(' · ')+'</div>'
+   +'<div class="gn">'+it.fs.map(f=>'<div class="gl"><span class="gnn">'+f._n+'</span><span>'+esc(f.titulo)+'</span></div>').join('')+'</div>'
    +(pend?'<span class="chip pend">'+pend+' pedido'+(pend>1?'s':'')+' a Claude</span>':'')+(nuevas?'<span class="chip nueva">'+nuevas+' respuesta'+(nuevas>1?'s':'')+' nueva'+(nuevas>1?'s':'')+'</span>':'')
    +'</summary><div class="gbody">'+it.fs.map(tarjeta).join('')+'</div></details>'}
 function togG(el){const key='g:'+el.dataset.g;if(el.open)ABIERTOS.add(key);else ABIERTOS.delete(key)}
