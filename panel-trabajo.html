@@ -82,7 +82,6 @@ label input,label textarea,label select{display:block;width:100%;margin-top:4px;
 .pr:hover{background:#F2F6FC;border-color:#C9D6E8}
 .pr .pn{min-width:20px;font-weight:800;color:var(--navy)}
 .pr .tx{flex:1;line-height:1.4;white-space:pre-line}
-.pr .ed{color:var(--muted);font-size:13px}
 .btn.add{margin-top:6px;padding:6px 10px;font-size:12px}
 .btn.del{background:#fff;color:#9B2C2C;border:1px solid #E8B4B4;margin-right:auto}
 textarea.big{display:block;width:100%;margin-top:8px;padding:10px;border:1px solid #CBD5E1;border-radius:8px;font:400 15px 'DM Sans',sans-serif;color:var(--text);background:#fff;min-height:200px;resize:vertical}
@@ -96,7 +95,6 @@ textarea.big{display:block;width:100%;margin-top:8px;padding:10px;border:1px sol
 .card[open]>.det .pr{background:#D8E2B6;border-color:#C9D4A0;border-radius:10px}
 .card[open]>.det .pr:hover{background:#CDD8A6;border-color:#BDC676}
 .card[open]>.det .pr .pn{color:#1B3228}
-.card[open]>.det .pr .ed{color:#5E7066}
 .card[open]>.det .ped{background:#FCFDE7;border-color:#D9DDC5}
 .card[open]>.det .btns .btn:not(.sec){background:linear-gradient(90deg,#DACE91,#C4B775);color:#1B3228}
 .card[open]>.det .btn.sec{background:#fff;color:#1B3228;border:1px solid #B8B9A6}
@@ -116,7 +114,7 @@ textarea.big{display:block;width:100%;margin-top:8px;padding:10px;border:1px sol
   <div id="cargando" class="empty" style="text-align:center;padding:40px">Cargando…</div>
 </main>
 <script>
-const VERSION=10;
+const VERSION=11;
 (function(){const v=new URLSearchParams(location.search).get('v');
   fetch('tablero-version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{if(j&&j.v>VERSION)location.replace(location.pathname+'?v='+j.v)}).catch(()=>{});
   if(String(v)!==String(VERSION))history.replaceState(null,'',location.pathname+'?v='+VERSION);
@@ -200,7 +198,7 @@ const NOMBRE_CAMPO={depende_de:'Depende de',que_viene:'Qué viene'};
 function puntos(t){return String(t||'').split(/\n(?![ \t])/).map(s=>s.replace(/^\s*\d+[.)]\s*/,'').replace(/\n[ \t]+/g,'\n').trim()).filter(Boolean)}
 function unirPuntos(l){l=l.map(t=>String(t).replace(/\r/g,'').split('\n').map(x=>x.trim()).join('\n   ').trim()).filter(Boolean);return l.length>1?l.map((t,i)=>(i+1)+'. '+t).join('\n'):(l[0]||'')}
 function campoPuntos(k,c,f){const l=puntos(f[c]);
-  return '<div class="k">'+k+'</div>'+(l.length?l.map((t,i)=>'<div class="pr" onclick="editarPunto('+f.id+',\''+c+'\','+i+')"><span class="pn">'+(i+1)+'.</span><span class="tx">'+esc(t)+'</span><span class="ed">✎</span></div>').join(''):'<div class="v vac">Por completar</div>')
+  return '<div class="k">'+k+'</div>'+(l.length?l.map((t,i)=>'<div class="pr" onclick="editarPunto('+f.id+',\''+c+'\','+i+')"><span class="pn">'+(i+1)+'.</span><span class="tx">'+esc(t)+'</span></div>').join(''):'<div class="v vac">Por completar</div>')
    +'<button type="button" class="btn sec add" onclick="editarPunto('+f.id+',\''+c+'\',-1)">+ Agregar punto</button>'}
 function editarPunto(id,c,i){const f=(D.frentes||[]).find(x=>x.id===id);if(!f)return;const l=puntos(f[c]),nuevo=i<0||i>=l.length,o=nuevo?'':l[i];
   abrirModal((f._n||f.numero)+'. '+esc(f.titulo)+' · '+NOMBRE_CAMPO[c]+' · '+(nuevo?'Punto nuevo':'Punto '+(i+1)),
