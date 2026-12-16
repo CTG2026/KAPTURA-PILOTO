@@ -327,7 +327,7 @@ const SUPA_URL='https://aqunzrukuruwzwywnurq.supabase.co';
 const SUPA_KEY='sb_publishable_70t9UxFlcqYDj7AMybsrHg__IMGNA8C';
 const PREVIEW=false;
 /* ── Versión en la dirección: siempre carga la última (Carlos 07-12-2026) ── */
-const VERSION=55;
+const VERSION=56;
 (function(){try{
   const v=new URLSearchParams(location.search).get('v');
   if(String(v)!==String(VERSION))history.replaceState(null,'',location.pathname+'?v='+VERSION+location.hash);
@@ -527,11 +527,12 @@ const PRI_EMP=[['gl_nexus','GL Nexus SpA'],['transportes_madrid','TM'],['global_
 const PRI_EST={abierto:['est','Abierto'],en_curso:['ok','En curso'],cerrado:['','Cerrado']};
 let PRI;
 async function priCargar(){if(PREVIEW||!window.supabase){PRI=[];return}try{const r=await tsb().from('nexus_prioridades').select('*').order('fecha_limite',{ascending:true,nullsFirst:false}).order('id').limit(1000);if(r.error)throw r.error;PRI=r.data||[]}catch(e){PRI=null}}
-function priFila(x){const hoy=hoyISO(),venc=x.estado!=='cerrado'&&x.fecha_limite&&x.fecha_limite<hoy;
-  return '<div class="trow"><div class="tt"><span>'+esc(x.titulo)+'</span>'+tTag(PRI_EST[x.estado])+'</div>'
+/* v56 (Carlos 16-12-2026): cada prioridad plegada por defecto (título y estado); al pincharla se despliega su contenido. TAR_AB recuerda la abierta. */
+function priFila(x){const hoy=hoyISO(),venc=x.estado!=='cerrado'&&x.fecha_limite&&x.fecha_limite<hoy,k='pri-'+x.id;
+  return '<details class="acc sub" data-tk="'+k+'"'+(TAR_AB.has(k)?' open':'')+' ontoggle="tarTog(this)"><summary><span>'+esc(x.titulo)+'</span><span class="n">'+tTag(PRI_EST[x.estado])+'</span></summary><div class="body"><div class="trow" style="border-top:0">'
    +(x.proximo_paso?'<div class="s">Próximo paso: '+esc(x.proximo_paso)+'</div>':'')
    +'<div class="s"'+(venc?' style="color:#9B2C2C;font-weight:800"':'')+'>'+(x.estado==='cerrado'?'Cerrado '+fDM(String(x.cerrado||'').slice(0,10)):'Fecha límite: '+(x.fecha_limite?fDM(x.fecha_limite):'sin fecha')+(venc?' · vencida':''))+'</div>'
-   +'<div><button class="btn sec" onclick="priForm('+x.id+')">Editar</button></div></div>'}
+   +'<div><button class="btn sec" onclick="priForm('+x.id+')">Editar</button></div></div></div></details>'}
 function priHtml(){if(PRI===null)return '<div class="empty">No se pudieron leer las prioridades. Toca ↻ Actualizar.</div>';
   const ab=PRI.filter(x=>x.estado!=='cerrado'),ce=PRI.filter(x=>x.estado==='cerrado');
   return '<div style="padding:10px 14px"><button class="btn" onclick="priForm()">+ Agregar prioridad</button></div>'
