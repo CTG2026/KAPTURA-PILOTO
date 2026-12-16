@@ -35,6 +35,7 @@ main{padding:18px 20px 40px;max-width:1280px;margin:0 auto}
 .card>summary::-webkit-details-marker{display:none}
 .card .tt{display:flex;align-items:baseline;gap:10px;font-weight:800;font-size:16px}
 .card .n{color:var(--muted);font-size:13px;font-weight:800;min-width:16px}
+.card .tt .lap{margin-left:auto;padding:0 4px;color:var(--muted);font-size:15px;font-weight:600;cursor:pointer} /* Lápiz (Carlos 16-12, v10): edita título y próxima acción sin abrir la tarjeta */
 .card .pa{color:var(--muted);font-size:13px;margin-top:4px;line-height:1.35;white-space:pre-line}
 .card[open]{border-color:#B8C4D3;box-shadow:0 2px 8px rgba(31,58,95,.08)}
 .card[open]>summary{background:#E8F0FB;border-radius:11px 11px 0 0;border-bottom:1px solid #C9D6E8} /* cabecera abierta en otro tono para ver dónde contraer (regla Carlos 14-12) */
@@ -115,7 +116,7 @@ textarea.big{display:block;width:100%;margin-top:8px;padding:10px;border:1px sol
   <div id="cargando" class="empty" style="text-align:center;padding:40px">Cargando…</div>
 </main>
 <script>
-const VERSION=9;
+const VERSION=10;
 (function(){const v=new URLSearchParams(location.search).get('v');
   fetch('tablero-version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{if(j&&j.v>VERSION)location.replace(location.pathname+'?v='+j.v)}).catch(()=>{});
   if(String(v)!==String(VERSION))history.replaceState(null,'',location.pathname+'?v='+VERSION);
@@ -152,7 +153,7 @@ function campo(k,v){return '<div class="k">'+k+'</div><div class="v'+(v?'':' vac
 const aLaVista=p=>!(p.estado==='resuelto'&&(p.visto||!p.respuesta));
 function tarjeta(f){const ps=pedidosDe(f.id),pv=ps.filter(aLaVista),pend=ps.filter(p=>p.estado==='pendiente'||p.estado==='en_curso').length,nuevas=ps.filter(p=>p.respuesta&&!p.visto).length;
   return '<details class="card" data-id="'+f.id+'"'+(ABIERTOS.has(f.id)?' open':'')+' ontoggle="tog(this)"><summary>'
-   +'<div class="tt"><span class="n">'+(f._n||f.numero)+'</span><span>'+esc(f.titulo)+'</span></div>'
+   +'<div class="tt"><span class="n">'+(f._n||f.numero)+'</span><span>'+esc(f.titulo)+'</span><span class="lap" title="Editar título y próxima acción" onclick="event.preventDefault();event.stopPropagation();editar('+f.id+')">✎</span></div>'
    +'<div class="pa">'+esc(f.proxima_accion||'')+'</div>'
    +(pend?'<span class="chip pend">'+pend+' pedido'+(pend>1?'s':'')+' a Claude</span>':'')+(nuevas?'<span class="chip nueva">'+nuevas+' respuesta'+(nuevas>1?'s':'')+' nueva'+(nuevas>1?'s':'')+'</span>':'')
    +'</summary><div class="det">'
@@ -185,6 +186,7 @@ function cerrarModal(){const m=$('modal');if(m)m.remove();document.body.style.ov
 function editar(id){const f=(D.frentes||[]).find(x=>x.id===id);if(!f)return;
   abrirModal((f._n||f.numero)+'. '+esc(f.titulo),
    '<label>Columna<select id="e-col">'+COLS.map(([k,t])=>'<option value="'+k+'"'+(f.columna===k?' selected':'')+'>'+t.slice(2)+'</option>').join('')+'</select></label>'
+   +'<label>Título<input id="e-ti" value="'+esc(f.titulo||'')+'"></label>'
    +'<label>Próxima acción<textarea id="e-pa" rows="2">'+esc(f.proxima_accion||'')+'</textarea></label>'
    +'<label>Para qué<textarea id="e-pq" rows="2">'+esc(f.para_que||'')+'</textarea></label>'
    +'<div class="nota"><div class="b">Nota para Claude</div><div class="s">Apuntes, observaciones, una instrucción o una idea. Claude la revisa y ve qué acciones tomar en GL Nexus, TM, GS o Somos B2B. Lo que necesite tu OK te lo pregunta en el chat.</div>'
@@ -220,7 +222,7 @@ async function guardarPunto(id,c,i,quitar,b){const tx=$('p-tx'),txt=tx.value.rep
   if(r.err){msgPunto(r.err==='pin'?'Tu PIN Nexus no es válido en este equipo. Toca ↻ Actualizar e ingrésalo de nuevo.':'No se pudo guardar. Revisa tu internet e intenta de nuevo.',true);return}
   ABIERTOS.add(id);cerrarModal();await recargar()}
 async function guardarFrente(id,b){const f=(D.frentes||[]).find(x=>x.id===id);if(!f)return;b.disabled=true;
-  const r=await guardar('frente',{id:id,columna:$('e-col').value,proxima_accion:$('e-pa').value,para_que:$('e-pq').value,depende_de:f.depende_de||'',que_viene:f.que_viene||''});
+  const r=await guardar('frente',{id:id,titulo:$('e-ti').value,columna:$('e-col').value,proxima_accion:$('e-pa').value,para_que:$('e-pq').value,depende_de:f.depende_de||'',que_viene:f.que_viene||''});
   b.disabled=false;if(r.err){alert(r.err==='pin'?'Tu PIN Nexus no es válido en este equipo. Toca ↻ Actualizar e ingrésalo de nuevo.':'No se pudo guardar. Revisa tu internet e intenta de nuevo.');return}
   cerrarModal();await recargar()}
 function textoEscritorio(f,pid,nota){
