@@ -327,7 +327,7 @@ const SUPA_URL='https://aqunzrukuruwzwywnurq.supabase.co';
 const SUPA_KEY='sb_publishable_70t9UxFlcqYDj7AMybsrHg__IMGNA8C';
 const PREVIEW=false;
 /* ── Versión en la dirección: siempre carga la última (Carlos 07-12-2026) ── */
-const VERSION=58;
+const VERSION=59;
 (function(){try{
   const v=new URLSearchParams(location.search).get('v');
   if(String(v)!==String(VERSION))history.replaceState(null,'',location.pathname+'?v='+VERSION+location.hash);
@@ -341,7 +341,7 @@ const esc=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;'
 const uf=v=>v==null?'—':(Math.round(v*100)/100).toLocaleString('es-CL',{minimumFractionDigits:2,maximumFractionDigits:3})+' UF';
 const clp=v=>'$'+Math.round(v).toLocaleString('es-CL');
 
-function volver(){location.href='registro-tm.html'}
+function volver(){let t=null;try{t=sessionStorage.getItem('nexus_desde');sessionStorage.removeItem('nexus_desde')}catch(e){}location.href=t==='tablero'?'panel-trabajo.html':'registro-tm.html'} /* v59 (Carlos 17-12): si entró desde una fase del Tablero, Volver regresa al Tablero */
 function verPant(s){document.querySelectorAll('.screen').forEach(x=>x.classList.toggle('on',x.id==='s-'+s));document.querySelectorAll('#nav button[data-s]').forEach(b=>b.classList.toggle('on',b.dataset.s===s));window.scrollTo(0,0)}
 let PILA=[];
 function ir(s){const c=(document.querySelector('.screen.on')||{id:'s-'}).id.slice(2);if(c&&c!==s){PILA.push(c);try{history.pushState({s:s},'')}catch(e){}}verPant(s)}
@@ -429,7 +429,11 @@ async function entrar(){
   else if(ok===false){$('k-err').textContent='PIN incorrecto. Tras 5 intentos fallidos se bloquea 15 minutos.'}
 }
 function pintarTodo(){llenarSelects();pintarModelo();pintarPlan();pintarHoy();pintarFoco();pintarCartera();pintarOferta();pintarRed();pintarAct();pintarPrecios();pintarCots();pintarNotas();restaurarBorradores(document)}
-function mostrar(){$('lock').style.display='none';$('app').style.display='block';pintarTodo();PILA=[];verPant('tareas');tarCargar();opnCargar()} /* al entrar siempre Tareas del día (Carlos 12-12) */
+function mostrar(){$('lock').style.display='none';$('app').style.display='block';pintarTodo();PILA=[];verPant('tareas');tarCargar();opnCargar();
+  /* v59 (Carlos 17-12): desde una fase del Tablero abre la pantalla pedida y el botón de volver dice Tablero */
+  let ir0=null,des=null;try{ir0=sessionStorage.getItem('nexus_ir');sessionStorage.removeItem('nexus_ir');des=sessionStorage.getItem('nexus_desde')}catch(e){}
+  if(des==='tablero'){const b=document.querySelector('.nav-volver');if(b)b.textContent='← Volver al Tablero'}
+  if(ir0&&$('s-'+ir0))verPant(ir0)} /* al entrar siempre Tareas del día (Carlos 12-12), salvo que venga desde el Tablero */
 function salirNexus(){try{localStorage.removeItem('nexus_clave')}catch(e){}volver()}
 
 

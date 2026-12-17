@@ -11,7 +11,10 @@
      Editar trae "Pedir a Claude": el pedido queda en la cola (tablero_pedidos) y Claude lo revisa cuando Carlos lo pide en el chat;
      en el PC también se puede abrir Claude de escritorio con la nota escrita.
      Datos en Supabase (tablero_mirada, tablero_frentes, tablero_pedidos), cerrados al público: solo por RPC con el PIN Nexus.
-     No se escriben montos ni datos en este archivo (repo público). -->
+     No se escriben montos ni datos en este archivo (repo público).
+     v12 (Carlos 17-12-2026, opción B): arriba un botón por fase del modelo Nexus (Mercado, Comercial, Activación, Clientes) más Patrimonio y Gestión interna, con semáforo;
+     cada fase muestra sus tarjetas (3 columnas) y suma, sin moverlas, las oportunidades de la bandeja GL Nexus y la cartera Black; desde ahí se abre su pantalla en Nexus Comercial y se vuelve.
+     Al volver, el Tablero responde: qué cambió, qué te espera, tu próxima acción, qué está trabado y por quién. Abajo solo las prioridades de la semana. Cada tarjeta con dueño. -->
 <style>
 :root{--bg:#F4F6F9;--surface:#FFFFFF;--surface2:#F1F4F8;--border:#DDE3EA;--text:#1E2B3A;--muted:#5B6B7D;--blue:#2563EB;--navy:#1F3A5F;--green:#1F7A3A;--greenbg:#DFF2E1;--amber:#9A5B00;--amberbg:#FFF3DC;--gray:#4B5563;--graybg:#ECEEF1}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -98,6 +101,27 @@ textarea.big{display:block;width:100%;margin-top:8px;padding:10px;border:1px sol
 .card[open]>.det .ped{background:#FCFDE7;border-color:#D9DDC5}
 .card[open]>.det .btns .btn:not(.sec){background:linear-gradient(90deg,#DACE91,#C4B775);color:#1B3228}
 .card[open]>.det .btn.sec{background:#fff;color:#1B3228;border:1px solid #B8B9A6}
+/* v12 (Carlos 17-12): fases con semáforo, bloque Al volver y prioridades de la semana */
+.fases{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin-bottom:14px}
+@media (max-width:980px){.fases{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:520px){.fases{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.fb{background:#fff;border:1px solid var(--border);border-radius:12px;padding:10px 12px;text-align:left;cursor:pointer;font-family:'DM Sans',sans-serif;color:var(--text)}
+.fb:hover{border-color:#BDC676;background:#FCFDE7}
+.fb .fn{display:flex;align-items:center;gap:8px;font-weight:900;font-size:15px}
+.fb .fl{color:var(--muted);font-size:12px;margin-top:4px;line-height:1.35}
+.sem{width:12px;height:12px;border-radius:50%;flex:none;border:1px solid rgba(0,0,0,.12)}
+.sem.v{background:#3FA34D}.sem.a{background:#E0A526}.sem.r{background:#D64545}
+.sec-t{font-weight:900;font-size:15px;margin:14px 2px 8px;color:var(--navy)}
+.av .det .li{padding:5px 0;line-height:1.4;border-top:1px solid #E9EDD8;cursor:pointer}.av .det .li:first-of-type{border-top:0}
+.av .det .li .s{color:#8A9C90;font-size:12px}
+.fhd{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.fhd h2{font-size:20px;font-weight:900;display:flex;align-items:center;gap:8px}
+.suma{background:#fff;border:1px solid var(--border);border-radius:12px;padding:10px 14px;margin-bottom:12px}
+.suma .k{font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-top:6px}
+.suma .o{padding:5px 0;border-top:1px solid var(--surface2);line-height:1.35}.suma .o:first-of-type{border-top:0}
+.suma .o .s{color:var(--muted);font-size:12px}
+.chip.due{background:var(--graybg);color:var(--gray)}.chip.trab{background:#FDE2E2;color:#9B2C2C}
+.prio{max-width:760px}
 </style>
 </head>
 <body>
@@ -109,12 +133,13 @@ textarea.big{display:block;width:100%;margin-top:8px;padding:10px;border:1px sol
     <div id="k-err" style="color:#D64545;font-weight:700;margin-top:10px;min-height:20px"></div></div>
   <div id="app" style="display:none">
     <div class="mirada" id="mirada"></div>
+    <div id="top"></div>
     <div class="cols" id="cols"></div>
   </div>
   <div id="cargando" class="empty" style="text-align:center;padding:40px">Cargando…</div>
 </main>
 <script>
-const VERSION=11;
+const VERSION=12;
 (function(){const v=new URLSearchParams(location.search).get('v');
   fetch('tablero-version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{if(j&&j.v>VERSION)location.replace(location.pathname+'?v='+j.v)}).catch(()=>{});
   if(String(v)!==String(VERSION))history.replaceState(null,'',location.pathname+'?v='+VERSION);
@@ -126,7 +151,18 @@ const esc=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;'
 const COLS=[['avanzar','▷ Puedo avanzar'],['esperando','◷ Esperando a otro'],['secuencia','→ En secuencia']];
 const EST={pendiente:'Pendiente',en_curso:'En curso',resuelto:'Resuelto',espera_ok:'Espera tu OK'};
 const ES_PC=window.matchMedia&&window.matchMedia('(hover:hover) and (pointer:fine)').matches;
-let D=null,_sb=null;const ABIERTOS=new Set();
+let D=null,_sb=null;const ABIERTOS=new Set(['av']);
+/* v12: fases del modelo Nexus. [clave, nombre, pantalla en Nexus Comercial, texto del botón] */
+const FASES=[['mercado','Mercado','notas','Notas de mercado'],['comercial','Comercial','red','Red de contactos'],['activacion','Activación','pipe','Pipeline'],['clientes','Clientes','pipe','Pipeline'],['patrimonio','Patrimonio'],['gestion','Gestión interna']];
+const FNOM=Object.fromEntries(FASES.map(f=>[f[0],f[1]]));
+const CART_F={Identificada:'mercado',Contactada:'comercial',Calificada:'activacion',Propuesta:'activacion','Negociación':'activacion',Ganada:'clientes',Facturando:'clientes'}; /* etapas de la cartera Black traducidas a fases */
+const OPN_ET=['','Identificado','Investigado','Contactado','Reunión','Cotizado','Negociación','Ganado / Perdido'];
+let FASE=null;
+/* Última visita (para "Qué cambió"): se toma como visita anterior la de hace más de 30 minutos */
+const VISITA=(()=>{let v={};try{v=JSON.parse(localStorage.getItem('tablero_visita')||'{}')}catch(e){}const ahora=Date.now();
+  if(!v.ult||ahora-v.ult>1800000){v.prev=v.ult||null;v.ult=ahora}else v.ult=ahora;
+  try{localStorage.setItem('tablero_visita',JSON.stringify(v))}catch(e){}return v.prev})();
+try{const f=sessionStorage.getItem('tablero_fase');if(f)FASE=f;sessionStorage.removeItem('tablero_fase');sessionStorage.removeItem('nexus_desde')}catch(e){}
 function sb(){return _sb||(_sb=window.supabase.createClient(SUPA_URL,SUPA_KEY))}
 function getK(){try{return localStorage.getItem('nexus_clave')}catch(e){return null}} /* mismo PIN Nexus que recuerda Nexus Comercial */
 function volver(){location.href='registro-tm.html'}
@@ -154,16 +190,68 @@ function tarjeta(f){const ps=pedidosDe(f.id),pv=ps.filter(aLaVista),pend=ps.filt
    +'<div class="tt"><span class="n">'+(f._n||f.numero)+'</span><span>'+esc(f.titulo)+'</span><span class="lap" title="Editar título y próxima acción" onclick="event.preventDefault();event.stopPropagation();editar('+f.id+')">✎</span></div>'
    +'<div class="pa">'+esc(f.proxima_accion||'')+'</div>'
    +(pend?'<span class="chip pend">'+pend+' pedido'+(pend>1?'s':'')+' a Claude</span>':'')+(nuevas?'<span class="chip nueva">'+nuevas+' respuesta'+(nuevas>1?'s':'')+' nueva'+(nuevas>1?'s':'')+'</span>':'')
+   +'<span class="chip due">'+esc(f.dueno||'Carlos')+'</span>'+(f.columna==='esperando'?'<span class="chip trab">Trabado '+(f.trabado_desde?dias(f.trabado_desde)+' d':'sin fecha')+'</span>':'')
    +'</summary><div class="det">'
-   +campo('Para qué',f.para_que)+campo('Próxima acción',f.proxima_accion)+campoPuntos('Depende de','depende_de',f)+campoPuntos('Qué viene','que_viene',f)
+   +campo('Fase',FNOM[f.fase]||'')+campo('Dueño',f.dueno||'Carlos')+campo('Para qué',f.para_que)+campo('Próxima acción',f.proxima_accion)+campoPuntos('Depende de','depende_de',f)+campoPuntos('Qué viene','que_viene',f)
    +(pv.length?'<div class="k">Pedidos a Claude</div>'+pv.map(p=>'<div class="ped"><div class="h"><span class="est '+p.estado+'">'+EST[p.estado]+'</span><span>'+fDT(p.creado)+(p.canal==='escritorio'?' · Claude de escritorio':'')+'</span></div><div class="tx">'+esc(p.texto)+'</div>'+(p.respuesta?'<div class="rs"><b>Claude:</b> '+esc(p.respuesta)+'</div>':'')+'</div>').join(''):'')
    +'<div class="btns"><button class="btn" onclick="editar('+f.id+')">Editar</button>'
    +(f.enlace?'<button class="btn sec" onclick="location.href=\''+esc(f.enlace)+'\'">'+esc(f.enlace_txt||'Abrir')+'</button>':'')+'</div>'
    +'</div></details>'}
 function pintar(){if(!D)return;const m=D.mirada||{};
+  $('mirada').style.display=FASE?'none':'';
   $('mirada').innerHTML='<div class="l">Mirada grande</div><div class="t">'+esc(m.titulo||'')+'</div>'+(m.regla?'<div class="r">Regla: '+esc(m.regla.charAt(0).toLowerCase()+m.regla.slice(1))+'</div>':'');
-  const fs=D.frentes||[];
+  if(FASE)return pintarFase();
+  const fs=D.frentes||[],pri=fs.filter(f=>f.prioridad_semana).sort((a,b)=>a.prioridad_semana-b.prioridad_semana||a.numero-b.numero),sinF=fs.filter(f=>!FNOM[f.fase]);
+  $('top').innerHTML='<div class="fases">'+FASES.map(botonFase).join('')+'</div>'+alVolver()
+   +'<div class="sec-t">Prioridades de la semana</div>'+(sinF.length?'<div class="empty">'+sinF.length+' tarjeta'+(sinF.length>1?'s':'')+' sin fase: '+sinF.map(f=>esc(f.titulo)).join(', ')+'. Asígnales fase en Editar.</div>':'');
+  $('cols').className='prio';
+  $('cols').innerHTML=pri.length?pri.map(f=>{f._n=f.prioridad_semana;return tarjeta(f)}).join(''):'<div class="empty">Sin prioridades. Elige hasta 6 en Editar de cada tarjeta.</div>'}
+/* v12: 3 columnas, solo con las tarjetas de la fase abierta */
+function pintarCols(fs){$('cols').className='cols';
   $('cols').innerHTML=COLS.map(([k,t])=>{const l=items(fs.filter(f=>f.columna===k));return '<div class="col"><div class="ch '+k+'">'+t+'</div>'+(l.length?l.map(it=>it.g?grupoHtml(it):tarjeta(it.f)).join(''):'<div class="empty">Sin tarjetas</div>')+'</div>'}).join('')}
+const hoyISO=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+function dias(s){if(!s)return null;return Math.max(0,Math.round((new Date(hoyISO()+'T00:00:00')-new Date(String(s).slice(0,10)+'T00:00:00'))/86400000))}
+function opnFase(o){return o.fase||(o.estado==='por_clasificar'?'mercado':o.estado==='ganada'?'clientes':(o.etapa||1)>=4?'activacion':(o.etapa||1)===3?'comercial':'mercado')}
+function deFase(k){const fs=(D.frentes||[]).filter(f=>f.fase===k),op=(D.opn||[]).filter(o=>opnFase(o)===k);
+  const tr=fs.filter(f=>f.columna==='esperando').map(f=>({t:f.titulo,d:f.trabado_desde})).concat(op.filter(o=>o.trabado_desde).map(o=>({t:o.titulo,d:o.trabado_desde})));
+  const car=Object.entries(D.cartera||{}).filter(([e])=>CART_F[e]===k).reduce((s,[,n])=>s+n,0);return {fs:fs,op:op,tr:tr,car:car}}
+/* Semáforo (propuesta, Carlos ajusta los límites): verde nada trabado; amarillo trabado hace menos de 7 días o sin fecha; rojo 7 días o más */
+function semaforo(tr){if(!tr.length)return 'v';return tr.some(x=>x.d&&dias(x.d)>=7)?'r':'a'}
+function botonFase(f){const x=deFase(f[0]),max=x.tr.reduce((m,t)=>t.d&&dias(t.d)>m?dias(t.d):m,-1);
+  return '<button class="fb" onclick="irFase(\''+f[0]+'\')"><div class="fn"><span class="sem '+semaforo(x.tr)+'"></span>'+f[1]+'</div>'
+   +'<div class="fl">'+x.fs.length+' tarjeta'+(x.fs.length===1?'':'s')+(x.op.length?' · '+x.op.length+' oportunidad'+(x.op.length===1?'':'es')+' GL Nexus':'')+(x.car?' · '+x.car+' Black':'')+'</div>'
+   +'<div class="fl">'+(x.tr.length?x.tr.length+' trabada'+(x.tr.length>1?'s':'')+(max>=0?' · la más antigua hace '+max+' d':' · sin fecha'):'Nada trabado')+'</div></button>'}
+function irFase(k){FASE=k;try{history.pushState({f:k},'')}catch(e){}pintar();window.scrollTo(0,0)}
+function irInicio(){if(history.state&&history.state.f){history.back();return}FASE=null;pintar();window.scrollTo(0,0)}
+window.addEventListener('popstate',e=>{FASE=(e.state&&e.state.f)||null;pintar()});
+function irNexus(p){try{sessionStorage.setItem('nexus_ir',p);sessionStorage.setItem('nexus_desde','tablero');sessionStorage.setItem('tablero_fase',FASE||'')}catch(e){}location.href='nexus-comercial.html'}
+function verFrente(id){const f=(D.frentes||[]).find(x=>x.id===id);if(!f)return;ABIERTOS.add(id);if(f.grupo)ABIERTOS.add('g:'+f.grupo);if(f.fase)irFase(f.fase);else pintar();
+  setTimeout(()=>{const el=document.querySelector('.card[data-id="'+id+'"]');if(el)el.scrollIntoView({block:'center'})},60)}
+function pintarFase(){const f=FASES.find(z=>z[0]===FASE);if(!f){FASE=null;return pintar()}const x=deFase(FASE);
+  const opL=x.op.map(o=>'<div class="o"><b>'+esc(o.titulo)+'</b> <span class="s">· '+esc(o.negocio||'')+' · '+esc(o.estado==='por_clasificar'?'Por clasificar':o.estado==='ganada'?'Ganada':(OPN_ET[o.etapa]||''))+' · '+esc(o.dueno||'Carlos')+'</span>'+(o.proximo_paso?'<div class="s">Próximo paso: '+esc(o.proximo_paso)+'</div>':'')+'</div>').join('');
+  $('top').innerHTML='<div class="fhd"><button class="btn sec" onclick="irInicio()">← Tablero</button><h2><span class="sem '+semaforo(x.tr)+'"></span>'+f[1]+'</h2>'
+   +(f[2]?'<button class="btn" style="margin-left:auto" onclick="irNexus(\''+f[2]+'\')">Abrir '+f[3]+' en Nexus Comercial</button><button class="btn sec" onclick="irNexus(\'opn\')">Bandeja GL Nexus</button>':'')+'</div>'
+   +(f[2]?'<div class="suma"><div class="k">Oportunidades GL Nexus en esta fase</div>'+(opL||'<div class="empty">Ninguna</div>')
+     +'<div class="k">Somos B2B</div><div class="o">'+x.car+' negocio'+(x.car===1?'':'s')+' de la cartera Black'+(FASE==='comercial'?' · '+(D.red_n||0)+' contactos en la red':'')+'</div></div>':'');
+  pintarCols(x.fs)}
+/* v12: al volver, 4 preguntas */
+function alVolver(){const fs=D.frentes||[],op=D.opn||[],ps=D.pedidos||[],prev=VISITA?new Date(VISITA):null,nf=id=>{const f=fs.find(z=>z.id===id);return f?f.titulo:'Tarjeta '+id};
+  const L=(t,s,id)=>'<div class="li"'+(id?' onclick="verFrente('+id+')"':'')+'>'+esc(t)+(s?' <span class="s">· '+esc(s)+'</span>':'')+'</div>';
+  const camb=prev?fs.filter(f=>f.actualizado&&new Date(f.actualizado)>prev).map(f=>L(f.titulo,'tarjeta editada · '+(FNOM[f.fase]||'sin fase'),f.id))
+     .concat(op.filter(o=>o.actualizado&&new Date(o.actualizado)>prev).map(o=>L(o.titulo,'oportunidad GL Nexus · '+(FNOM[opnFase(o)]||''))))
+     .concat(ps.filter(p=>p.respondido&&new Date(p.respondido)>prev).map(p=>L(nf(p.frente_id),'Claude respondió un pedido',p.frente_id))):[];
+  const esp=ps.filter(p=>p.respuesta&&!p.visto).map(p=>L(nf(p.frente_id),'respuesta de Claude sin leer',p.frente_id))
+     .concat(ps.filter(p=>p.estado==='espera_ok').map(p=>L(nf(p.frente_id),'Claude espera tu OK',p.frente_id)))
+     .concat(op.filter(o=>o.proximo_fecha&&o.proximo_fecha<=hoyISO()).map(o=>L(o.titulo,'próximo paso con fecha vencida o de hoy')));
+  const p1=fs.filter(f=>f.prioridad_semana).sort((a,b)=>a.prioridad_semana-b.prioridad_semana||a.numero-b.numero)[0];
+  const tr=fs.filter(f=>f.columna==='esperando').map(f=>{const por=puntos(f.depende_de)[0];return L(f.titulo,(por?'por '+por.split('\n')[0]:'sin indicar por quién')+' · '+(f.trabado_desde?'hace '+dias(f.trabado_desde)+' d':'sin fecha'),f.id)});
+  const B=(k,l,v)=>'<div class="k">'+k+'</div>'+(l.length?l.join(''):'<div class="v vac">'+v+'</div>');
+  return '<details class="card av" data-id="av"'+(ABIERTOS.has('av')?' open':'')+' ontoggle="if(this.open)ABIERTOS.add(\'av\');else ABIERTOS.delete(\'av\')"><summary><div class="tt"><span>Al volver</span></div>'
+   +'<div class="pa">Qué cambió, qué te espera, tu próxima acción y qué está trabado</div></summary><div class="det">'
+   +B('Qué cambió'+(prev?' desde '+fDT(prev):''),camb,prev?'Nada desde tu última visita':'Primera visita con esta versión: desde la próxima verás aquí los cambios')
+   +B('Qué te espera',esp,'Nada pendiente de ti')
+   +'<div class="k">Tu próxima acción</div>'+(p1?L((p1.proxima_accion||'Sin próxima acción escrita'),p1.titulo,p1.id):'<div class="v vac">Elige tus prioridades de la semana</div>')
+   +B('Qué está trabado y por quién',tr,'Nada trabado')+'</div></details>'}
 /* Grupos (Carlos 14-12): tarjetas con el mismo "grupo" van juntas bajo un acordeón; el grupo toma el número más bajo y sus tarjetas se numeran 1.1, 1.2… Sin grupo, la tarjeta se ve igual que antes. */
 function items(l){const out=[],g={};l.forEach(f=>{f._n=f.numero;if(!f.grupo){out.push({f:f,n:f.numero});return}
   if(!g[f.grupo]){g[f.grupo]={g:f.grupo,fs:[],n:f.numero};out.push(g[f.grupo])}const x=g[f.grupo];x.fs.push(f);if(f.numero<x.n)x.n=f.numero});
@@ -184,6 +272,9 @@ function cerrarModal(){const m=$('modal');if(m)m.remove();document.body.style.ov
 function editar(id){const f=(D.frentes||[]).find(x=>x.id===id);if(!f)return;
   abrirModal((f._n||f.numero)+'. '+esc(f.titulo),
    '<label>Columna<select id="e-col">'+COLS.map(([k,t])=>'<option value="'+k+'"'+(f.columna===k?' selected':'')+'>'+t.slice(2)+'</option>').join('')+'</select></label>'
+   +'<label>Fase<select id="e-fa"><option value="">Sin fase</option>'+FASES.map(z=>'<option value="'+z[0]+'"'+(f.fase===z[0]?' selected':'')+'>'+z[1]+'</option>').join('')+'</select></label>'
+   +'<label>Dueño<input id="e-du" value="'+esc(f.dueno||'Carlos')+'"></label>'
+   +'<label>Prioridad de la semana<select id="e-pr"><option value="">No es prioridad esta semana</option>'+[1,2,3,4,5,6].map(n=>'<option value="'+n+'"'+(f.prioridad_semana===n?' selected':'')+'>'+n+'</option>').join('')+'</select></label>'
    +'<label>Título<input id="e-ti" value="'+esc(f.titulo||'')+'"></label>'
    +'<label>Próxima acción<textarea id="e-pa" rows="2">'+esc(f.proxima_accion||'')+'</textarea></label>'
    +'<label>Para qué<textarea id="e-pq" rows="2">'+esc(f.para_que||'')+'</textarea></label>'
@@ -220,7 +311,7 @@ async function guardarPunto(id,c,i,quitar,b){const tx=$('p-tx'),txt=tx.value.rep
   if(r.err){msgPunto(r.err==='pin'?'Tu PIN Nexus no es válido en este equipo. Toca ↻ Actualizar e ingrésalo de nuevo.':'No se pudo guardar. Revisa tu internet e intenta de nuevo.',true);return}
   ABIERTOS.add(id);cerrarModal();await recargar()}
 async function guardarFrente(id,b){const f=(D.frentes||[]).find(x=>x.id===id);if(!f)return;b.disabled=true;
-  const r=await guardar('frente',{id:id,titulo:$('e-ti').value,columna:$('e-col').value,proxima_accion:$('e-pa').value,para_que:$('e-pq').value,depende_de:f.depende_de||'',que_viene:f.que_viene||''});
+  const r=await guardar('frente',{id:id,titulo:$('e-ti').value,columna:$('e-col').value,fase:$('e-fa').value,dueno:$('e-du').value,prioridad_semana:$('e-pr').value,proxima_accion:$('e-pa').value,para_que:$('e-pq').value,depende_de:f.depende_de||'',que_viene:f.que_viene||''});
   b.disabled=false;if(r.err){alert(r.err==='pin'?'Tu PIN Nexus no es válido en este equipo. Toca ↻ Actualizar e ingrésalo de nuevo.':'No se pudo guardar. Revisa tu internet e intenta de nuevo.');return}
   cerrarModal();await recargar()}
 function textoEscritorio(f,pid,nota){
