@@ -561,6 +561,8 @@ input[type=date]::-webkit-calendar-picker-indicator{opacity:1;cursor:pointer}
   <h1>🔎 Buscar servicio por código</h1>
   <div class="sub">Escribe el código (TM148, tm148 o 148) o el ID largo (TM-20261204-205709-0005)</div>
   <div style="display:flex;gap:8px;margin:10px 0"><input id="bus-q" type="text" autocomplete="off" placeholder="TM148" style="flex:1;font-size:16px;padding:10px;border-radius:10px;border:1px solid #8A9C90" onkeydown="if(event.key==='Enter')busSvc()"><button class="btn2" style="width:auto;margin:0;padding:10px 16px" onclick="busSvc()">Buscar</button></div>
+  <div class="sub">O elige una fecha para ver todos los servicios de ese día</div>
+  <div style="display:flex;gap:8px;margin:10px 0"><input id="bus-f" type="date" style="flex:1;font-size:16px;padding:10px;border-radius:10px;border:1px solid #8A9C90" onchange="busFecha()"><button class="btn2" style="width:auto;margin:0;padding:10px 16px" onclick="busFecha()">Ver día</button></div>
   <div id="bus-box"></div>
   <button class="btn2" onclick="atras()"><span class="tv">← Volver</span><span class="tp">← Atrás</span></button>
 </section>
@@ -2031,12 +2033,23 @@ async function busSvc(){const box=$('bus-box'),q=String($('bus-q').value||'').tr
       rows=(r.data||[]).filter(x=>{const c=String(parseNotas(x.notas).codigo||'').toUpperCase().match(/^TM0*(\d+)$/);return c&&c[1]===n})}}
   catch(e){box.innerHTML='<div class="sub">No se pudo buscar. Revisa la conexión e intenta de nuevo.</div>';return}
   if(!rows.length){box.innerHTML='<div class="sub">No encontré un servicio de TM con '+E(q)+'.</div>';return}
+  box.innerHTML=busPintar(rows,q,true)}
+function busPintar(rows,q,abrir){const E=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
   const cj='background:#D8E2B6;border-radius:10px;padding:8px 10px;margin:6px 0;color:#1B3228',lb='display:block;font-size:12px;color:#8A9C90;font-weight:700',fila=(l,v)=>v?'<div style="'+cj+'"><span style="'+lb+'">'+l+'</span><span style="white-space:pre-line">'+v+'</span></div>':'';
-  box.innerHTML=rows.map(x=>{const n=parseNotas(x.notas),gu=(Array.isArray(n.guias)&&n.guias.length?n.guias:(x.num_guia?[x.num_guia]:[])),fo=(Array.isArray(n.fotos)&&n.fotos.length?n.fotos:(x.foto_url?[x.foto_url]:[])).filter(u=>/^https:\/\//.test(String(u)));
-    return '<details open style="border-radius:12px;overflow:hidden;margin:10px 0;border:1px solid #BDC676"><summary style="list-style:none;cursor:pointer;background:#D9DDC5;color:#1B3228;padding:10px 12px;font-weight:800">▾ '+E(n.codigo||q)+' · '+fCL(x.fecha)+(x.estado==='anulado'?' · ANULADO':'')+'</summary><div style="background:#FCFDE7;color:#1B3228;padding:8px 12px 12px">'
+  return rows.map(x=>{const n=parseNotas(x.notas),gu=(Array.isArray(n.guias)&&n.guias.length?n.guias:(x.num_guia?[x.num_guia]:[])),fo=(Array.isArray(n.fotos)&&n.fotos.length?n.fotos:(x.foto_url?[x.foto_url]:[])).filter(u=>/^https:\/\//.test(String(u)));
+    const sm=abrir?' · '+fCL(x.fecha):' · '+E(x.patente||'—')+' · '+E(x.conductor||'')+'\n'+E(x.origen||'')+' → '+E(x.destino||'')+(x.tarifa_neta!=null?' · '+fmt$(+x.tarifa_neta):'');
+    return '<details'+(abrir?' open':'')+' style="border-radius:12px;overflow:hidden;margin:10px 0;border:1px solid #BDC676"><summary style="list-style:none;cursor:pointer;background:#D9DDC5;color:#1B3228;padding:10px 12px;font-weight:800;white-space:pre-line">▾ '+E(n.codigo||q||'Sin código')+sm+(x.estado==='anulado'?' · ANULADO':'')+'</summary><div style="background:#FCFDE7;color:#1B3228;padding:8px 12px 12px">'
       +fila('Cliente',E(x.cliente))+fila('Servicio',E(SVC_VER(n.servicio_sistema||'')))+fila('Origen → destino',E(x.origen||'')+' → '+E(x.destino||''))+fila('Patente y acoplado',E(x.patente||'—')+(n.acoplado?'\nAcoplado: '+E(n.acoplado):''))+fila('Conductor',E(x.conductor)+(n.peoneta?'\nPeoneta: '+E(n.peoneta):''))
       +fila('Tarifa neta',x.tarifa_neta!=null?fmt$(+x.tarifa_neta):'')+fila('Guía(s)',gu.map(E).join('\n')||'Sin guía')+fila('Observación',E(n.observacion||''))+fila('ID',E(x.servicio_id))
       +'<div style="'+cj+'"><span style="'+lb+'">Foto(s)</span>'+(fo.length?fo.map((u,i)=>'<a href="'+E(u)+'" target="_blank" rel="noopener"><img src="'+E(u)+'" alt="Foto '+(i+1)+'" style="width:110px;height:110px;object-fit:cover;border-radius:8px;margin:4px 6px 0 0"></a>').join(''):'Sin foto')+'</div></div></details>'}).join('')}
+async function busFecha(){const box=$('bus-box'),f=$('bus-f').value;if(!f){box.innerHTML='';return}box.innerHTML='<div class="sub">Buscando…</div>';
+  const C='id,servicio_id,fecha,cliente,patente,conductor,origen,destino,tarifa_neta,estado,num_guia,foto_url,notas';let rows=[];
+  try{const r=await conTope(supa.from('servicios_piloto').select(C).eq('empresa',EMPRESA).eq('fecha',f).order('created_at'),8000);if(r.error)throw r.error;rows=r.data||[]}
+  catch(e){box.innerHTML='<div class="sub">No se pudo buscar. Revisa la conexión e intenta de nuevo.</div>';return}
+  if(!rows.length){box.innerHTML='<div class="sub">No hay servicios de TM el '+fCL(f)+'.</div>';return}
+  const k=x=>{const m=String(parseNotas(x.notas).codigo||'').match(/(\d+)/);return m?+m[1]:1e9};rows.sort((a,b)=>k(a)-k(b));
+  const tot=rows.filter(x=>x.estado!=='anulado').reduce((t,x)=>t+(+x.tarifa_neta||0),0);
+  box.innerHTML='<div class="sub" style="margin:6px 0">'+fCL(f)+': '+rows.length+' servicio(s) · '+fmt$(tot)+' neto. Toca uno para ver su guía y fotos.</div>'+busPintar(rows,'',false)}
 async function verLugares(){if(!esCarlos())return;ir('s-lug');$('lug-box').innerHTML='<div class="sub">Cargando…</div>';
   const r=await conTope(supa.from('tareas').select('id,titulo,recurrencia,activa').eq('empresa',EMPRESA).in('recurrencia',['lugar','distancia','distancia_pend']),5000);
   const P=x=>{try{return {id:x.id,act:x.activa,...JSON.parse(x.titulo)}}catch(e){return null}};const D=(r.data||[]).map(x=>({...P(x),_r:x.recurrencia})).filter(x=>x&&x.id);
