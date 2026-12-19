@@ -179,7 +179,13 @@ details.acc.sub>summary::before,details.acc.sub>summary .n,details.acc.sub>summa
 .mr-c.fuerte{background:#D8E2B6;border-color:#C9D4A0}.mr-c.por_confirmar{background:#fff;border:1px dashed #B7BCA8;color:#5E6B62}
 .mr-c b{margin-right:4px}.mr-c.off{opacity:.35}.mr-c.sel{outline:3px solid #BDC676}
 .mr-det{margin-top:14px;background:#FCFDE7;border:1px solid #C9CFB0;border-radius:12px;overflow:hidden;color:#1B3228}
-.mr-det>h3{background:#D9DDC5;padding:10px 14px;font-size:15px;display:flex;justify-content:space-between;cursor:pointer}
+.mr-det>h3{background:#D9DDC5;padding:10px 14px;font-size:15px;display:flex;gap:10px;align-items:center}
+/* v62 (Carlos 19-12): cada caja abre un bloque nuevo encima; Volver regresa al nivel anterior */
+.mr-ov{position:fixed;inset:0;background:rgba(27,50,40,.45);z-index:200;display:flex;align-items:flex-start;justify-content:center;padding:70px 14px 24px;overflow-y:auto}
+.mr-ov .mr-det{width:100%;max-width:680px;margin-top:0;box-shadow:0 8px 28px rgba(27,50,40,.30)}
+.mr-vol{background:#FCFDE7;border:1px solid #A9B25F;border-radius:8px;padding:5px 10px;font:800 13px 'DM Sans';color:#1B3228;cursor:pointer;white-space:nowrap}
+.mr-ruta{font-size:11px;color:#8A9C90;padding:8px 14px 0}
+.mr-op{display:flex;justify-content:space-between;align-items:center;background:#D8E2B6;border:1px solid #C9D4A0;border-radius:10px;padding:12px;margin:8px 12px;cursor:pointer;font-weight:800}.mr-op:hover{border-color:#BDC676;background:#CDD8A6}.mr-op .s{font-weight:600;font-size:12px;color:#5E6B62}
 .mr-sec{background:#D8E2B6;border-radius:10px;padding:8px 10px;margin:8px 12px}.mr-sec>b{display:block;font-size:11px;color:#8A9C90;text-transform:uppercase;letter-spacing:.04em}
 .mr-sec div{white-space:pre-line}
 .mr-niv{display:flex;gap:6px;padding:10px 12px 0}
@@ -279,7 +285,7 @@ body.mr-pres main{padding:24px!important;max-width:none}body.mr-pres .mr-c,body.
     <div class="mr-bar"><button class="btn" id="mr-pbtn" onclick="mrPresentar()">Presentar</button><span class="s mr-int">Modo interno: muestra precios, estado y notas</span></div>
     <div class="mr-scroll"><div id="mr-grid" class="mr-grid"></div></div>
     <div class="mr-ley"><span><i class="f"></i>Aporte fuerte (hipótesis)</span><span><i></i>Aporte medio (hipótesis)</span><span><i class="p"></i>Por confirmar o definir</span></div>
-    <div id="mr-det"></div>
+    <div id="mr-det" class="mr-ov" style="display:none"></div>
     <div class="mr-pie" id="mr-pie">Más ventas + menos costos = más ganancia para tu negocio</div>
   </section>
 
@@ -360,7 +366,7 @@ const SUPA_URL='https://aqunzrukuruwzwywnurq.supabase.co';
 const SUPA_KEY='sb_publishable_70t9UxFlcqYDj7AMybsrHg__IMGNA8C';
 const PREVIEW=false;
 /* ── Versión en la dirección: siempre carga la última (Carlos 07-12-2026) ── */
-const VERSION=61;
+const VERSION=62;
 (function(){try{
   const v=new URLSearchParams(location.search).get('v');
   if(String(v)!==String(VERSION))history.replaceState(null,'',location.pathname+'?v='+VERSION+location.hash);
@@ -1059,7 +1065,7 @@ function pintarCots(){
 const MR_COL=[['1','Comercial','fidelización, cumplimiento, captación'],['2','Financiero','rentabilidad, liquidez, solvencia'],['3','Operacional','disponibilidad, tiempos'],['4','Organizacional','control, personas, gestión']];
 const MR_FIL=[['A','Seguridad y protección','9 módulos'],['B','Optimización de costos','5 módulos'],['C','Automatización de procesos','11 módulos'],['D','Claude con Black','por confirmar'],['E','Complementos Somos B2B','SmartReport, SimpliRoute, Prime, MIROX']];
 const MR_EF={mas_ventas:'Más ventas',menos_costos:'Menos costos',ambos:'Más ventas y menos costos'};
-let MR_C=null,MR_K=null,MR_N='duenio',MR_V=[];
+let MR_C=null,MR_K=null,MR_P=[],MR_V=[];
 function mrX(k){return (D.mapa||[]).find(x=>x.codigo===k)}
 function pintarMapa(){const g=$('mr-grid');if(!g)return;
   let h='<div class="mr-esq"></div>'+MR_COL.map(c=>'<div class="mr-ch'+(MR_C===c[0]?' sel':'')+'" onclick="mrCol(\''+c[0]+'\')">'+c[0]+' '+c[1]+'<div class="s">'+c[2]+'</div></div>').join('');
@@ -1067,19 +1073,23 @@ function pintarMapa(){const g=$('mr-grid');if(!g)return;
     MR_COL.forEach(c=>{const k=f[0]+c[0],x=mrX(k)||{};h+='<div class="mr-c '+esc(x.aporte||'por_confirmar')+(MR_C&&MR_C!==c[0]?' off':'')+(MR_K===k?' sel':'')+'" onclick="mrAbrir(\''+k+'\')"><b>'+k+'</b>'+esc(x.titulo||'Por definir')+'</div>'})});
   g.innerHTML=h;mrDet();mrPie()}
 function mrCol(c){MR_C=MR_C===c?null:c;pintarMapa()}
-function mrAbrir(k){MR_K=MR_K===k?null:k;MR_N='duenio';if(MR_K&&!MR_V.includes(k))MR_V.push(k);pintarMapa();const d=$('mr-det');if(MR_K&&d)d.scrollIntoView({behavior:'smooth',block:'nearest'})}
-function mrNivel(n){MR_N=n;mrDet()}
-function mrDet(){const d=$('mr-det');if(!d)return;if(!MR_K){d.innerHTML='';return}
+function mrAbrir(k){MR_K=k;MR_P=[{t:'caja',k:k}];if(!MR_V.includes(k))MR_V.push(k);pintarMapa()}
+function mrNivel(n){MR_P.push({t:n,k:MR_K});mrDet()}
+function mrVolver(){MR_P.pop();if(!MR_P.length)MR_K=null;pintarMapa()}
+function mrDet(){const d=$('mr-det');if(!d)return;const top=MR_P[MR_P.length-1];if(!top||!MR_K){d.style.display='none';d.innerHTML='';return}
   const x=mrX(MR_K)||{},S=(t,v,int)=>v?'<div class="mr-sec'+(int?' mr-int':'')+'"><b>'+t+'</b><div>'+esc(v)+'</div></div>':'';
-  const col=MR_COL.find(c=>c[0]===MR_K[1]),fil=MR_FIL.find(f=>f[0]===MR_K[0]);
-  const it=(D.oferta||[]).filter(o=>(x.paquetes||[]).includes(o.item_que_paga));
-  const pre=it.length?'<div class="mr-sec mr-int"><b>Precio (interno, aclarar con Diego si es de compra o al cliente)</b><div>'+it.map(o=>esc(o.item_que_paga)+': '+uf(o.instalacion_uf)+' instalación · '+uf(o.mensual_uf)+' al mes').join('\n')+'</div></div>':'';
-  let h='<div class="mr-det"><h3 onclick="mrAbrir(\''+MR_K+'\')"><span>'+MR_K+' · '+esc(fil[1])+' × '+esc(col[1])+'</span><span>✕</span></h3>'
-   +'<div class="mr-niv"><button class="chip'+(MR_N==='duenio'?' sel':'')+'" onclick="mrNivel(\'duenio\')">Para el dueño</button><button class="chip'+(MR_N==='detalle'?' sel':'')+'" onclick="mrNivel(\'detalle\')">Al detalle</button></div>';
-  if(MR_N==='duenio')h+=S('1. Indicador que mueve',x.indicador)+S('2. Efecto en el resultado',MR_EF[x.efecto])+S('3. Argumento',x.argumento)+S('4. Ejemplo concreto',x.ejemplo)+S('5. Pregunta para el cliente',x.pregunta);
+  const col=MR_COL.find(c=>c[0]===MR_K[1]),fil=MR_FIL.find(f=>f[0]===MR_K[0]),NV={duenio:'Para el dueño',detalle:'Al detalle'};
+  const ruta=MR_K+' · '+esc(fil[1])+' × '+esc(col[1])+(top.t!=='caja'?' › '+NV[top.t]:'');
+  let h='<div class="mr-det"><h3><button class="mr-vol" onclick="mrVolver()">← Volver</button><span>'+(top.t==='caja'?MR_K+' '+esc(x.titulo||''):NV[top.t])+'</span></h3><div class="mr-ruta">'+ruta+'</div>';
+  if(top.t==='caja'){
+    const it=(D.oferta||[]).filter(o=>(x.paquetes||[]).includes(o.item_que_paga));
+    h+='<div class="mr-op" onclick="mrNivel(\'duenio\')"><span>Para el dueño<div class="s">Indicador, efecto, argumento, ejemplo y pregunta</div></span><span>›</span></div>'
+     +'<div class="mr-op" onclick="mrNivel(\'detalle\')"><span>Al detalle<div class="s">Cómo lo hace, módulos, prevencionista y prompt para Claude</div></span><span>›</span></div>'
+     +(it.length?'<div class="mr-sec mr-int"><b>Precio (interno, aclarar con Diego si es de compra o al cliente)</b><div>'+it.map(o=>esc(o.item_que_paga)+': '+uf(o.instalacion_uf)+' instalación · '+uf(o.mensual_uf)+' al mes').join('\n')+'</div></div>':'')
+     +S('Estado',x.estado==='confirmado'?'Confirmado':'Hipótesis'+(x.por_confirmar?': '+x.por_confirmar:''),true)+S('Notas internas',x.notas_internas,true)}
+  else if(top.t==='duenio')h+=S('1. Indicador que mueve',x.indicador)+S('2. Efecto en el resultado',MR_EF[x.efecto])+S('3. Argumento',x.argumento)+S('4. Ejemplo concreto',x.ejemplo)+S('5. Pregunta para el cliente',x.pregunta);
   else h+=S('1. Cómo lo hace',x.como_lo_hace)+S('2. Módulos',x.modulos)+S('3. Para el prevencionista o jefe de flota',x.detalle_tecnico)+S('4. Prompt para Claude',x.prompt_claude);
-  h+=pre+S('Estado',x.estado==='confirmado'?'Confirmado':'Hipótesis'+(x.por_confirmar?': '+x.por_confirmar:''),true)+S('Notas internas',x.notas_internas,true)+'<div style="height:8px"></div></div>';
-  d.innerHTML=h}
+  d.innerHTML=h+'<div style="height:8px"></div></div>';d.style.display='flex';d.scrollTop=0}
 function mrPie(){const p=$('mr-pie');if(!p)return;const v=MR_V.map(mrX).filter(Boolean),ve=v.filter(x=>x.efecto==='mas_ventas'||x.efecto==='ambos').length,co=v.filter(x=>x.efecto==='menos_costos'||x.efecto==='ambos').length;
   p.textContent=v.length?'Más ventas ('+ve+') + menos costos ('+co+') = más ganancia para tu negocio · '+v.map(x=>x.codigo).join(', '):'Más ventas + menos costos = más ganancia para tu negocio'}
 function mrPresentar(){const on=!document.body.classList.contains('mr-pres');document.body.classList.toggle('mr-pres',on);$('mr-pbtn').textContent=on?'Salir de presentación':'Presentar';if(on)MR_V=[];pintarMapa();window.scrollTo(0,0)}
