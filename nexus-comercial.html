@@ -167,6 +167,25 @@ details.acc.sub>summary::before,details.acc.sub>summary .n,details.acc.sub>summa
 .mstep{background:#F7F8F8!important;border-color:var(--bk)!important}.mstep .ex{color:var(--bk)}
 .mstep.fin{background:#FDF1D3!important;border-color:var(--bky)!important}
 .mstep .mp{border-color:var(--bky)}
+/* v60 (Carlos 19-12): Oportunidades de negocio / Mapa de resultados. Clases propias mr-, verde salvia; no cambia otras pantallas */
+.mr-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:4px 0 12px}
+.mr-grid{display:grid;grid-template-columns:150px repeat(4,minmax(0,1fr));gap:8px}
+.mr-ch{font-weight:900;font-size:14px;color:#1B3228;padding:6px 4px;cursor:pointer;border-radius:8px}.mr-ch .s{font-weight:600;font-size:11px;color:#8A9C90}
+.mr-ch.sel{background:#BDC676}
+.mr-rh{font-weight:900;font-size:13px;color:#1B3228;padding:8px 4px;border-top:1px solid #D9DDC5}.mr-rh .s{font-weight:600;font-size:11px;color:#8A9C90}
+.mr-c{border-radius:10px;padding:10px;font-size:13px;line-height:1.35;cursor:pointer;background:#F1F2EC;border:1px solid #E3E6D8;color:#1B3228}
+.mr-c.fuerte{background:#D8E2B6;border-color:#C9D4A0}.mr-c.por_confirmar{background:#fff;border:1px dashed #B7BCA8;color:#5E6B62}
+.mr-c b{margin-right:4px}.mr-c.off{opacity:.35}.mr-c.sel{outline:3px solid #BDC676}
+.mr-det{margin-top:14px;background:#FCFDE7;border:1px solid #C9CFB0;border-radius:12px;overflow:hidden;color:#1B3228}
+.mr-det>h3{background:#D9DDC5;padding:10px 14px;font-size:15px;display:flex;justify-content:space-between;cursor:pointer}
+.mr-sec{background:#D8E2B6;border-radius:10px;padding:8px 10px;margin:8px 12px}.mr-sec>b{display:block;font-size:11px;color:#8A9C90;text-transform:uppercase;letter-spacing:.04em}
+.mr-sec div{white-space:pre-line}
+.mr-niv{display:flex;gap:6px;padding:10px 12px 0}
+.mr-niv .chip.sel{background:#BDC676!important;border-color:#A9B25F!important;color:#1B3228!important}.mr-niv .chip.sel::before{content:'✓ '}
+.mr-pie{margin-top:14px;background:#1B3228;color:#FCFDE7;border-radius:12px;padding:12px 16px;font-weight:800;text-align:center}
+body.mr-pres #nav,body.mr-pres .hdr,body.mr-pres .mr-int{display:none!important}
+body.mr-pres main{padding:24px!important;max-width:none}body.mr-pres .mr-c,body.mr-pres .mr-sec{font-size:16px}
+@media(max-width:760px){.mr-grid{grid-template-columns:repeat(4,minmax(120px,1fr));overflow-x:auto}.mr-grid .mr-esq{display:none}.mr-rh{grid-column:1/-1}}
 </style>
 </head>
 <body>
@@ -176,6 +195,7 @@ details.acc.sub>summary::before,details.acc.sub>summary .n,details.acc.sub>summa
   <div class="g" style="margin-top:2px;color:var(--navy)">GL Nexus</div>
   <button data-s="opn" onclick="pintarOpn();ir('opn')">Oportunidades</button>
   <div class="g" style="margin-top:2px;color:var(--navy)">Somos B2B</div>
+  <button data-s="mapa" onclick="pintarMapa();ir('mapa')">Mapa de resultados</button>
   <button data-s="modelo" onclick="ir('modelo')">Modelo</button>
   <button data-s="plan" onclick="ir('plan')">Plan</button>
   <button data-s="hoy" onclick="ir('hoy')">Hoy</button>
@@ -248,6 +268,15 @@ details.acc.sub>summary::before,details.acc.sub>summary .n,details.acc.sub>summa
     <div class="kpis" id="p-kpis"></div>
     <div class="chips" id="p-chips"></div>
     <div id="p-acc"></div>
+  </section>
+
+  <section id="s-mapa" class="screen">
+    <h1>Oportunidades de negocio / Mapa de resultados</h1>
+    <div class="sub">Más ventas, menos costos = más ganancia · toca una columna para el indicador que le importa al cliente y una caja para bajar al detalle</div>
+    <div class="mr-bar"><button class="btn" id="mr-pbtn" onclick="mrPresentar()">Presentar</button><span class="s mr-int">Modo interno: muestra precios, estado y notas</span></div>
+    <div id="mr-grid" class="mr-grid"></div>
+    <div id="mr-det"></div>
+    <div class="mr-pie" id="mr-pie">Más ventas + menos costos = más ganancia para tu negocio</div>
   </section>
 
   <section id="s-oferta" class="screen">
@@ -327,7 +356,7 @@ const SUPA_URL='https://aqunzrukuruwzwywnurq.supabase.co';
 const SUPA_KEY='sb_publishable_70t9UxFlcqYDj7AMybsrHg__IMGNA8C';
 const PREVIEW=false;
 /* ── Versión en la dirección: siempre carga la última (Carlos 07-12-2026) ── */
-const VERSION=59;
+const VERSION=60;
 (function(){try{
   const v=new URLSearchParams(location.search).get('v');
   if(String(v)!==String(VERSION))history.replaceState(null,'',location.pathname+'?v='+VERSION+location.hash);
@@ -1022,6 +1051,34 @@ function pintarCots(){
   const q=D.cotizaciones||[];$('o-cotsum').textContent='Cotizaciones guardadas ('+q.length+')';
   $('o-cots').innerHTML=q.length?q.map(x=>'<div class="row" style="grid-template-columns:1fr 90px 90px;padding:8px 0"><div><b>'+esc(x.paquete)+'</b> · '+x.equipos+' eq.<div class="s">'+esc(opNombre(x.oportunidad_id)||'Sin negocio')+'</div></div><div>'+uf(x.instalacion_uf)+'</div><div>'+uf(x.mensual_uf)+'/mes</div></div>').join(''):'<div class="empty" style="padding:8px 0">Aún no hay cotizaciones</div>';
 }
+/* v60 (Carlos 19-12): Mapa de resultados. Contenido en somos_b2b.mapa_resultados (clave "mapa" de nexus_comercial_datos); encabezados aquí */
+const MR_COL=[['1','Comercial','fidelización, concentración de cartera, captación'],['2','Financiero','rentabilidad, liquidez, solvencia'],['3','Operacional','disponibilidad, tiempos'],['4','Organizacional','accidentabilidad, personas, gestión']];
+const MR_FIL=[['A','Seguridad y protección'],['B','Optimización de costos'],['C','Automatización de procesos'],['D','Claude con Black','por confirmar'],['E','Complementos Somos B2B','SmartReport, SimpliRoute, Prime, MIROX']];
+const MR_EF={mas_ventas:'Más ventas',menos_costos:'Menos costos',ambos:'Más ventas y menos costos'};
+let MR_C=null,MR_K=null,MR_N='duenio',MR_V=[];
+function mrX(k){return (D.mapa||[]).find(x=>x.codigo===k)}
+function pintarMapa(){const g=$('mr-grid');if(!g)return;
+  let h='<div class="mr-esq"></div>'+MR_COL.map(c=>'<div class="mr-ch'+(MR_C===c[0]?' sel':'')+'" onclick="mrCol(\''+c[0]+'\')">'+c[0]+' '+c[1]+'<div class="s">'+c[2]+'</div></div>').join('');
+  MR_FIL.forEach(f=>{h+='<div class="mr-rh">'+f[0]+' '+f[1]+(f[2]?'<div class="s">'+f[2]+'</div>':'')+'</div>';
+    MR_COL.forEach(c=>{const k=f[0]+c[0],x=mrX(k)||{};h+='<div class="mr-c '+esc(x.aporte||'por_confirmar')+(MR_C&&MR_C!==c[0]?' off':'')+(MR_K===k?' sel':'')+'" onclick="mrAbrir(\''+k+'\')"><b>'+k+'</b>'+esc(x.titulo||'Por definir')+'</div>'})});
+  g.innerHTML=h;mrDet();mrPie()}
+function mrCol(c){MR_C=MR_C===c?null:c;pintarMapa()}
+function mrAbrir(k){MR_K=MR_K===k?null:k;MR_N='duenio';if(MR_K&&!MR_V.includes(k))MR_V.push(k);pintarMapa();const d=$('mr-det');if(MR_K&&d)d.scrollIntoView({behavior:'smooth',block:'nearest'})}
+function mrNivel(n){MR_N=n;mrDet()}
+function mrDet(){const d=$('mr-det');if(!d)return;if(!MR_K){d.innerHTML='';return}
+  const x=mrX(MR_K)||{},S=(t,v,int)=>v?'<div class="mr-sec'+(int?' mr-int':'')+'"><b>'+t+'</b><div>'+esc(v)+'</div></div>':'';
+  const col=MR_COL.find(c=>c[0]===MR_K[1]),fil=MR_FIL.find(f=>f[0]===MR_K[0]);
+  const it=(D.oferta||[]).filter(o=>(x.paquetes||[]).includes(o.item_que_paga));
+  const pre=it.length?'<div class="mr-sec mr-int"><b>Precio (interno, aclarar con Diego si es de compra o al cliente)</b><div>'+it.map(o=>esc(o.item_que_paga)+': '+uf(o.instalacion_uf)+' instalación · '+uf(o.mensual_uf)+' al mes').join('\n')+'</div></div>':'';
+  let h='<div class="mr-det"><h3 onclick="mrAbrir(\''+MR_K+'\')"><span>'+MR_K+' · '+esc(fil[1])+' × '+esc(col[1])+'</span><span>✕</span></h3>'
+   +'<div class="mr-niv"><button class="chip'+(MR_N==='duenio'?' sel':'')+'" onclick="mrNivel(\'duenio\')">Para el dueño</button><button class="chip'+(MR_N==='detalle'?' sel':'')+'" onclick="mrNivel(\'detalle\')">Al detalle</button></div>';
+  if(MR_N==='duenio')h+=S('1. Indicador que mueve',x.indicador)+S('2. Efecto en el resultado',MR_EF[x.efecto])+S('3. Argumento',x.argumento)+S('4. Ejemplo concreto',x.ejemplo)+S('5. Pregunta para el cliente',x.pregunta);
+  else h+=S('1. Cómo lo hace',x.como_lo_hace)+S('2. Módulos',x.modulos)+S('3. Para el prevencionista o jefe de flota',x.detalle_tecnico)+S('4. Prompt para Claude',x.prompt_claude);
+  h+=pre+S('Estado',x.estado==='confirmado'?'Confirmado':'Hipótesis'+(x.por_confirmar?': '+x.por_confirmar:''),true)+S('Notas internas',x.notas_internas,true)+'<div style="height:8px"></div></div>';
+  d.innerHTML=h}
+function mrPie(){const p=$('mr-pie');if(!p)return;const v=MR_V.map(mrX).filter(Boolean),ve=v.filter(x=>x.efecto==='mas_ventas'||x.efecto==='ambos').length,co=v.filter(x=>x.efecto==='menos_costos'||x.efecto==='ambos').length;
+  p.textContent=v.length?'Más ventas ('+ve+') + menos costos ('+co+') = más ganancia para tu negocio · '+v.map(x=>x.codigo).join(', '):'Más ventas + menos costos = más ganancia para tu negocio'}
+function mrPresentar(){const on=!document.body.classList.contains('mr-pres');document.body.classList.toggle('mr-pres',on);$('mr-pbtn').textContent=on?'Salir de presentación':'Presentar';if(on)MR_V=[];pintarMapa();window.scrollTo(0,0)}
 async function guardarCot(){
   const n=Math.max(1,Number($('o-n').value)||1), it=(D.oferta||[]).filter(x=>PAQ[PK].includes(x.paquete));
   const ins=it.reduce((s,x)=>s+(x.instalacion_uf||0),0)*n, men=it.reduce((s,x)=>s+(x.mensual_uf||0),0)*n;
