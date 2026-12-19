@@ -169,7 +169,9 @@ details.acc.sub>summary::before,details.acc.sub>summary .n,details.acc.sub>summa
 .mstep .mp{border-color:var(--bky)}
 /* v60 (Carlos 19-12): Oportunidades de negocio / Mapa de resultados. Clases propias mr-, verde salvia; no cambia otras pantallas */
 .mr-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:4px 0 12px}
-.mr-grid{display:grid;grid-template-columns:150px repeat(4,minmax(0,1fr));gap:8px}
+.mr-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.mr-grid{display:grid;grid-template-columns:150px repeat(4,minmax(150px,1fr));gap:8px;min-width:780px}
+.mr-esq,.mr-rh{position:sticky;left:0;z-index:2;background:var(--bg)}
 .mr-ch{font-weight:900;font-size:14px;color:#1B3228;padding:6px 4px;cursor:pointer;border-radius:8px}.mr-ch .s{font-weight:600;font-size:11px;color:#8A9C90}
 .mr-ch.sel{background:#BDC676}
 .mr-rh{font-weight:900;font-size:13px;color:#1B3228;padding:8px 4px;border-top:1px solid #D9DDC5}.mr-rh .s{font-weight:600;font-size:11px;color:#8A9C90}
@@ -185,7 +187,8 @@ details.acc.sub>summary::before,details.acc.sub>summary .n,details.acc.sub>summa
 .mr-pie{margin-top:14px;background:#1B3228;color:#FCFDE7;border-radius:12px;padding:12px 16px;font-weight:800;text-align:center}
 body.mr-pres #nav,body.mr-pres .hdr,body.mr-pres .mr-int{display:none!important}
 body.mr-pres main{padding:24px!important;max-width:none}body.mr-pres .mr-c,body.mr-pres .mr-sec{font-size:16px}
-@media(max-width:760px){.mr-grid{grid-template-columns:repeat(4,minmax(120px,1fr));overflow-x:auto}.mr-grid .mr-esq{display:none}.mr-rh{grid-column:1/-1}}
+@media(max-width:760px){.mr-grid{grid-template-columns:110px repeat(4,150px);min-width:0}}
+.mr-ley{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px;font-size:12px;color:#5E6B62}.mr-ley i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:6px;background:#F1F2EC;border:1px solid #E3E6D8}.mr-ley i.f{background:#D8E2B6;border-color:#C9D4A0}.mr-ley i.p{background:#fff;border:1px dashed #B7BCA8}
 </style>
 </head>
 <body>
@@ -274,7 +277,8 @@ body.mr-pres main{padding:24px!important;max-width:none}body.mr-pres .mr-c,body.
     <h1>Oportunidades de negocio / Mapa de resultados</h1>
     <div class="sub">Más ventas, menos costos = más ganancia · toca una columna para el indicador que le importa al cliente y una caja para bajar al detalle</div>
     <div class="mr-bar"><button class="btn" id="mr-pbtn" onclick="mrPresentar()">Presentar</button><span class="s mr-int">Modo interno: muestra precios, estado y notas</span></div>
-    <div id="mr-grid" class="mr-grid"></div>
+    <div class="mr-scroll"><div id="mr-grid" class="mr-grid"></div></div>
+    <div class="mr-ley"><span><i class="f"></i>Aporte fuerte (hipótesis)</span><span><i></i>Aporte medio (hipótesis)</span><span><i class="p"></i>Por confirmar o definir</span></div>
     <div id="mr-det"></div>
     <div class="mr-pie" id="mr-pie">Más ventas + menos costos = más ganancia para tu negocio</div>
   </section>
@@ -356,7 +360,7 @@ const SUPA_URL='https://aqunzrukuruwzwywnurq.supabase.co';
 const SUPA_KEY='sb_publishable_70t9UxFlcqYDj7AMybsrHg__IMGNA8C';
 const PREVIEW=false;
 /* ── Versión en la dirección: siempre carga la última (Carlos 07-12-2026) ── */
-const VERSION=60;
+const VERSION=61;
 (function(){try{
   const v=new URLSearchParams(location.search).get('v');
   if(String(v)!==String(VERSION))history.replaceState(null,'',location.pathname+'?v='+VERSION+location.hash);
@@ -1052,8 +1056,8 @@ function pintarCots(){
   $('o-cots').innerHTML=q.length?q.map(x=>'<div class="row" style="grid-template-columns:1fr 90px 90px;padding:8px 0"><div><b>'+esc(x.paquete)+'</b> · '+x.equipos+' eq.<div class="s">'+esc(opNombre(x.oportunidad_id)||'Sin negocio')+'</div></div><div>'+uf(x.instalacion_uf)+'</div><div>'+uf(x.mensual_uf)+'/mes</div></div>').join(''):'<div class="empty" style="padding:8px 0">Aún no hay cotizaciones</div>';
 }
 /* v60 (Carlos 19-12): Mapa de resultados. Contenido en somos_b2b.mapa_resultados (clave "mapa" de nexus_comercial_datos); encabezados aquí */
-const MR_COL=[['1','Comercial','fidelización, concentración de cartera, captación'],['2','Financiero','rentabilidad, liquidez, solvencia'],['3','Operacional','disponibilidad, tiempos'],['4','Organizacional','accidentabilidad, personas, gestión']];
-const MR_FIL=[['A','Seguridad y protección'],['B','Optimización de costos'],['C','Automatización de procesos'],['D','Claude con Black','por confirmar'],['E','Complementos Somos B2B','SmartReport, SimpliRoute, Prime, MIROX']];
+const MR_COL=[['1','Comercial','fidelización, cumplimiento, captación'],['2','Financiero','rentabilidad, liquidez, solvencia'],['3','Operacional','disponibilidad, tiempos'],['4','Organizacional','control, personas, gestión']];
+const MR_FIL=[['A','Seguridad y protección','9 módulos'],['B','Optimización de costos','5 módulos'],['C','Automatización de procesos','11 módulos'],['D','Claude con Black','por confirmar'],['E','Complementos Somos B2B','SmartReport, SimpliRoute, Prime, MIROX']];
 const MR_EF={mas_ventas:'Más ventas',menos_costos:'Menos costos',ambos:'Más ventas y menos costos'};
 let MR_C=null,MR_K=null,MR_N='duenio',MR_V=[];
 function mrX(k){return (D.mapa||[]).find(x=>x.codigo===k)}
