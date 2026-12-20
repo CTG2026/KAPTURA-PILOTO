@@ -222,6 +222,7 @@ body.mr-pres main{padding:24px!important;max-width:none}body.mr-pres .mr-c,body.
   <button data-s="tareas" class="on" onclick="ir('tareas')">Tareas del día</button>
   <div class="g" style="margin-top:2px;color:var(--navy)">GL Nexus</div>
   <button data-s="opn" onclick="pintarOpn();ir('opn')">Oportunidades</button>
+  <button data-s="estudio" onclick="pintarEstudio();ir('estudio')">Temas de estudio</button>
   <div class="g" style="margin-top:2px;color:var(--navy)">Somos B2B</div>
   <button data-s="mapa" onclick="pintarMapa();ir('mapa')">Mapa de resultados</button>
   <button data-s="redes" onclick="ir('redes');pintarRedes()">Mapa de redes</button>
@@ -264,6 +265,19 @@ body.mr-pres main{padding:24px!important;max-width:none}body.mr-pres .mr-c,body.
     <h1>Oportunidades</h1>
     <div class="sub">Todo entra aquí · se verifica, se clasifica y pasa al negocio que corresponde · hasta el cobro de tu comisión</div>
     <div id="opn-acc" style="max-width:860px;margin:0 auto"></div>
+  </section>
+
+  <section id="s-estudio" class="screen">
+    <h1>Temas de estudio</h1>
+    <div class="sub">Temas que quieres estudiar · pega el link y lo que cuenta · también quedan en Notas, donde se editan o borran</div>
+    <details class="acc"><summary>Nuevo tema</summary><div class="body">
+      <div class="frm">
+        <div style="grid-column:1/-1"><label>Título</label><input id="te-tit"></div>
+        <div style="grid-column:1/-1"><label>Link (opcional)</label><input id="te-link" placeholder="https://..."></div>
+        <div style="grid-column:1/-1"><label>De qué trata y por qué te interesa</label> <button type="button" class="mic" onclick="dictar('te-txt',this)">Dictar</button><textarea id="te-txt" rows="6"></textarea></div>
+        <div><button class="btn" onclick="crearTema()">Guardar</button> <span id="te-msg" class="s"></span></div>
+      </div></div></details>
+    <div id="te-acc"></div>
   </section>
 
   <section id="s-modelo" class="screen">
@@ -424,7 +438,7 @@ function grupos(l,clave,fila,vacio){const m={};l.forEach(x=>{const k=clave(x)||'
   return ks.length?ks.map(k=>'<details class="acc sub"><summary>'+esc(k)+'<span class="n"><span>'+m[k].length+'</span></span></summary><div class="body">'+m[k].map(fila).join('')+'</div></details>').join(''):'<div class="empty">'+(vacio||'Sin registros')+'</div>'}
 
 /* ── Notas importantes (Carlos 07-12-2026) ── */
-const CAT_N=['General','Cumplimiento','Comercial','Contactos','Instrucción para Claude'];
+const CAT_N=['General','Cumplimiento','Comercial','Contactos','Instrucción para Claude','Tema de estudio'];
 function pendN(n){return (n.preguntas||[]).filter(q=>!q.respuesta).length}
 function fPreg(n){const l=n.preguntas||[];return '<div id="np-'+n.id+'" style="display:none;margin-top:12px;border-top:1px solid #3A3F44;padding-top:10px">'
   +(l.length?l.map(q=>'<div style="margin-bottom:12px"><div style="font-size:12px"><b>Pregunta</b> <span class="s">'+esc(q.fecha||'')+'</span></div><div style="white-space:pre-wrap;font-size:13px">'+esc(q.pregunta)+'</div>'
@@ -437,6 +451,15 @@ function fNota(n){const pn=pendN(n);return '<details class="acc sub" data-ni="'+
   +'<div id="nv-'+n.id+'" style="white-space:pre-wrap;font-size:13px;line-height:1.5">'+esc(n.texto||'')+'</div>'
   +'<div style="margin-top:10px"><button class="btn sec" onclick="editNotaImp('+n.id+')">Editar</button> <button class="btn sec" onclick="borrarNotaImp('+n.id+')">Borrar</button> <button class="btn sec" onclick="verPreg('+n.id+')">Preguntas ('+(n.preguntas||[]).length+')</button></div>'+fPreg(n)+'</div></details>'}
 function pintarNotas(){const l=D.notas_imp||[];$('ni-acc').innerHTML=grupos(l,x=>x.categoria,fNota,'Sin notas todavía')}
+/* ── Temas de estudio (Carlos 20-12-2026): usa la misma tabla de Notas con categoría "Tema de estudio"; fila propia para no duplicar ids de fNota ── */
+const CAT_E='Tema de estudio';
+function fTema(n){const t=esc(n.texto||'').replace(/https?:\/\/[^\s<]+/g,u=>'<a href="'+u+'" target="_blank" rel="noopener">'+u+'</a>');
+  return '<details class="acc sub"><summary>'+esc(n.titulo)+'<span class="n"><span>'+esc(n.actualizado?new Date(n.actualizado).toLocaleDateString('es-CL'):'')+'</span></span></summary><div class="body" style="padding:12px 16px"><div style="white-space:pre-wrap;font-size:13px;line-height:1.5">'+t+'</div></div></details>'}
+function pintarEstudio(){const l=(D.notas_imp||[]).filter(x=>x.categoria===CAT_E);$('te-acc').innerHTML=l.length?l.map(fTema).join(''):'<div class="empty">Sin temas todavía</div>'}
+async function crearTema(){const t=$('te-tit').value.trim(),k=$('te-link').value.trim(),x=$('te-txt').value.trim();if(!t){alert('Falta el título');return}
+  $('te-msg').textContent='Guardando…';
+  const ok=await guardar('nota_imp',{titulo:t,categoria:CAT_E,texto:(k?k+'\n\n':'')+x,para_claude:false});
+  if(ok){$('te-tit').value='';$('te-link').value='';$('te-txt').value='';$('te-msg').textContent='Guardado';pintarEstudio()}else $('te-msg').textContent=''}
 async function crearNotaImp(){const t=$('ni-tit').value.trim(),x=$('ni-txt').value.trim();if(!t&&!x)return;$('ni-msg').textContent='Guardando…';
   const ok=await guardar('nota_imp',{titulo:t,categoria:$('ni-cat').value,texto:x,para_claude:$('ni-cl').checked||$('ni-cat').value==='Instrucción para Claude'});
   if(ok){$('ni-tit').value='';$('ni-txt').value='';$('ni-cl').checked=false;$('ni-msg').textContent='Guardada'}else $('ni-msg').textContent=''}
