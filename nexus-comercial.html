@@ -396,7 +396,7 @@ const SUPA_URL='https://aqunzrukuruwzwywnurq.supabase.co';
 const SUPA_KEY='sb_publishable_70t9UxFlcqYDj7AMybsrHg__IMGNA8C';
 const PREVIEW=false;
 /* ── Versión en la dirección: siempre carga la última (Carlos 07-12-2026) ── */
-const VERSION=64;
+const VERSION=65;
 (function(){try{
   const v=new URLSearchParams(location.search).get('v');
   if(String(v)!==String(VERSION))history.replaceState(null,'',location.pathname+'?v='+VERSION+location.hash);
@@ -1112,8 +1112,8 @@ function mrDet(){const d=$('mr-det');if(!d)return;const top=MR_P[MR_P.length-1];
   if(top.t==='vertical'||top.t==='cruce'){mrDetMod(d,top);return}
   const x=mrX(MR_K)||{},S=(t,v,int)=>v?'<div class="mr-sec'+(int?' mr-int':'')+'"><b>'+t+'</b><div>'+esc(v)+'</div></div>':'';
   const col=MR_COL.find(c=>c[0]===MR_K[1]),fil=MR_FIL.find(f=>f[0]===MR_K[0]),NV={duenio:'Para el dueño',detalle:'Al detalle'};
-  const ruta=MR_K+' · '+esc(fil[1])+' × '+esc(col[1])+(top.t!=='caja'?' › '+NV[top.t]:'');
-  let h='<div class="mr-det"><h3><button class="mr-vol" onclick="mrVolver()">← Volver</button><span>'+(top.t==='caja'?MR_K+' '+esc(x.titulo||''):NV[top.t])+'</span></h3><div class="mr-ruta">'+ruta+'</div>';
+  const op='('+esc(fil[1])+' × '+esc(col[1])+') =',ruta=op+' '+MR_K+(top.t!=='caja'?' › '+NV[top.t]:''); /* v65 (Carlos 20-12): cruce en notación (A × B) = */
+  let h='<div class="mr-det"><h3><button class="mr-vol" onclick="mrVolver()">← Volver</button><span>'+(top.t==='caja'?op+' '+MR_K+' '+esc(x.titulo||''):NV[top.t])+'</span></h3><div class="mr-ruta">'+ruta+'</div>';
   if(top.t==='caja'){
     const it=(D.oferta||[]).filter(o=>(x.paquetes||[]).includes(o.item_que_paga));
     h+='<div class="mr-op" onclick="mrNivel(\'duenio\')"><span>Para el dueño<div class="s">Indicador, efecto, argumento, ejemplo y pregunta</div></span><span>›</span></div>'
@@ -1133,7 +1133,7 @@ function mrDetMod(d,top){const vol='<h3><button class="mr-vol" onclick="mrVolver
       MR_COL.forEach(c=>{const x=mrCx(m.id,c[0]);g+=x&&x.texto?'<div class="mr-c '+esc(x.aporte||'por_confirmar')+'" onclick="mrCruce('+m.id+',\''+c[0]+'\')">'+esc(x.texto)+'</div>':'<div class="mr-c vacia">—</div>'})});
     d.innerHTML='<div class="mr-det mr-ancho">'+vol+top.f+' '+esc(f[1])+'</span></h3><div class="mr-ruta">'+esc(f[1])+' · '+ms.length+' módulos × ámbitos del negocio · las cajas con raya se llenan después</div><div class="mr-scroll"><div class="mr-mgrid">'+(ms.length?g:'<div class="empty">Sin módulos cargados</div>')+'</div></div><div style="height:8px"></div></div>'}
   else{const m=(D.mapa_modulos||[]).find(z=>z.id==top.m)||{},c=MR_COL.find(z=>z[0]===top.c),x=mrCx(top.m,top.c)||{},S=(t,v,int)=>v?'<div class="mr-sec'+(int?' mr-int':'')+'"><b>'+t+'</b><div>'+esc(v)+'</div></div>':'',pr=mrPrecio(m.paquetes);
-    d.innerHTML='<div class="mr-det">'+vol+esc(m.nombre)+' × '+esc(c[1])+'</span></h3><div class="mr-ruta">'+esc(m.vertical||'')+' · '+esc(m.nombre)+' › '+esc(c[1])+'</div>'+S('Cómo mueve este ámbito',x.texto)+S('Detalle',x.detalle)
+    d.innerHTML='<div class="mr-det">'+vol+'('+esc(m.nombre)+' × '+esc(c[1])+') = '+esc(x.texto||'')+'</span></h3><div class="mr-ruta">'+esc(m.vertical||'')+' · ('+esc(m.nombre)+' × '+esc(c[1])+') =</div>'+S('Qué hace el módulo en este ámbito',x.texto)+S('Detalle y fuente',x.detalle)
      +(pr?'<div class="mr-sec mr-int"><b>Precio (interno, aclarar con Diego si es de compra o al cliente)</b><div>'+pr+'</div></div>':'')+S('Estado',x.estado==='confirmado'?'Confirmado':'Hipótesis',true)+'<div style="height:8px"></div></div>'}
   d.style.display='flex';d.scrollTop=0}
 function mrPie(){const p=$('mr-pie');if(!p)return;const v=MR_V.map(mrX).filter(Boolean),ve=v.filter(x=>x.efecto==='mas_ventas'||x.efecto==='ambos').length,co=v.filter(x=>x.efecto==='menos_costos'||x.efecto==='ambos').length;
