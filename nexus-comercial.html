@@ -193,6 +193,7 @@ details.acc.sub>summary::before,details.acc.sub>summary .n,details.acc.sub>summa
 .mr-mgrid .mr-rh,.mr-mgrid .mr-esq{background:#FCFDE7}.mr-mgrid .mr-esq.mr-eje{background:#D9DDC5}
 .mr-c.vacia{background:transparent;border:1px dashed #D9DDC5;color:#B7BCA8;cursor:default;text-align:center}
 .mr-pm{display:block;font-size:11px;font-weight:600;color:#8A9C90;margin-top:2px}
+.mr-edb{margin-left:auto}.mr-frm{padding:6px 12px}.mr-frm label{display:block;font-size:11px;font-weight:800;color:#8A9C90;text-transform:uppercase;letter-spacing:.04em;margin:10px 0 4px}.mr-frm textarea,.mr-frm input,.mr-frm select{width:100%;box-sizing:border-box;border:1px solid #C9D4A0;border-radius:8px;background:#fff;padding:8px;font:600 14px 'DM Sans';color:#1B3228}.mr-frm .bt{display:flex;gap:8px;align-items:center;margin:12px 0 4px}
 .mr-op{display:flex;justify-content:space-between;align-items:center;background:#D8E2B6;border:1px solid #C9D4A0;border-radius:10px;padding:12px;margin:8px 12px;cursor:pointer;font-weight:800}.mr-op:hover{border-color:#BDC676;background:#CDD8A6}.mr-op .s{font-weight:600;font-size:12px;color:#5E6B62}
 .mr-sec{background:#D8E2B6;border-radius:10px;padding:8px 10px;margin:8px 12px}.mr-sec>b{display:block;font-size:11px;color:#8A9C90;text-transform:uppercase;letter-spacing:.04em}
 .mr-sec div{white-space:pre-line}
@@ -396,7 +397,7 @@ const SUPA_URL='https://aqunzrukuruwzwywnurq.supabase.co';
 const SUPA_KEY='sb_publishable_70t9UxFlcqYDj7AMybsrHg__IMGNA8C';
 const PREVIEW=false;
 /* ── Versión en la dirección: siempre carga la última (Carlos 07-12-2026) ── */
-const VERSION=65;
+const VERSION=66;
 (function(){try{
   const v=new URLSearchParams(location.search).get('v');
   if(String(v)!==String(VERSION))history.replaceState(null,'',location.pathname+'?v='+VERSION+location.hash);
@@ -1095,7 +1096,7 @@ function pintarCots(){
 const MR_COL=[['1','Comercial','fidelización, cumplimiento, captación'],['2','Financiero','rentabilidad, liquidez, solvencia'],['3','Operacional','disponibilidad, tiempos'],['4','Organizacional','control, personas, gestión']];
 const MR_FIL=[['A','Seguridad y protección','9 módulos'],['B','Optimización de costos','5 módulos'],['C','Automatización de procesos','11 módulos'],['D','Claude con Black','por confirmar'],['E','Complementos Somos B2B','SmartReport, SimpliRoute, Prime, MIROX']];
 const MR_EF={mas_ventas:'Más ventas',menos_costos:'Menos costos',ambos:'Más ventas y menos costos'};
-let MR_C=null,MR_K=null,MR_P=[],MR_V=[];const MR_VT=['A','B','C'];
+let MR_C=null,MR_K=null,MR_P=[],MR_V=[],MR_ED=false;const MR_VT=['A','B','C'];
 function mrX(k){return (D.mapa||[]).find(x=>x.codigo===k)}
 function pintarMapa(){const g=$('mr-grid');if(!g)return;
   let h='<div class="mr-esq"></div><div class="mr-eje" style="grid-column:2/-1">Ámbitos del negocio</div><div class="mr-esq mr-eje">Verticales de Black y complementos</div>'+MR_COL.map(c=>'<div class="mr-ch'+(MR_C===c[0]?' sel':'')+'" onclick="mrCol(\''+c[0]+'\')">'+c[0]+' '+c[1]+'<div class="s">'+c[2]+'</div></div>').join('');
@@ -1103,17 +1104,18 @@ function pintarMapa(){const g=$('mr-grid');if(!g)return;
     MR_COL.forEach(c=>{const k=f[0]+c[0],x=mrX(k)||{};h+='<div class="mr-c '+esc(x.aporte||'por_confirmar')+(MR_C&&MR_C!==c[0]?' off':'')+(MR_K===k?' sel':'')+'" onclick="mrAbrir(\''+k+'\')"><b>'+k+'</b>'+esc(x.titulo||'Por definir')+'</div>'})});
   g.innerHTML=h;mrDet();mrPie()}
 function mrCol(c){MR_C=MR_C===c?null:c;pintarMapa()}
-function mrAbrir(k){MR_K=k;MR_P=[{t:'caja',k:k}];if(!MR_V.includes(k))MR_V.push(k);pintarMapa()}
-function mrNivel(n){MR_P.push({t:n,k:MR_K});mrDet()}
+function mrAbrir(k){MR_ED=false;MR_K=k;MR_P=[{t:'caja',k:k}];if(!MR_V.includes(k))MR_V.push(k);pintarMapa()}
+function mrNivel(n){MR_ED=false;MR_P.push({t:n,k:MR_K});mrDet()}
 function mrVert(f){MR_K=null;MR_P=[{t:'vertical',f:f}];pintarMapa()}
-function mrCruce(m,c){MR_P.push({t:'cruce',m:m,c:c});mrDet()}
-function mrVolver(){MR_P.pop();if(!MR_P.length)MR_K=null;pintarMapa()}
+function mrCruce(m,c){MR_ED=false;MR_P.push({t:'cruce',m:m,c:c});mrDet()}
+function mrVolver(){if(MR_ED){MR_ED=false;mrDet();return}MR_P.pop();if(!MR_P.length)MR_K=null;pintarMapa()}
 function mrDet(){const d=$('mr-det');if(!d)return;const top=MR_P[MR_P.length-1];if(!top){d.style.display='none';d.innerHTML='';return}
   if(top.t==='vertical'||top.t==='cruce'){mrDetMod(d,top);return}
   const x=mrX(MR_K)||{},S=(t,v,int)=>v?'<div class="mr-sec'+(int?' mr-int':'')+'"><b>'+t+'</b><div>'+esc(v)+'</div></div>':'';
   const col=MR_COL.find(c=>c[0]===MR_K[1]),fil=MR_FIL.find(f=>f[0]===MR_K[0]),NV={duenio:'Para el dueño',detalle:'Al detalle'};
   const op='('+esc(fil[1])+' × '+esc(col[1])+') =',ruta=op+' '+MR_K+(top.t!=='caja'?' › '+NV[top.t]:''); /* v65 (Carlos 20-12): cruce en notación (A × B) = */
-  let h='<div class="mr-det"><h3><button class="mr-vol" onclick="mrVolver()">← Volver</button><span>'+(top.t==='caja'?op+' '+MR_K+' '+esc(x.titulo||''):NV[top.t])+'</span></h3><div class="mr-ruta">'+ruta+'</div>';
+  let h='<div class="mr-det"><h3><button class="mr-vol" onclick="mrVolver()">← Volver</button><span>'+(top.t==='caja'?op+' '+MR_K+' '+esc(x.titulo||''):NV[top.t])+'</span>'+(MR_ED?'':'<button class="mr-vol mr-int mr-edb" onclick="mrEditar()">Editar</button>')+'</h3><div class="mr-ruta">'+ruta+'</div>';
+  if(MR_ED){d.innerHTML=h+mrForm(top.t,x)+'</div>';d.style.display='flex';return}
   if(top.t==='caja'){
     const it=(D.oferta||[]).filter(o=>(x.paquetes||[]).includes(o.item_que_paga));
     h+='<div class="mr-op" onclick="mrNivel(\'duenio\')"><span>Para el dueño<div class="s">Indicador, efecto, argumento, ejemplo y pregunta</div></span><span>›</span></div>'
@@ -1130,15 +1132,37 @@ function mrDetMod(d,top){const vol='<h3><button class="mr-vol" onclick="mrVolver
   if(top.t==='vertical'){const f=MR_FIL.find(z=>z[0]===top.f),ms=(D.mapa_modulos||[]).filter(m=>m.vertical===top.f).sort((a,b)=>a.orden-b.orden);
     let g='<div class="mr-esq mr-eje">Módulos de Black</div>'+MR_COL.map(c=>'<div class="mr-ch">'+c[0]+' '+c[1]+'<div class="s">'+c[2]+'</div></div>').join('');
     ms.forEach(m=>{const pr=mrPrecio(m.paquetes);g+='<div class="mr-rh">'+esc(m.nombre)+(pr?'<span class="mr-pm mr-int">'+pr+'</span>':'')+'</div>';
-      MR_COL.forEach(c=>{const x=mrCx(m.id,c[0]);g+=x&&x.texto?'<div class="mr-c '+esc(x.aporte||'por_confirmar')+'" onclick="mrCruce('+m.id+',\''+c[0]+'\')">'+esc(x.texto)+'</div>':'<div class="mr-c vacia">—</div>'})});
+      MR_COL.forEach(c=>{const x=mrCx(m.id,c[0]);g+=x&&x.texto?'<div class="mr-c '+esc(x.aporte||'por_confirmar')+'" onclick="mrCruce('+m.id+',\''+c[0]+'\')">'+esc(x.texto)+'</div>':'<div class="mr-c vacia" onclick="if(!document.body.classList.contains(\'mr-pres\'))mrCruce('+m.id+',\''+c[0]+'\')">—</div>'})});
     d.innerHTML='<div class="mr-det mr-ancho">'+vol+top.f+' '+esc(f[1])+'</span></h3><div class="mr-ruta">'+esc(f[1])+' · '+ms.length+' módulos × ámbitos del negocio · las cajas con raya se llenan después</div><div class="mr-scroll"><div class="mr-mgrid">'+(ms.length?g:'<div class="empty">Sin módulos cargados</div>')+'</div></div><div style="height:8px"></div></div>'}
   else{const m=(D.mapa_modulos||[]).find(z=>z.id==top.m)||{},c=MR_COL.find(z=>z[0]===top.c),x=mrCx(top.m,top.c)||{},S=(t,v,int)=>v?'<div class="mr-sec'+(int?' mr-int':'')+'"><b>'+t+'</b><div>'+esc(v)+'</div></div>':'',pr=mrPrecio(m.paquetes);
-    d.innerHTML='<div class="mr-det">'+vol+'('+esc(m.nombre)+' × '+esc(c[1])+') = '+esc(x.texto||'')+'</span></h3><div class="mr-ruta">'+esc(m.vertical||'')+' · ('+esc(m.nombre)+' × '+esc(c[1])+') =</div>'+S('Qué hace el módulo en este ámbito',x.texto)+S('Detalle y fuente',x.detalle)
+    const hd='<div class="mr-det">'+vol+'('+esc(m.nombre)+' × '+esc(c[1])+') = '+esc(x.texto||'')+'</span>'+(MR_ED?'':'<button class="mr-vol mr-int mr-edb" onclick="mrEditar()">Editar</button>')+'</h3><div class="mr-ruta">'+esc(m.vertical||'')+' · ('+esc(m.nombre)+' × '+esc(c[1])+') =</div>';
+    if(MR_ED){d.innerHTML=hd+mrForm('cruce',x)+'</div>';d.style.display='flex';return}
+    d.innerHTML=hd+(x.texto?'':'<div class="mr-sec"><b>Sin contenido todavía</b><div>Toca Editar para escribir qué hace este módulo en este ámbito.</div></div>')+S('Qué hace el módulo en este ámbito',x.texto)+S('Detalle y fuente',x.detalle)
      +(pr?'<div class="mr-sec mr-int"><b>Precio (interno, aclarar con Diego si es de compra o al cliente)</b><div>'+pr+'</div></div>':'')+S('Estado',x.estado==='confirmado'?'Confirmado':'Hipótesis',true)+'<div style="height:8px"></div></div>'}
   d.style.display='flex';d.scrollTop=0}
+/* v66 (Carlos 20-12): todo editable en todos los niveles (solo modo interno; guarda con PIN en nexus_mapa_guardar) */
+const MR_OPC={fuerte:'Aporte fuerte',medio:'Aporte medio',por_confirmar:'Por confirmar o definir',hipotesis:'Hipótesis',confirmado:'Confirmado',mas_ventas:'Más ventas',menos_costos:'Menos costos',ambos:'Más ventas y menos costos','':'Sin definir'};
+const MR_AP=['fuerte','medio','por_confirmar'],MR_ES=['hipotesis','confirmado'];
+const MR_CAMPOS={caja:[['titulo','Texto de la caja','i'],['aporte','Aporte','s',MR_AP],['estado','Estado','s',MR_ES],['por_confirmar','Qué falta confirmar','t'],['notas_internas','Notas internas','t']],
+ duenio:[['indicador','1. Indicador que mueve','t'],['efecto','2. Efecto en el resultado','s',['','mas_ventas','menos_costos','ambos']],['argumento','3. Argumento','t'],['ejemplo','4. Ejemplo concreto','t'],['pregunta','5. Pregunta para el cliente','t']],
+ detalle:[['como_lo_hace','1. Cómo lo hace','t'],['modulos','2. Módulos','t'],['detalle_tecnico','3. Para el prevencionista o jefe de flota','t'],['prompt_claude','4. Prompt para Claude','t']],
+ cruce:[['texto','Qué hace el módulo en este ámbito (si lo dejas vacío, la caja queda vacía)','t'],['detalle','Detalle y fuente','t'],['aporte','Aporte','s',MR_AP],['estado','Estado','s',MR_ES]]};
+function mrEditar(){MR_ED=true;mrDet()}
+function mrForm(t,x){return '<div class="mr-frm">'+MR_CAMPOS[t].map(([k,l,ty,o])=>{const v=x[k]==null?(k==='aporte'?'por_confirmar':k==='estado'?'hipotesis':''):String(x[k]);
+  return '<label for="mr-f-'+k+'">'+l+'</label>'+(ty==='s'?'<select id="mr-f-'+k+'">'+o.map(z=>'<option value="'+z+'"'+(z===v?' selected':'')+'>'+MR_OPC[z]+'</option>').join('')+'</select>'
+   :ty==='i'?'<input id="mr-f-'+k+'" value="'+esc(v)+'">':'<textarea id="mr-f-'+k+'" rows="4">'+esc(v)+'</textarea>')}).join('')
+  +'<div class="bt"><button class="btn" onclick="mrGuardar()">Guardar</button><button class="btn sec" onclick="MR_ED=false;mrDet()">Cancelar</button><span id="mr-f-msg" class="s"></span></div></div>'}
+async function mrGuardar(){const top=MR_P[MR_P.length-1];if(!top)return;const t=top.t==='cruce'?'cruce':top.t,dat={};
+  MR_CAMPOS[t].forEach(([k])=>{const e=$('mr-f-'+k);if(e)dat[k]=e.value});
+  if(t==='cruce'){dat.modulo_id=top.m;dat.columna=Number(top.c)}else dat.codigo=MR_K;
+  const msg=$('mr-f-msg');if(msg)msg.textContent='Guardando…';
+  try{const r=await tsb().rpc('nexus_mapa_guardar',{p_clave:getK(),p_tipo:t==='cruce'?'cruce':'caja',p_datos:dat});if(r.error)throw r.error;if(!r.data){if(msg)msg.textContent='PIN no válido. Entra de nuevo.';return}
+    if(t==='cruce'){D.mapa_cruces=(D.mapa_cruces||[]).filter(z=>!(z.modulo_id==top.m&&z.columna==top.c));if(!r.data.borrado)D.mapa_cruces.push(r.data)}
+    else{D.mapa=(D.mapa||[]).map(z=>z.codigo===MR_K?r.data:z)}
+    MR_ED=false;pintarMapa()}catch(e){if(msg)msg.textContent='No se pudo guardar. Revisa tu conexión e intenta de nuevo.'}}
 function mrPie(){const p=$('mr-pie');if(!p)return;const v=MR_V.map(mrX).filter(Boolean),ve=v.filter(x=>x.efecto==='mas_ventas'||x.efecto==='ambos').length,co=v.filter(x=>x.efecto==='menos_costos'||x.efecto==='ambos').length;
   p.textContent=v.length?'Más ventas ('+ve+') + menos costos ('+co+') = más ganancia para tu negocio · '+v.map(x=>x.codigo).join(', '):'Más ventas + menos costos = más ganancia para tu negocio'}
-function mrPresentar(){const on=!document.body.classList.contains('mr-pres');document.body.classList.toggle('mr-pres',on);$('mr-pbtn').textContent=on?'Salir de presentación':'Presentar';if(on)MR_V=[];pintarMapa();window.scrollTo(0,0)}
+function mrPresentar(){MR_ED=false;const on=!document.body.classList.contains('mr-pres');document.body.classList.toggle('mr-pres',on);$('mr-pbtn').textContent=on?'Salir de presentación':'Presentar';if(on)MR_V=[];pintarMapa();window.scrollTo(0,0)}
 /* v63 (Carlos 20-12): Mapa de redes. Filas = clientes vértice; columnas = los clientes de ellos. Cada cruce es una puerta: referencia, contacto o compra por volumen.
    Datos en somos_b2b.redes (cerrada, solo con PIN: nexus_redes_datos / nexus_redes_guardar). Interno, sin modo Presentar. Bloques encima con Volver, como el Mapa de resultados. */
 const RD_COL=[['mineras','Mineras'],['grandes','Contratistas grandes'],['medianos','Contratistas medianos'],['pequenos','Contratistas pequeños'],['otros','Otros']];
