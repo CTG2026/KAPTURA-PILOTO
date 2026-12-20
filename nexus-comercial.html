@@ -195,6 +195,16 @@ body.mr-pres #nav,body.mr-pres .hdr,body.mr-pres .mr-int{display:none!important}
 body.mr-pres main{padding:24px!important;max-width:none}body.mr-pres .mr-c,body.mr-pres .mr-sec{font-size:16px}
 @media(max-width:760px){.mr-grid{grid-template-columns:110px repeat(4,150px);min-width:0}}
 .mr-ley{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px;font-size:12px;color:#5E6B62}.mr-ley i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:6px;background:#F1F2EC;border:1px solid #E3E6D8}.mr-ley i.f{background:#D8E2B6;border-color:#C9D4A0}.mr-ley i.p{background:#fff;border:1px dashed #B7BCA8}
+/* v63 (Carlos 20-12): Mapa de redes. Usa las clases mr- del Mapa de resultados; rd- solo para lo propio */
+.rd-grid{grid-template-columns:170px repeat(5,minmax(130px,1fr));min-width:870px}
+.rd-rh{cursor:pointer}.rd-rh:hover{background:#D9DDC5}
+.rd-vacio{padding:18px;border:1px dashed #B7BCA8;border-radius:12px;background:#FCFDE7;color:#5E6B62;font-weight:700}
+.rd-err{display:none;margin:0 0 10px;padding:10px 12px;border-radius:10px;background:#FFF4E5;color:#9B2C2C;font-weight:700}
+.rd-f{display:block;margin:8px 12px;font-size:12px;color:#5E6B62;font-weight:700}.mr-sec .rd-f{margin:8px 0}.rd-f>span{display:block;margin-bottom:3px}
+.rd-f input,.rd-f select,.rd-f textarea{width:100%;box-sizing:border-box;padding:9px;border:1px solid #C9CFB0;border-radius:8px;background:#fff;font:600 14px 'DM Sans';color:#1B3228}
+.rd-acc{display:flex;flex-wrap:wrap;gap:8px;padding:10px 12px 0}
+.rd-ch{padding:6px 0 0;flex-wrap:wrap}
+@media(max-width:760px){.rd-grid{grid-template-columns:120px repeat(5,140px);min-width:0}}
 </style>
 </head>
 <body>
@@ -205,6 +215,7 @@ body.mr-pres main{padding:24px!important;max-width:none}body.mr-pres .mr-c,body.
   <button data-s="opn" onclick="pintarOpn();ir('opn')">Oportunidades</button>
   <div class="g" style="margin-top:2px;color:var(--navy)">Somos B2B</div>
   <button data-s="mapa" onclick="pintarMapa();ir('mapa')">Mapa de resultados</button>
+  <button data-s="redes" onclick="ir('redes');pintarRedes()">Mapa de redes</button>
   <button data-s="modelo" onclick="ir('modelo')">Modelo</button>
   <button data-s="plan" onclick="ir('plan')">Plan</button>
   <button data-s="hoy" onclick="ir('hoy')">Hoy</button>
@@ -289,6 +300,17 @@ body.mr-pres main{padding:24px!important;max-width:none}body.mr-pres .mr-c,body.
     <div class="mr-pie" id="mr-pie">Más ventas + menos costos = más ganancia para tu negocio</div>
   </section>
 
+  <section id="s-redes" class="screen">
+    <h1>Mapa de redes</h1>
+    <div class="sub">Cada cliente te abre la puerta a sus propios clientes · toca un cliente vértice o una caja para trabajar el vínculo</div>
+    <div class="mr-bar"><button class="btn" onclick="rdNuevo()">+ Cargar vértice</button><span class="s">Interno: muestra los clientes de tu cliente, no se presenta</span></div>
+    <div id="rd-err" class="rd-err"></div>
+    <div class="mr-scroll"><div id="rd-grid"></div></div>
+    <div class="mr-ley"><span><i class="f"></i>Con algún vínculo obtenido</span><span><i></i>Con empresas</span><span><i class="p"></i>Sin empresas aún</span></div>
+    <div id="rd-det" class="mr-ov" style="display:none"></div>
+    <div class="mr-pie" id="rd-pie">Cada cliente te abre la puerta a sus propios clientes</div>
+  </section>
+
   <section id="s-oferta" class="screen">
     <h1>Oferta y calculadora</h1>
     <div class="sub">Lo que paga el cliente y lo que se lleva incluido · valores en UF + IVA por vehículo</div>
@@ -366,7 +388,7 @@ const SUPA_URL='https://aqunzrukuruwzwywnurq.supabase.co';
 const SUPA_KEY='sb_publishable_70t9UxFlcqYDj7AMybsrHg__IMGNA8C';
 const PREVIEW=false;
 /* ── Versión en la dirección: siempre carga la última (Carlos 07-12-2026) ── */
-const VERSION=62;
+const VERSION=63;
 (function(){try{
   const v=new URLSearchParams(location.search).get('v');
   if(String(v)!==String(VERSION))history.replaceState(null,'',location.pathname+'?v='+VERSION+location.hash);
@@ -499,7 +521,7 @@ function pintarModelo(){
     ['mercado','Mercado','pnotas','1. Inteligencia de mercado','Dónde están las oportunidades y dónde se generará la demanda.',nMer+' notas de mercado y cumplimiento · '+nProv+' proveedores con precios',
       L('Notas',"ir('notas')")+L('Precios',"ir('precios')")+L('Plan',"ir('plan')")+L('Excel cartera',"descargarExcel(this)")],
     ['comercial','Comercial','red','2. Inteligencia comercial','Quiénes deciden, quiénes influyen, qué necesitan y qué vendedor puede abordarlos.',red.length+' contactos · '+(porEt||'—')+' · '+rel.length+' decisores relacionados',
-      L('Red',"ir('red')")+L('Foco',"ir('foco')")],
+      L('Red',"ir('red')")+L('Foco',"ir('foco')")+L('Mapa de redes',"ir('redes');pintarRedes()")],
     ['activacion','Activación','pipe','3. Activación de ventas','Oportunidades calificadas, reuniones, propuestas y negocios.',ab.length+' negocios abiertos · '+(eqAb||0)+' equipos en juego · '+actMes+' actividades este mes'+(pond?' · '+clp(pond*COM_EQ)+'/mes ponderado':''),
       L('Pipeline',"ir('pipe')")+L('Hoy',"ir('hoy')")+L('Actividades',"ir('act')")+L('Oferta',"ir('oferta')")],
     ['clientes','Clientes','pipe','4. Gestión de clientes','Retener y crecer: servicio, renovación, ampliación y referidos.',cli.length+' clientes ganados o facturando · '+(eqFact||0)+' equipos facturando · '+clp(eqFact*COM_EQ)+'/mes',
@@ -1093,6 +1115,89 @@ function mrDet(){const d=$('mr-det');if(!d)return;const top=MR_P[MR_P.length-1];
 function mrPie(){const p=$('mr-pie');if(!p)return;const v=MR_V.map(mrX).filter(Boolean),ve=v.filter(x=>x.efecto==='mas_ventas'||x.efecto==='ambos').length,co=v.filter(x=>x.efecto==='menos_costos'||x.efecto==='ambos').length;
   p.textContent=v.length?'Más ventas ('+ve+') + menos costos ('+co+') = más ganancia para tu negocio · '+v.map(x=>x.codigo).join(', '):'Más ventas + menos costos = más ganancia para tu negocio'}
 function mrPresentar(){const on=!document.body.classList.contains('mr-pres');document.body.classList.toggle('mr-pres',on);$('mr-pbtn').textContent=on?'Salir de presentación':'Presentar';if(on)MR_V=[];pintarMapa();window.scrollTo(0,0)}
+/* v63 (Carlos 20-12): Mapa de redes. Filas = clientes vértice; columnas = los clientes de ellos. Cada cruce es una puerta: referencia, contacto o compra por volumen.
+   Datos en somos_b2b.redes (cerrada, solo con PIN: nexus_redes_datos / nexus_redes_guardar). Interno, sin modo Presentar. Bloques encima con Volver, como el Mapa de resultados. */
+const RD_COL=[['mineras','Mineras'],['grandes','Contratistas grandes'],['medianos','Contratistas medianos'],['pequenos','Contratistas pequeños'],['otros','Otros']];
+const RD_VIN=[['referencia','Referencia del dueño'],['contacto','Nombre de contacto'],['volumen','Compra por volumen']];
+const RD_EST=[['por_pedir','Por pedir'],['pedida','Pedida'],['obtenida','Obtenida']];
+const RD_FUE=[['dueno','Lo dijo el dueño'],['supuesto','Supuesto, por confirmar']];
+let RD=[],RD_P=[],RD_ERR='';
+const rdLbl=(l,k)=>((l.find(x=>x[0]===k)||[])[1])||'';
+const rdV=()=>RD.filter(x=>!x.empresa);
+const rdEmp=v=>RD.filter(x=>x.empresa&&String(x.vertice).trim().toLowerCase()===String(v.vertice).trim().toLowerCase());
+const rdX=id=>RD.find(x=>x.id==id);
+const rdRed=id=>(D.red||[]).find(x=>x.id==id);
+async function rdCargar(){if(PREVIEW||!window.supabase){RD=[];RD_ERR='Vista previa: sin datos en línea';return}
+  try{const r=await tsb().rpc('nexus_redes_datos',{p_clave:getK()});if(r.error||!r.data)throw r.error||new Error('sin datos');RD=r.data;RD_ERR=''}catch(e){RD_ERR='No se pudo cargar el Mapa de redes. Revisa tu internet e intenta de nuevo.'}}
+async function pintarRedes(){await rdCargar();rdPintar()}
+function rdResumen(v){const E=rdEmp(v),ob=t=>E.filter(x=>x.vinculo===t&&x.estado==='obtenida').length,eq=E.filter(x=>x.vinculo==='volumen').reduce((s,x)=>s+(x.equipos||0),0);
+  const p=[E.length+(E.length===1?' empresa':' empresas')];if(ob('referencia'))p.push(ob('referencia')+' referencias obtenidas');if(ob('contacto'))p.push(ob('contacto')+' contactos obtenidos');if(eq)p.push(eq+' equipos para precio por volumen');
+  return esc(v.vertice)+' te abre '+p.join(' · ')}
+function rdPintar(){const g=$('rd-grid');if(!g)return;const V=rdV();
+  $('rd-err').textContent=RD_ERR;$('rd-err').style.display=RD_ERR?'block':'none';
+  if(!V.length){g.innerHTML='<div class="rd-vacio">Aún no hay vértices. Usa «+ Cargar vértice» para empezar con un cliente o prospecto.</div>';g.className='';$('rd-pie').textContent='Cada cliente te abre la puerta a sus propios clientes';rdDet();return}
+  g.className='mr-grid rd-grid';
+  let h='<div class="mr-esq"></div>'+RD_COL.map(c=>'<div class="mr-ch" style="cursor:default">'+c[1]+'</div>').join('');
+  V.forEach(v=>{const E=rdEmp(v),rp=rdRed(v.red_id);
+    h+='<div class="mr-rh rd-rh" onclick="rdAbrir(\'vertice\','+v.id+')">'+esc(v.vertice)+'<div class="s">'+(rp?'vía '+esc(rp.nombre)+' · ':'')+E.length+' empresas'+(v.oportunidad_id?' · bandeja #'+v.oportunidad_id:'')+'</div></div>';
+    RD_COL.forEach(c=>{const L=E.filter(x=>x.columna===c[0]),ok=L.some(x=>x.estado==='obtenida');
+      h+='<div class="mr-c '+(L.length?(ok?'fuerte':''):'por_confirmar')+'" onclick="rdAbrirCaja('+v.id+',\''+c[0]+'\')">'+(L.length?'<b>'+L.length+'</b>'+L.slice(0,3).map(x=>esc(x.empresa)).join(', ')+(L.length>3?' y '+(L.length-3)+' más':''):'+ agregar')+'</div>'})});
+  g.innerHTML=h;$('rd-pie').innerHTML=V.map(rdResumen).join('<br>');rdDet()}
+function rdAbrir(t,id){RD_P=[{t:t,id:id}];rdDet()}
+function rdAbrirCaja(vid,col){RD_P=[{t:'caja',id:vid,col:col}];rdDet()}
+function rdNivel(t,id){RD_P.push({t:t,id:id});rdDet()}
+function rdNivelCaja(vid,col){RD_P.push({t:'caja',id:vid,col:col});rdDet()}
+function rdVolver(){RD_P.pop();rdDet()}
+function rdNuevo(redId){RD_P=[{t:'nuevo',red:redId||''}];rdDet()}
+/* Desde la ficha de Red: abre el mapa; si el contacto lleva a un vértice lo abre, si no, ofrece cargarlo con él como quien te lleva */
+async function rdDesdeRed(redId){ir('redes');await pintarRedes();const V=rdV().filter(v=>v.red_id==redId);if(V.length===1)rdAbrir('vertice',V[0].id);else if(!V.length)rdNuevo(redId)}
+const rdSel=(id,l,v,vacio)=>'<select id="'+id+'">'+(vacio?'<option value="">'+vacio+'</option>':'')+l.map(o=>'<option value="'+esc(o[0])+'"'+(String(o[0])===String(v==null?'':v)?' selected':'')+'>'+esc(o[1])+'</option>').join('')+'</select>';
+const rdCh=(grp,l,v)=>'<div class="mr-niv rd-ch" id="'+grp+'">'+l.map(o=>'<button type="button" class="chip'+(o[0]===v?' sel':'')+'" data-v="'+o[0]+'" onclick="rdChip(this)">'+o[1]+'</button>').join('')+'</div>';
+function rdChip(b){const was=b.classList.contains('sel');b.parentNode.querySelectorAll('.chip').forEach(x=>x.classList.remove('sel'));if(!was)b.classList.add('sel')}
+const rdChV=grp=>{const b=document.querySelector('#'+grp+' .chip.sel');return b?b.dataset.v:''};
+const rdF=(t,h)=>'<label class="rd-f"><span>'+t+'</span>'+h+'</label>';
+const rdRedOpts=()=>(D.red||[]).slice().sort((a,b)=>String(a.nombre).localeCompare(String(b.nombre))).map(p=>[p.id,p.nombre+(p.empresa_actual?' · '+p.empresa_actual:'')]);
+function rdDet(){const d=$('rd-det');if(!d)return;const top=RD_P[RD_P.length-1];if(!top){d.style.display='none';d.innerHTML='';return}
+  let tit='',ruta='',h='';
+  if(top.t==='nuevo'){tit='Cargar vértice';ruta='Un cliente o prospecto que te abre la puerta a sus clientes';
+    h=rdF('Nombre del cliente o prospecto','<input id="rd-vn" placeholder="Ej. Buses San Luis">')+rdF('Quién te lleva (contacto de tu Red)',rdSel('rd-vr',rdRedOpts(),top.red,'— Nadie todavía —'))+rdF('Notas','<textarea id="rd-vnn" rows="3"></textarea>')
+     +'<div class="rd-acc"><button class="btn" onclick="rdVerticeOk()">Guardar vértice</button></div>'}
+  else if(top.t==='vertice'){const v=rdX(top.id);if(!v){RD_P=[];return rdDet()}const E=rdEmp(v);tit=esc(v.vertice);ruta='Vértice · '+E.length+' empresas';
+    h='<div class="mr-sec"><b>Lo que te abre</b><div>'+rdResumen(v)+'</div></div>'
+     +RD_COL.map(c=>{const n=E.filter(x=>x.columna===c[0]).length;return '<div class="mr-op" onclick="rdNivelCaja('+v.id+',\''+c[0]+'\')"><span>'+c[1]+'<div class="s">'+(n?n+(n===1?' empresa':' empresas'):'Sin empresas aún')+'</div></span><span>›</span></div>'}).join('')
+     +rdF('Quién te lleva (contacto de tu Red)',rdSel('rd-vr',rdRedOpts(),v.red_id,'— Nadie todavía —'))+rdF('Notas','<textarea id="rd-vnn" rows="3">'+esc(v.notas||'')+'</textarea>')
+     +'<div class="rd-acc"><button class="btn sec" onclick="rdVerticeEd('+v.id+')">Guardar cambios</button>'+rdBtnOp(v)+(E.length?'':'<button class="btn sec" onclick="rdBorrar('+v.id+')">Quitar vértice</button>')+'</div>'}
+  else if(top.t==='caja'){const v=rdX(top.id);if(!v){RD_P=[];return rdDet()}const L=rdEmp(v).filter(x=>x.columna===top.col);tit=esc(v.vertice)+' × '+rdLbl(RD_COL,top.col);ruta=L.length+(L.length===1?' empresa':' empresas')+' · toca una para marcar el vínculo';
+    h=L.map(x=>'<div class="mr-op" onclick="rdNivel(\'empresa\','+x.id+')"><span>'+esc(x.empresa)+'<div class="s">'+[x.vinculo?rdLbl(RD_VIN,x.vinculo)+' · '+rdLbl(RD_EST,x.estado):'Vínculo por marcar',x.fuente==='supuesto'?'supuesto':'',x.oportunidad_id?'bandeja #'+x.oportunidad_id:''].filter(Boolean).join(' · ')+'</div></span><span>›</span></div>').join('')
+     +'<div class="mr-sec"><b>+ Agregar empresa</b>'+rdF('Empresa','<input id="rd-en">')+rdF('Qué le presta '+esc(v.vertice),'<input id="rd-eq" placeholder="Ej. traslado de personal a faena">')+rdF('De dónde sale el dato',rdSel('rd-ef',RD_FUE,'supuesto'))
+     +'<div class="rd-acc" style="padding:6px 0 0"><button class="btn" onclick="rdEmpresaOk('+v.id+',\''+top.col+'\')">Agregar</button></div></div>'}
+  else if(top.t==='empresa'){const x=rdX(top.id);if(!x){RD_P.pop();return rdDet()}tit=esc(x.empresa);ruta=esc(x.vertice)+' × '+rdLbl(RD_COL,x.columna);
+    h='<div class="mr-sec"><b>Vínculo</b>'+rdCh('rd-xv',RD_VIN,x.vinculo)+'</div><div class="mr-sec"><b>En qué va</b>'+rdCh('rd-xe',RD_EST,x.estado)+'</div>'
+     +rdF('Contacto (nombre, cargo, teléfono)','<input id="rd-xc" value="'+esc(x.contacto||'')+'">')+rdF('Equipos (para precio por volumen)','<input id="rd-xn" type="number" min="0" value="'+esc(x.equipos==null?'':x.equipos)+'">')
+     +rdF('Qué le presta '+esc(x.vertice),'<input id="rd-xq" value="'+esc(x.que_le_presta||'')+'">')+rdF('De dónde sale el dato',rdSel('rd-xf',RD_FUE,x.fuente))+rdF('Columna',rdSel('rd-xk',RD_COL,x.columna))+rdF('Notas','<textarea id="rd-xo" rows="3">'+esc(x.notas||'')+'</textarea>')
+     +'<div class="rd-acc"><button class="btn" onclick="rdEmpresaEd('+x.id+')">Guardar</button>'+rdBtnOp(x)+'<button class="btn sec" onclick="rdBorrar('+x.id+')">Quitar</button></div>'}
+  d.innerHTML='<div class="mr-det"><h3><button class="mr-vol" onclick="rdVolver()">← Volver</button><span>'+tit+'</span></h3><div class="mr-ruta">'+ruta+'</div>'+h+'<div style="height:8px"></div></div>';d.style.display='flex';d.scrollTop=0}
+function rdBtnOp(x){return x.oportunidad_id?'<button class="btn sec" onclick="rdVerOp('+x.oportunidad_id+')">Ver en Oportunidades #'+x.oportunidad_id+'</button>':'<button class="btn sec" onclick="rdLlevar('+x.id+')">Llevar a Oportunidades</button>'}
+async function rdGuardar(tipo,datos){if(PREVIEW||!window.supabase){alert('Vista previa: no se guarda');return null}
+  try{const r=await tsb().rpc('nexus_redes_guardar',{p_clave:getK(),p_tipo:tipo,p_datos:datos});if(r.error||!r.data)throw r.error||new Error('no guardado');
+    if(!r.data.ok){alert(r.data.error||'No se pudo guardar');return null}await rdCargar();rdPintar();return r.data}catch(e){alert('No se pudo guardar. Revisa tu internet e intenta de nuevo.');return null}}
+async function rdVerticeOk(){const n=$('rd-vn').value.trim();if(!n){alert('Falta el nombre');return}
+  const r=await rdGuardar('vertice_nuevo',{vertice:n,red_id:$('rd-vr').value,notas:$('rd-vnn').value.trim()});if(r){RD_P=[{t:'vertice',id:r.id}];rdDet()}}
+async function rdVerticeEd(id){await rdGuardar('editar',{id:id,red_id:$('rd-vr').value,notas:$('rd-vnn').value.trim()})}
+async function rdEmpresaOk(vid,col){const n=$('rd-en').value.trim();if(!n){alert('Falta la empresa');return}
+  await rdGuardar('empresa_nueva',{vertice_id:vid,columna:col,empresa:n,que_le_presta:$('rd-eq').value.trim(),fuente:$('rd-ef').value})}
+async function rdEmpresaEd(id){const k=$('rd-xk').value,r=await rdGuardar('editar',{id:id,vinculo:rdChV('rd-xv'),estado:rdChV('rd-xe')||'por_pedir',contacto:$('rd-xc').value.trim(),equipos:$('rd-xn').value,que_le_presta:$('rd-xq').value.trim(),fuente:$('rd-xf').value,columna:k,notas:$('rd-xo').value.trim()});
+  if(r){const c=RD_P.find(p=>p.t==='caja');if(c)c.col=k;rdDet()}}
+async function rdBorrar(id){const x=rdX(id);if(!x||!confirm('¿Quitar '+(x.empresa||x.vertice)+' del Mapa de redes? Queda un respaldo.'))return;
+  await rdGuardar('borrar',{id:id})} /* rdDet ya vuelve al nivel anterior cuando la fila no existe */
+/* Sin duplicar: si ya hay una oportunidad con ese nombre en la bandeja, ofrece ligarla; si no, la crea (la empresa como hija de su vértice) */
+async function rdLlevar(id){const x=rdX(id);if(!x)return;const nom=String(x.empresa||x.vertice).trim().toLowerCase();
+  if(!OPN)await opnCargar();
+  const ya=((OPN&&OPN.oportunidades)||[]).filter(o=>{const t=String(o.titulo||'').trim().toLowerCase();return t===nom||(nom.length>3&&t.length>3&&(t.includes(nom)||nom.includes(t)))});
+  for(const o of ya){if(confirm('Ya está en la bandeja como #'+o.id+' '+o.titulo+'.\n¿La ligo a esa en vez de crear otra?')){if(await rdGuardar('ligar',{id:id,oportunidad_id:o.id}))rdDet();return}}
+  if(!confirm(x.empresa?'Se crea en Oportunidades de GL Nexus como hija de '+x.vertice+(rdV().some(v=>v.vertice===x.vertice&&v.oportunidad_id)?'':' (que también entra a la bandeja)')+'. ¿Sigo?':'Se crea '+x.vertice+' en Oportunidades de GL Nexus. ¿Sigo?'))return;
+  const r=await rdGuardar('llevar',{id:id});if(r){await opnCargar();rdDet()}}
+function rdVerOp(oid){RD_P=[];rdDet();OPN_AB.add('op-'+oid);pintarOpn();ir('opn')}
 async function guardarCot(){
   const n=Math.max(1,Number($('o-n').value)||1), it=(D.oferta||[]).filter(x=>PAQ[PK].includes(x.paquete));
   const ins=it.reduce((s,x)=>s+(x.instalacion_uf||0),0)*n, men=it.reduce((s,x)=>s+(x.mensual_uf||0),0)*n;
@@ -1130,7 +1235,7 @@ function filaRed(p){const u='rc'+p.id+'-'+(++RC_N);
      +'<textarea id="'+u+'-pregunta" rows="2" placeholder="Qué necesito saber o hacer con este contacto">'+esc(p.pregunta||'')+'</textarea>'
      +'<textarea id="'+u+'-notas" rows="2" placeholder="Datos clave del contacto">'+esc(p.notas||'')+'</textarea>'
      +'<button class="btn" onclick="rcGuardar('+p.id+',\''+u+'\')">Guardar cambios</button></div>'
-   +'<div class="rsec"><h4>4. Trabajarlo</h4><button class="btn" style="width:100%;margin:0 0 8px" onclick="planVenta('+p.id+')">Plan de venta (IA)'+(p.plan_venta&&p.plan_venta.fecha?' · actualizado '+esc(p.plan_venta.fecha):'')+'</button>'+(p.ia_recomendacion?'<details class="acc sub"><summary>Recomendación IA</summary><div class="iabox">'+esc(p.ia_recomendacion)+'</div></details>':'')+'<textarea id="'+u+'-ii" rows="2" placeholder="Instrucción para la IA (ej. investigar si la empresa tiene ISO 45001)"></textarea><button class="btn sec" onclick="rcInstr('+p.id+',\''+u+'\')">Dejar a la IA</button>'+'<div class="rbtns">'+lk(tel,'tel:'+tel,'Llamar')+lk(wa,'https://wa.me/'+wa,'WhatsApp')+lk(p.correo,'mailto:'+esc(p.correo||''),'Correo')+lk(p.linkedin,esc(p.linkedin||''),'LinkedIn')+'</div>'
+   +'<div class="rsec"><h4>4. Trabajarlo</h4><button class="btn" style="width:100%;margin:0 0 8px" onclick="planVenta('+p.id+')">Plan de venta (IA)'+(p.plan_venta&&p.plan_venta.fecha?' · actualizado '+esc(p.plan_venta.fecha):'')+'</button>'+'<button class="btn sec" style="width:100%;margin:0 0 8px" onclick="rdDesdeRed('+p.id+')">Ver su mapa</button>'+(p.ia_recomendacion?'<details class="acc sub"><summary>Recomendación IA</summary><div class="iabox">'+esc(p.ia_recomendacion)+'</div></details>':'')+'<textarea id="'+u+'-ii" rows="2" placeholder="Instrucción para la IA (ej. investigar si la empresa tiene ISO 45001)"></textarea><button class="btn sec" onclick="rcInstr('+p.id+',\''+u+'\')">Dejar a la IA</button>'+'<div class="rbtns">'+lk(tel,'tel:'+tel,'Llamar')+lk(wa,'https://wa.me/'+wa,'WhatsApp')+lk(p.correo,'mailto:'+esc(p.correo||''),'Correo')+lk(p.linkedin,esc(p.linkedin||''),'LinkedIn')+'</div>'
      +'<div class="rgrid" style="margin-top:8px"><select id="'+u+'-at">'+RTIPOS.map(t=>'<option>'+t+'</option>').join('')+'</select><label class="s">Recordar el<input id="'+u+'-ar" type="date"></label></div>'
      +'<textarea id="'+u+'-ax" rows="2" placeholder="Qué pasó (actividad)"></textarea><button class="btn sec" onclick="rcAct('+p.id+',\''+u+'\')">Registrar actividad</button>'
      +'<textarea id="'+u+'-nx" rows="2" placeholder="Nota sobre este contacto (Claude la ordena)" style="margin-top:8px"></textarea><div><button class="btn sec" onclick="rcNota('+p.id+',\''+u+'\')">Agregar nota</button><button type="button" class="mic" onclick="dictar(\''+u+'-nx\',this)">Dictar</button></div></div>'
