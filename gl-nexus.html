@@ -19,8 +19,8 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min
 .hdr-sub{font-size:9px;color:var(--muted);font-weight:700;letter-spacing:0.2em;margin-top:1px}
 .btn{border:none;border-radius:8px;padding:8px 14px;font-size:11px;font-weight:800;cursor:pointer;font-family:'DM Sans',sans-serif;letter-spacing:0.05em;text-transform:uppercase}
 .btn-ghost{background:transparent;border:1px solid var(--border);color:var(--muted)}
-.tabs{display:flex;gap:2px;background:var(--surface);border-bottom:1px solid var(--border);padding:0 16px}
-.tab{padding:12px 16px;font-size:11px;font-weight:800;letter-spacing:0.1em;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent}
+.tabs{display:flex;gap:2px;background:var(--surface);border-bottom:1px solid var(--border);padding:0 16px;overflow-x:auto}
+.tab{padding:12px 16px;font-size:11px;font-weight:800;letter-spacing:0.1em;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap}
 .tab.active{color:var(--gold);border-bottom-color:var(--gold)}
 .pane{display:none;padding:16px}
 .pane.active{display:block}
@@ -142,6 +142,28 @@ tbody tr:hover{background:var(--surface2)}
 .dir-dot-g{background:var(--green)}
 .dir-dot-y{background:var(--gold)}
 .dir-dot-r{background:var(--danger)}
+/* Cotizador TLF (Carlos 24-12-2026): paleta verde salvia, cabecera abierta en otro tono */
+#pane-cotizador{max-width:760px;margin:0 auto}
+#pane-cotizador .ct-card{background:#FCFDE7;color:#1B3228;border-radius:14px;padding:12px;margin-bottom:12px}
+#pane-cotizador .ct-ttl{font-size:11px;font-weight:900;letter-spacing:0.12em;margin-bottom:10px}
+#pane-cotizador .ct-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;align-items:end}
+#pane-cotizador label{display:block;font-size:10px;font-weight:800;color:#1B3228}
+#pane-cotizador label.ct-chk{display:flex;align-items:center;gap:8px;padding:9px 0}
+#pane-cotizador input:not([type=checkbox]),#pane-cotizador select{width:100%;margin-top:4px;background:#fff;border:1px solid #D8E2B6;border-radius:8px;padding:9px 10px;font-size:14px;color:#1B3228;font-family:'DM Sans',sans-serif}
+#pane-cotizador input[type=checkbox]{width:18px;height:18px;accent-color:#1B3228}
+#pane-cotizador details{background:#D8E2B6;color:#1B3228;border-radius:14px;margin-bottom:12px;overflow:hidden}
+#pane-cotizador summary{cursor:pointer;padding:12px;font-size:11px;font-weight:900;letter-spacing:0.12em;background:#D9DDC5}
+#pane-cotizador details[open]>summary{background:#BDC676}
+#pane-cotizador .ct-body{padding:12px}
+#pane-cotizador .ct-nota{font-size:10px;color:#4d6355;margin-top:6px}
+#pane-cotizador .ct-btn{background:linear-gradient(135deg,#E6CB7A,#C9A84C);border:none;border-radius:10px;padding:13px;width:100%;font-size:12px;font-weight:900;color:#1B3228;cursor:pointer;font-family:'DM Sans',sans-serif}
+#pane-cotizador .ct-btn2{background:#D9DDC5;border:none;border-radius:8px;padding:9px 12px;font-size:11px;font-weight:800;color:#1B3228;cursor:pointer;font-family:'DM Sans',sans-serif}
+#pane-cotizador .ct-scroll{overflow-x:auto}
+#pane-cotizador table th{color:#4d6355;border-bottom:1px solid #BDC676;text-align:right;padding:6px}
+#pane-cotizador table td{color:#1B3228;border-bottom:1px solid #D8E2B6;text-align:right;padding:8px 6px;white-space:nowrap}
+#pane-cotizador table th:first-child,#pane-cotizador table td:first-child{text-align:left}
+#pane-cotizador tbody tr:hover{background:transparent}
+#pane-cotizador .ct-neg{color:#9B2C2C}
 </style>
 </head>
 <body>
@@ -162,6 +184,100 @@ tbody tr:hover{background:var(--surface2)}
   <div class="tab" id="tab-btn-comisiones" onclick="setTab('comisiones',this)">💰 Comisiones</div>
   <div class="tab" id="tab-btn-agenda" onclick="setTab('agenda',this)">📋 Agenda</div>
   <div class="tab" id="tab-btn-direccion" onclick="setTab('direccion',this)">🧭 Dirección</div>
+  <div class="tab" id="tab-btn-cotizador" onclick="setTab('cotizador',this)">🧮 Cotizador TLF</div>
+</div>
+
+<!-- COTIZADOR TLF -->
+<div class="pane" id="pane-cotizador">
+  <div id="cot-lock" class="ct-card" style="display:none">
+    <div class="ct-ttl">PIN Nexus</div>
+    <label>Ingresa tu PIN. Este equipo lo recordará.<input id="cot-pin" type="password" inputmode="numeric" autocomplete="off" onkeydown="if(event.key==='Enter')cotEntrar()"></label>
+    <div style="margin-top:10px"><button class="ct-btn" onclick="cotEntrar()">Entrar</button></div>
+    <div id="cot-lock-msg" class="ct-nota ct-neg"></div>
+  </div>
+  <div id="cot-load" class="empty" style="display:none">Cargando...</div>
+
+  <div id="cot-app" style="display:none">
+    <div class="ct-card">
+      <div class="ct-ttl">1. Trayecto</div>
+      <div class="ct-grid">
+        <label>Cliente<input id="cot-cliente" type="text" autocomplete="off"></label>
+        <label>Origen<input id="cot-origen" type="text" autocomplete="off"></label>
+        <label>Destino<input id="cot-destino" type="text" autocomplete="off"></label>
+        <label>Fecha del viaje<input id="cot-fecha" type="date"></label>
+      </div>
+      <div id="cot-paradas" class="ct-grid" style="margin-top:8px"></div>
+      <div style="margin-top:8px"><button class="ct-btn2" onclick="cotParada()">+ Agregar parada</button></div>
+      <div class="ct-grid" style="margin-top:8px">
+        <label>Km de ida<input id="cot-km" type="number" step="any" min="0" inputmode="decimal"></label>
+        <label>Peajes de ida (pesos)<input id="cot-peajes" type="number" step="any" min="0" inputmode="decimal"></label>
+        <label>Días del viaje<input id="cot-dias" type="number" step="any" min="0" inputmode="decimal"></label>
+        <label class="ct-chk"><input type="checkbox" id="cot-vuelta">Ida y regreso (duplica km y peajes)</label>
+      </div>
+    </div>
+
+    <div class="ct-card">
+      <div class="ct-ttl">2. Camión y petróleo</div>
+      <div class="ct-grid">
+        <label>Elegir camión<select id="cot-patente" onchange="cotCamion()"></select></label>
+        <label>Rendimiento (km/L)<input id="cot-rend" type="number" step="any" min="0" inputmode="decimal"></label>
+        <label>Petróleo con IVA (pesos/L)<input id="cot-diesel" type="number" step="any" min="0" inputmode="decimal"></label>
+        <label class="ct-chk"><input type="checkbox" id="cot-termo" onchange="cotTermo()">Lleva termo</label>
+        <label>Horas de termo<input id="cot-horas" type="number" step="any" min="0" inputmode="decimal"></label>
+        <label>Termo (litros/hora)<input id="cot-lh" type="number" step="any" min="0" inputmode="decimal"></label>
+      </div>
+      <div id="cot-diesel-fecha" class="ct-nota"></div>
+    </div>
+
+    <div class="ct-card">
+      <div class="ct-ttl">3. Tarifa</div>
+      <div class="ct-grid">
+        <label>Tarifa cliente neta (pesos)<input id="cot-tarifa" type="number" step="any" min="0" inputmode="decimal"></label>
+        <label>Margen objetivo (%)<input id="cot-margen" type="number" step="any" min="0" inputmode="decimal"></label>
+      </div>
+    </div>
+
+    <details><summary>Chofer · nivel 2</summary><div class="ct-body"><div class="ct-grid">
+      <label>Sueldo base (pesos/día)<input id="cot-sueldo_dia" type="number" step="any" min="0" inputmode="decimal"></label>
+      <label>Leyes sociales y vacaciones (pesos/día)<input id="cot-leyes_dia" type="number" step="any" min="0" inputmode="decimal"></label>
+      <label>Comisión chofer (% tarifa)<input id="cot-comision" type="number" step="any" min="0" inputmode="decimal"></label>
+      <label>Viático conductor (pesos/día)<input id="cot-viatico" type="number" step="any" min="0" inputmode="decimal"></label>
+      <label>Viático ayudante (pesos/día)<input id="cot-viatico_ayud" type="number" step="any" min="0" inputmode="decimal"></label>
+      <label>Otros gastos del viaje (pesos)<input id="cot-otros" type="number" step="any" min="0" inputmode="decimal"></label>
+    </div></div></details>
+
+    <details><summary>Camión al día · nivel 3</summary><div class="ct-body"><div class="ct-grid">
+      <label>Mantención programada (pesos/km)<input id="cot-mant_km" type="number" step="any" min="0" inputmode="decimal"></label>
+      <label>Neumáticos (pesos/km)<input id="cot-neum_km" type="number" step="any" min="0" inputmode="decimal"></label>
+      <label>Imprevistos (% tarifa)<input id="cot-imprev" type="number" step="any" min="0" inputmode="decimal"></label>
+      <label>Permiso y SOAP (pesos/mes)<input id="cot-permiso" type="number" step="any" min="0" inputmode="decimal"></label>
+      <label>Revisión técnica (pesos/mes)<input id="cot-revtec" type="number" step="any" min="0" inputmode="decimal"></label>
+      <label>Seguro de carga (pesos/mes)<input id="cot-seg_carga" type="number" step="any" min="0" inputmode="decimal"></label>
+      <label>Seguro RC (pesos/mes)<input id="cot-seg_rc" type="number" step="any" min="0" inputmode="decimal"></label>
+      <label>Lavado del termo (pesos/viaje)<input id="cot-lavado" type="number" step="any" min="0" inputmode="decimal"></label>
+    </div></div></details>
+
+    <details open><summary>Negocio completo · nivel 4</summary><div class="ct-body"><div class="ct-grid">
+      <label>Cuota del camión<select id="cot-concuota"><option value="si">Con cuota</option><option value="no">Sin cuota</option></select></label>
+      <label>Cuota (pesos/mes)<input id="cot-cuota_mes" type="number" step="any" min="0" inputmode="decimal"></label>
+      <label>GPS (pesos/mes)<input id="cot-gps" type="number" step="any" min="0" inputmode="decimal"></label>
+      <label>Estructura y contador (pesos/mes por camión)<input id="cot-estructura" type="number" step="any" min="0" inputmode="decimal"></label>
+      <label>Factoring<select id="cot-confact"><option value="si">Con factoring</option><option value="no">Sin factoring</option></select></label>
+      <label>Tasa factoring (% al mes)<input id="cot-fact_tasa" type="number" step="any" min="0" inputmode="decimal"></label>
+      <label>Plazo de pago (días)<input id="cot-fact_dias" type="number" step="any" min="0" inputmode="decimal"></label>
+      <label>Días trabajados al mes<input id="cot-dias_mes" type="number" step="any" min="0" inputmode="decimal"></label>
+    </div></div></details>
+
+    <div id="cot-res"></div>
+
+    <div class="ct-card">
+      <button class="ct-btn" id="cot-guardar" onclick="cotGuardar()">Guardar cotización</button>
+      <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button class="ct-btn2" onclick="cotLimpiar()">Cotización nueva</button></div>
+      <div id="cot-msg" class="ct-nota"></div>
+    </div>
+
+    <details><summary id="cot-hist-ttl">Cotizaciones guardadas</summary><div class="ct-body" id="cot-hist"></div></details>
+  </div>
 </div>
 
 <!-- TORRE -->
@@ -525,6 +641,7 @@ function setTab(tab, el) {
   el.classList.add('active');
   document.getElementById('pane-'+tab).classList.add('active');
   if(tab==='direccion') renderDireccion();
+  if(tab==='cotizador') cotAbrir();
 }
 
 function salir() {
@@ -1367,6 +1484,214 @@ function verDetalleDecision(id) {
 }
 
 init();
+</script>
+<script>
+// ══ COTIZADOR TLF (etapa 1) ══
+// Los supuestos, camiones y cotizaciones vienen de Supabase con PIN Nexus: aquí no van montos.
+let _cot = null, _cotCargando = false, _cotCalc = null;
+const COT_STD = ['dias_mes','rend','lh','mant_km','neum_km','lavado','sueldo_dia','leyes_dia','comision','viatico','viatico_ayud','cuota_mes','seg_carga','seg_rc','permiso','revtec','estructura','imprev','fact_tasa','fact_dias','margen'];
+const COT_IDS = ['cliente','origen','destino','fecha','km','peajes','dias','vuelta','patente','rend','diesel','termo','horas','lh','tarifa','margen','sueldo_dia','leyes_dia','comision','viatico','viatico_ayud','otros','mant_km','neum_km','imprev','permiso','revtec','seg_carga','seg_rc','lavado','concuota','cuota_mes','gps','estructura','confact','fact_tasa','fact_dias','dias_mes'];
+const cotEl = id => document.getElementById('cot-'+id);
+const cotNum = id => { const v = parseFloat(cotEl(id).value); return isFinite(v) && v > 0 ? v : 0; };
+const cotPesos = v => (v < 0 ? '−' : '') + '$' + Math.abs(Math.round(v)).toLocaleString('es-CL');
+const cotPct = v => (v < 0 ? '−' : '') + Math.abs(v).toLocaleString('es-CL',{maximumFractionDigits:1}) + '%';
+const cotEsc = t => String(t==null?'':t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function cotClave(){ try{ return localStorage.getItem('nexus_clave'); }catch(e){ return null; } }
+
+function cotVer(que){
+  ['lock','load','app'].forEach(x => cotEl(x).style.display = x===que ? 'block' : 'none');
+}
+
+async function cotAbrir(){
+  if(_cot || _cotCargando) return;
+  const k = cotClave();
+  if(!k){ cotVer('lock'); return; }
+  await cotCargar(k);
+}
+
+async function cotEntrar(){
+  const k = cotEl('pin').value.trim();
+  if(k && !_cotCargando) await cotCargar(k);
+}
+
+async function cotCargar(k){
+  _cotCargando = true; cotVer('load'); cotEl('lock-msg').textContent = '';
+  try{
+    const r = await supa.rpc('cotizador_tlf_datos', {p_clave:k});
+    if(r.error) throw r.error;
+    if(!r.data){ cotVer('lock'); cotEl('lock-msg').textContent = 'PIN incorrecto. Tras 5 intentos fallidos se bloquea 15 minutos.'; return; }
+    try{ localStorage.setItem('nexus_clave', k); }catch(e){}
+    _cot = r.data; _cot.clave = k; cotEl('pin').value = '';
+    cotEl('patente').innerHTML = '<option value="">Sin elegir</option>' + _cot.flota.map(f => '<option value="'+cotEsc(f.patente)+'">'+cotEsc(f.patente)+' · '+cotEsc(f.tipo)+' · '+cotEsc(f.rend)+' km/L</option>').join('');
+    cotVer('app'); cotLimpiar(); cotHistorial();
+  }catch(e){
+    cotVer('lock'); cotEl('lock-msg').textContent = 'No se pudo conectar. Revisa tu internet e intenta de nuevo.';
+  }finally{ _cotCargando = false; }
+}
+
+function cotLimpiar(){
+  const s = _cot.std;
+  ['cliente','origen','destino','km','peajes','tarifa','horas','otros'].forEach(i => cotEl(i).value = '');
+  COT_STD.forEach(i => cotEl(i).value = i==='lh' ? s.termo_lh : s[i]);
+  cotEl('dias').value = 1;
+  cotEl('fecha').value = new Date().toLocaleDateString('sv-SE');
+  cotEl('patente').value = '';
+  cotEl('vuelta').checked = false; cotEl('termo').checked = false;
+  cotEl('concuota').value = 'si'; cotEl('confact').value = 'si';
+  cotEl('gps').value = s.gps_seco;
+  cotEl('diesel').value = _cot.diesel.precio;
+  cotEl('diesel-fecha').textContent = 'Precio pizarra al ' + String(_cot.diesel.fecha).split('-').reverse().join('-') + '. Lo puedes cambiar.';
+  cotEl('paradas').innerHTML = ''; cotEl('msg').textContent = '';
+  cotCalcular();
+}
+
+function cotParada(valor){
+  const cont = cotEl('paradas');
+  if(cont.children.length >= 6) return;
+  const l = document.createElement('label');
+  l.textContent = 'Parada ' + (cont.children.length+1);
+  const i = document.createElement('input');
+  i.type = 'text'; i.className = 'cot-parada'; i.value = typeof valor==='string' ? valor : '';
+  l.appendChild(i); cont.appendChild(l);
+}
+
+function cotCamion(){
+  const f = _cot.flota.find(x => x.patente === cotEl('patente').value);
+  cotEl('rend').value = f ? f.rend : _cot.std.rend;
+  cotCalcular();
+}
+
+function cotTermo(){
+  cotEl('gps').value = cotEl('termo').checked ? _cot.std.gps_termo : _cot.std.gps_seco;
+  cotCalcular();
+}
+
+// Cuentas del viaje. Combustible con IVA; el resto de los montos tal como se escriben.
+function cotCuentas(){
+  const vueltas = cotEl('vuelta').checked ? 2 : 1;
+  const km = cotNum('km') * vueltas, dias = cotNum('dias'), diasMes = cotNum('dias_mes');
+  const rend = cotNum('rend'), diesel = cotNum('diesel'), termo = cotEl('termo').checked;
+  const mes = v => diasMes ? v / diasMes * dias : 0;
+  const L = [];  // [nivel, línea, monto]
+  L.push([1,'Petróleo del camión', rend ? km/rend*diesel : 0]);
+  L.push([1,'Petróleo del termo', termo ? cotNum('horas')*cotNum('lh')*diesel : 0]);
+  L.push([1,'Peajes', cotNum('peajes')*vueltas]);
+  L.push([2,'Sueldo base', cotNum('sueldo_dia')*dias]);
+  L.push([2,'Leyes sociales y vacaciones', cotNum('leyes_dia')*dias]);
+  L.push([2,'Viáticos', (cotNum('viatico')+cotNum('viatico_ayud'))*dias]);
+  L.push([2,'Otros gastos del viaje', cotNum('otros')]);
+  L.push([3,'Mantención programada', km*cotNum('mant_km')]);
+  L.push([3,'Neumáticos', km*cotNum('neum_km')]);
+  L.push([3,'Permiso y SOAP', mes(cotNum('permiso'))]);
+  L.push([3,'Revisión técnica', mes(cotNum('revtec'))]);
+  L.push([3,'Seguro de carga', mes(cotNum('seg_carga'))]);
+  L.push([3,'Seguro RC', mes(cotNum('seg_rc'))]);
+  L.push([3,'Lavado del termo', termo ? cotNum('lavado') : 0]);
+  L.push([4,'Cuota del camión', cotEl('concuota').value==='si' ? mes(cotNum('cuota_mes')) : 0]);
+  L.push([4,'GPS', mes(cotNum('gps'))]);
+  L.push([4,'Estructura y contador', mes(cotNum('estructura'))]);
+  // Líneas que dependen de la tarifa
+  const pCom = cotNum('comision')/100, pImp = cotNum('imprev')/100;
+  const pFac = cotEl('confact').value==='si' ? cotNum('fact_tasa')/100*cotNum('fact_dias')/30 : 0;
+  const fijo = L.reduce((a,x) => a+x[2], 0);
+  const divisor = 1 - cotNum('margen')/100 - pCom - pImp - pFac;
+  const sugerido = divisor > 0 ? fijo/divisor : 0;
+  const tarifa = cotNum('tarifa') || sugerido;
+  L.push([2,'Comisión del chofer', tarifa*pCom]);
+  L.push([3,'Imprevistos', tarifa*pImp]);
+  L.push([4,'Factoring', tarifa*pFac]);
+  const nivel = [1,2,3,4].map(n => L.filter(x => x[0]===n).reduce((a,x) => a+x[2], 0));
+  const total = nivel.reduce((a,v) => a+v, 0);
+  const suma = nombres => L.filter(x => nombres.includes(x[1])).reduce((a,x) => a+x[2], 0);
+  return {km, lineas:L, nivel, total, tarifa, sugerido, conTarifa:cotNum('tarifa')>0, margen:tarifa-total,
+    margenPct: tarifa ? (tarifa-total)/tarifa*100 : 0, suma};
+}
+
+function cotCalcular(){
+  if(!_cot) return;
+  const c = cotCuentas(); _cotCalc = c;
+  const neg = v => v < 0 ? ' class="ct-neg"' : '';
+  const obj = cotNum('margen');
+  let acum = 0;
+  const niveles = ['1 · Ruta base','2 · Con chofer','3 · Camión al día','4 · Negocio completo'].map((t,i) => {
+    acum += c.nivel[i];
+    const q = c.tarifa - acum;
+    return '<tr><td>'+t+'</td><td>'+cotPesos(c.nivel[i])+'</td><td'+neg(q)+'>'+cotPesos(q)+'</td><td'+neg(q)+'>'+(c.tarifa?cotPct(q/c.tarifa*100):'—')+'</td></tr>';
+  }).join('');
+  cotEl('res').innerHTML =
+    '<div class="ct-card"><div class="ct-ttl">Resultado' + (c.km ? ' · ' + c.km.toLocaleString('es-CL') + ' km' : '') + '</div>'
+    + '<div class="ct-scroll"><table><thead><tr><th>Tarifa cliente</th><th>Ruta base</th><th>Demás de ruta</th><th>Otros costos</th><th>Margen</th></tr></thead><tbody><tr>'
+    + '<td>'+cotPesos(c.tarifa)+'</td><td>'+cotPesos(c.nivel[0])+'</td><td>'+cotPesos(c.nivel[1])+'</td><td>'+cotPesos(c.nivel[2]+c.nivel[3])+'</td>'
+    + '<td'+neg(c.margen)+'><b>'+cotPesos(c.margen)+'</b><br>'+(c.tarifa?cotPct(c.margenPct):'—')+'</td></tr></tbody></table></div>'
+    + '<div style="margin-top:10px;font-size:13px;font-weight:900">' + (c.sugerido ? 'Precio sugerido para ' + cotPct(obj) + ' de margen: ' + cotPesos(c.sugerido) : 'Con esos porcentajes no hay precio que dé ese margen.') + '</div>'
+    + (c.conTarifa ? '' : '<div class="ct-nota">Sin tarifa escrita: la tabla usa el precio sugerido.</div>')
+    + '</div>'
+    + '<div class="ct-card"><div class="ct-ttl">Por niveles</div><div class="ct-scroll"><table><thead><tr><th>Nivel</th><th>Costo del nivel</th><th>Queda</th><th>Margen</th></tr></thead><tbody>'+niveles+'</tbody></table></div></div>'
+    + '<details'+(cotEl('res').querySelector('details[open]')?' open':'')+'><summary>Detalle línea por línea</summary><div class="ct-body"><table><tbody>'
+    + [1,2,3,4].map(n => c.lineas.filter(x => x[0]===n && x[2]>0).map(x => '<tr><td>N'+n+' · '+x[1]+'</td><td>'+cotPesos(x[2])+'</td></tr>').join('')).join('')
+    + '<tr><td><b>Costo total</b></td><td><b>'+cotPesos(c.total)+'</b></td></tr></tbody></table></div></details>';
+}
+
+function cotEntradas(){
+  const e = {};
+  COT_IDS.forEach(i => { const el = cotEl(i); e[i] = el.type==='checkbox' ? el.checked : el.value; });
+  return e;
+}
+
+async function cotGuardar(){
+  const msg = cotEl('msg'), c = _cotCalc;
+  const cliente = cotEl('cliente').value.trim(), origen = cotEl('origen').value.trim(), destino = cotEl('destino').value.trim();
+  if(!cliente || !origen || !destino || !c.km || !c.tarifa){ msg.textContent = 'Falta cliente, origen, destino o km.'; return; }
+  const paradas = [...document.querySelectorAll('.cot-parada')].map(i => i.value.trim()).filter(Boolean);
+  const lugares = [origen, ...paradas, destino];
+  const datos = {
+    cliente, tramo: lugares.join(' → ') + (cotEl('vuelta').checked ? ' (ida y regreso)' : ''),
+    puntos: {lugares, entradas: cotEntradas()},
+    km_total: c.km, precio_neto: c.tarifa,
+    costo_combustible: c.suma(['Petróleo del camión','Petróleo del termo']),
+    costo_peajes: c.suma(['Peajes']),
+    costo_viaticos: c.suma(['Viáticos']),
+    costo_comision: c.suma(['Comisión del chofer']),
+    costo_chofer: c.suma(['Sueldo base','Leyes sociales y vacaciones']),
+    costo_mantenedor: c.suma(['Mantención programada','Neumáticos']),
+    costo_fijo: c.suma(['Permiso y SOAP','Revisión técnica','Seguro de carga','Seguro RC','Cuota del camión','GPS','Estructura y contador']),
+    total_costos: c.total, margen_neto: c.margen, margen_pct: Math.round(c.margenPct*10)/10,
+    resultado_km: c.margen / c.km
+  };
+  const btn = cotEl('guardar'); btn.disabled = true; msg.textContent = 'Guardando...';
+  try{
+    const r = await supa.rpc('cotizador_tlf_guardar', {p_clave:_cot.clave, p_datos:datos});
+    if(r.error) throw r.error;
+    if(!r.data){ msg.textContent = 'Tu PIN Nexus ya no es válido. Recarga la página.'; return; }
+    _cot.cotizaciones.unshift({id:r.data.id, cliente, descripcion_tramo:datos.tramo, precio_neto:Math.round(c.tarifa), margen_neto:Math.round(c.margen), margen_pct:datos.margen_pct, puntos:datos.puntos, created_at:new Date().toISOString()});
+    cotHistorial(); msg.textContent = 'Guardada.';
+  }catch(e){ msg.textContent = 'No se pudo guardar. Revisa tu internet e intenta de nuevo.'; }
+  finally{ btn.disabled = false; }
+}
+
+function cotHistorial(){
+  const h = _cot.cotizaciones;
+  cotEl('hist-ttl').textContent = 'Cotizaciones guardadas (' + h.length + ')';
+  cotEl('hist').innerHTML = h.length ? h.map((q,i) =>
+    '<div class="ct-card" style="margin-bottom:8px"><div style="font-size:12px;font-weight:900">'+cotEsc(q.cliente)+'</div>'
+    + '<div class="ct-nota">'+cotEsc(q.descripcion_tramo)+' · '+new Date(q.created_at).toLocaleDateString('es-CL')+'</div>'
+    + '<div style="font-size:12px;margin:6px 0">Tarifa '+cotPesos(q.precio_neto)+' · margen '+cotPesos(q.margen_neto)+' ('+cotPct(Number(q.margen_pct))+')</div>'
+    + '<button class="ct-btn2" onclick="cotRecuperar('+i+')">Abrir</button></div>').join('')
+    : '<div class="ct-nota">Aún no hay cotizaciones guardadas.</div>';
+}
+
+function cotRecuperar(i){
+  const p = _cot.cotizaciones[i].puntos || {}, e = p.entradas || {};
+  cotLimpiar();
+  COT_IDS.forEach(id => { if(e[id]===undefined) return; const el = cotEl(id); if(el.type==='checkbox') el.checked = !!e[id]; else el.value = e[id]; });
+  (p.lugares || []).slice(1,-1).forEach(cotParada);
+  cotCalcular();
+  cotEl('msg').textContent = 'Abierta. Si la guardas, queda como una cotización nueva.';
+  cotEl('app').scrollIntoView();
+}
+
+document.getElementById('pane-cotizador').addEventListener('input', cotCalcular);
+document.getElementById('pane-cotizador').addEventListener('change', cotCalcular);
 </script>
 </body>
 </html>
