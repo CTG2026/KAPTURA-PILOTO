@@ -185,7 +185,11 @@ tbody tr:hover{background:var(--surface2)}
   <div class="tab" id="tab-btn-agenda" onclick="setTab('agenda',this)">📋 Agenda</div>
   <div class="tab" id="tab-btn-direccion" onclick="setTab('direccion',this)">🧭 Dirección</div>
   <div class="tab" id="tab-btn-cotizador" onclick="setTab('cotizador',this)">🧮 Cotizador TLF</div>
+  <div class="tab" id="tab-btn-proveedores" onclick="setTab('proveedores',this)">🚚 Proveedores</div>
 </div>
+
+<!-- PROVEEDORES (enrolamiento de transportistas) -->
+<div class="pane" id="pane-proveedores"><div id="prov-box"></div></div>
 
 <!-- COTIZADOR TLF -->
 <div class="pane" id="pane-cotizador">
@@ -642,6 +646,7 @@ function setTab(tab, el) {
   document.getElementById('pane-'+tab).classList.add('active');
   if(tab==='direccion') renderDireccion();
   if(tab==='cotizador') cotAbrir();
+  if(tab==='proveedores') provAbrir();
 }
 
 function salir() {
@@ -1692,6 +1697,206 @@ function cotRecuperar(i){
 
 document.getElementById('pane-cotizador').addEventListener('input', cotCalcular);
 document.getElementById('pane-cotizador').addEventListener('change', cotCalcular);
+</script>
+<style>
+/* Proveedores (Carlos 25-12-2026): tarjetas verde salvia; todo dentro de #pane-proveedores */
+#pane-proveedores,#pane-proveedores *{text-transform:none}
+#prov-box{max-width:760px;margin:0 auto;background:#FCFDE7;color:#1B3228;border-radius:14px;padding:12px;font-size:14px}
+#prov-box input,#prov-box textarea{width:100%;padding:10px;border:1px solid #BDC676;border-radius:10px;background:#fff;color:#1B3228;font:inherit;font-size:16px;margin-top:6px}
+#prov-box .pv-btn{border:none;border-radius:10px;padding:10px 14px;font:inherit;font-weight:800;cursor:pointer;background:linear-gradient(135deg,#E8C766,#C9A84C);color:#1B3228;margin:8px 6px 0 0}
+#prov-box .pv-sec{border:1px solid #9AA556;background:#FCFDE7;border-radius:10px;padding:8px 12px;font:inherit;font-weight:700;cursor:pointer;color:#1B3228;margin:8px 6px 0 0}
+#prov-box .pv-card{border:1px solid #BDC676;border-radius:14px;overflow:hidden;margin:12px 0}
+#prov-box .pv-head{all:unset;box-sizing:border-box;display:block;width:100%;padding:12px;cursor:pointer;background:#D9DDC5;font-weight:800}
+#prov-box .pv-card.abierto .pv-head{background:#BDC676}
+#prov-box .pv-head small{display:block;font-weight:600;color:#3F5548}
+#prov-box .pv-body{padding:10px 12px}
+#prov-box .pv-caja{background:#D8E2B6;border-radius:12px;padding:10px 12px;margin:8px 0}
+#prov-box .pv-doc{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid #BDC676}
+#prov-box a{color:#1B3228;font-weight:700}
+#prov-box .ok{color:#2F6B2F;font-weight:700}#prov-box .por{color:#8A6100;font-weight:700}#prov-box .mal{color:#A3231B;font-weight:700}
+#prov-box .pv-fotos{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px;text-align:center;font-size:12px}
+#prov-box .pv-fotos img{width:100%;height:80px;object-fit:cover;border-radius:8px;display:block}
+#prov-box .pv-link{word-break:break-all;font-size:13px;background:#fff;border-radius:10px;padding:10px;margin-top:8px}
+</style>
+<script>
+// ══ PROVEEDORES: enrolamiento de transportistas (Carlos 25-12-2026) ══
+// Datos y archivos viven en tablas y carpeta cerradas; se leen con la función "enrolamiento" y el PIN Nexus.
+const PV_FN = SUPA_URL + '/functions/v1/enrolamiento';
+const PV_DOCS = [['permiso_circ','Permiso de circulación',1],['rev_tecnica','Revisión técnica',1],['soap','SOAP',1],['seguro_carga','Seguro de carga',0],['resol_san','Resolución sanitaria',0]];
+const PV_DOCS_CH = [['cedula','Cédula de identidad',1],['licencia','Licencia de conducir',1],['hoja_vida','Hoja de vida',0]];
+const PV_FOTOS = [['foto_frente','Frente'],['foto_atras','Atrás'],['foto_izq','Izquierdo'],['foto_der','Derecho']];
+const PV_EST = {en_curso:'En curso',enviado:'📩 Enviado, por revisar',aprobado:'✓ Aprobado',observado:'Con observaciones'};
+let _pv = {s:null, lista:null, abierto:null, det:null, nuevo:null, ocupado:false};
+const pvEsc = t => String(t==null?'':t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pvFecha = f => String(f||'').split('-').reverse().join('-');
+const pvBox = () => document.getElementById('prov-box');
+const pvUrl = t => new URL('enrolamiento.html', location.href).href.split('#')[0].split('?')[0] + '#t=' + t;
+
+function pvEstado(a){
+  if(!a) return ['mal','Falta'];
+  if(!a.vence) return ['ok','✓ Cargado'];
+  const dias = Math.round((new Date(a.vence+'T12:00') - new Date())/864e5);
+  if(dias < 0) return ['mal','✗ Vencido '+pvFecha(a.vence)];
+  return dias <= 30 ? ['por','⚠ Vence '+pvFecha(a.vence)] : ['ok','✓ '+pvFecha(a.vence)];
+}
+// Faltantes (incluye fotos) y vencidos de un proveedor
+function pvResumen(camiones, choferes, archivos){
+  let faltan = 0, vencidos = 0, porVencer = 0;
+  const ver = (a, obligatorio) => {
+    if(!a){ if(obligatorio) faltan++; return; }
+    const e = pvEstado(a)[0];
+    if(e==='mal') vencidos++; else if(e==='por') porVencer++;
+  };
+  camiones.forEach(c => {
+    PV_DOCS.forEach(d => ver(archivos.find(a => a.camion_id===c.id && a.tipo===d[0]), d[2]));
+    PV_FOTOS.forEach(f => ver(archivos.find(a => a.camion_id===c.id && a.tipo===f[0]), 1));
+  });
+  choferes.forEach(c => PV_DOCS_CH.forEach(d => ver(archivos.find(a => a.chofer_id===c.id && a.tipo===d[0]), d[2])));
+  return [faltan, vencidos, porVencer];
+}
+
+async function pvApi(body){
+  const r = await fetch(PV_FN, {method:'POST', headers:{'Content-Type':'application/json', apikey:SUPA_KEY}, body:JSON.stringify({s:_pv.s, ...body})});
+  const j = await r.json().catch(() => ({}));
+  if(!r.ok || j.error) throw new Error(j.error || 'No se pudo completar.');
+  return j;
+}
+function pvPin(msg){
+  pvBox().innerHTML = '<div class="pv-caja"><b>PIN Nexus</b><input id="pv-pin" type="password" inputmode="numeric" autocomplete="off"><button class="pv-btn" data-pv="entrar">Entrar</button><div class="mal">'+pvEsc(msg||'')+'</div></div>';
+}
+async function pvEntrar(clave){
+  pvBox().innerHTML = '<div>Cargando…</div>';
+  try{
+    const r = await supa.rpc('enrol_admin_sesion', {p_clave:clave});
+    if(r.error) throw r.error;
+    if(!r.data){ pvPin('PIN incorrecto. Tras 5 intentos fallidos se bloquea 15 minutos.'); return; }
+    try{ localStorage.setItem('nexus_clave', clave); }catch(e){}
+    _pv.s = r.data;
+    await pvCargar();
+  }catch(e){ pvPin('No se pudo conectar. Revisa tu internet e intenta de nuevo.'); }
+}
+async function provAbrir(){
+  if(_pv.s) return pvCargar();
+  const k = cotClave();
+  if(!k){ pvPin(); return; }
+  await pvEntrar(k);
+}
+async function pvCargar(){
+  try{ _pv.lista = await pvApi({accion:'a_lista'}); pvPintar(); }
+  catch(e){ pvFalla(e); }
+}
+function pvFalla(e){
+  if(e.message==='SESION'){ _pv.s = null; provAbrir(); return; }
+  alert(e.message);
+  if(!_pv.lista) pvBox().innerHTML = '<div class="mal">No se pudo cargar.</div><button class="pv-sec" data-pv="recargar">Reintentar</button>';
+}
+function pvPintar(){
+  const L = _pv.lista;
+  let h = '<div class="pv-caja"><b>Nuevo proveedor</b><input id="pv-alias" placeholder="Nombre para reconocerlo" autocomplete="off"><button class="pv-btn" data-pv="crear">Crear su link</button>';
+  if(_pv.nuevo) h += '<div style="margin-top:10px"><b>Link de '+pvEsc(_pv.nuevo.alias)+'</b><div class="pv-link">'+pvEsc(pvUrl(_pv.nuevo.token))+'</div>'
+    + '<button class="pv-sec" data-pv="copiar" data-t="'+pvEsc(_pv.nuevo.token)+'">📋 Copiar link</button><button class="pv-sec" data-pv="wa" data-t="'+pvEsc(_pv.nuevo.token)+'">Enviar por WhatsApp</button></div>';
+  h += '</div>';
+  if(!L.proveedores.length) h += '<div>Aún no hay proveedores.</div>';
+  L.proveedores.forEach(p => {
+    const E = L.camiones.filter(x => x.proveedor_id===p.id), C = L.choferes.filter(x => x.proveedor_id===p.id), A = L.archivos.filter(x => x.proveedor_id===p.id);
+    const [faltan, vencidos, porVencer] = pvResumen(E, C, A), ab = _pv.abierto===p.id;
+    h += '<div class="pv-card'+(ab?' abierto':'')+'"><button class="pv-head" data-pv="abrir" data-id="'+p.id+'">'+(ab?'▾ ':'▸ ')+pvEsc(p.razon_social||p.alias)
+      + '<small>'+(p.activo?PV_EST[p.estado]:'Link desactivado')+' · '+E.length+' equipos · '+C.length+' choferes'
+      + (faltan?' · faltan '+faltan:'')+(vencidos?' · <span class="mal">'+vencidos+' vencidos</span>':'')+(porVencer?' · <span class="por">'+porVencer+' por vencer</span>':'')+'</small></button>'
+      + (ab?'<div class="pv-body">'+pvDetalle(p)+'</div>':'')+'</div>';
+  });
+  pvBox().innerHTML = h;
+}
+function pvDoc(a, nom, obligatorio){
+  if(!a && !obligatorio) return '';
+  const [cl, txt] = pvEstado(a);
+  return '<div class="pv-doc"><span>'+nom+'</span><span class="'+cl+'">'+txt+(a&&a.url?' · <a href="'+pvEsc(a.url)+'" target="_blank" rel="noopener">Ver</a>':'')+'</span></div>';
+}
+function pvDetalle(p){
+  const d = _pv.det;
+  if(!d || d.proveedor.id!==p.id) return 'Cargando…';
+  const q = d.proveedor, A = d.archivos;
+  let h = '<div class="pv-caja"><b>Empresa</b>'
+    + '<div>'+pvEsc(q.razon_social||'Sin completar')+(q.rut?' · '+pvEsc(q.rut):'')+'</div>'
+    + (q.contacto?'<div>'+pvEsc(q.contacto)+'</div>':'')
+    + (q.telefono?'<div><a href="tel:'+pvEsc(q.telefono.replace(/[^\d+]/g,''))+'">'+pvEsc(q.telefono)+'</a></div>':'')
+    + (q.correo?'<div>'+pvEsc(q.correo)+'</div>':'')+'</div>';
+  d.camiones.forEach(c => {
+    h += '<div class="pv-caja"><b>'+pvEsc(c.patente)+' · '+pvEsc(c.tipo)+'</b>'
+      + PV_DOCS.map(x => pvDoc(A.find(a => a.camion_id===c.id && a.tipo===x[0]), x[1], x[2])).join('')
+      + '<div class="pv-fotos">'+PV_FOTOS.map(f => { const a = A.find(y => y.camion_id===c.id && y.tipo===f[0]); return '<div>'+(a&&a.url?'<a href="'+pvEsc(a.url)+'" target="_blank" rel="noopener"><img src="'+pvEsc(a.url)+'" alt="'+f[1]+'"></a>'+f[1]:'<span class="mal">Falta</span><br>'+f[1])+'</div>'; }).join('')+'</div></div>';
+  });
+  d.choferes.forEach(c => {
+    h += '<div class="pv-caja"><b>'+pvEsc(c.nombre)+' · '+pvEsc(c.rut)+'</b>'+PV_DOCS_CH.map(x => pvDoc(A.find(a => a.chofer_id===c.id && a.tipo===x[0]), x[1], x[2])).join('')+'</div>';
+  });
+  if(q.observacion) h += '<div class="pv-caja"><b>Observación enviada</b><div style="white-space:pre-line">'+pvEsc(q.observacion)+'</div></div>';
+  const t = p.token;
+  h += '<button class="pv-btn" data-pv="aprobar" data-id="'+p.id+'">✓ Aprobar</button>'
+    + '<button class="pv-sec" data-pv="zip">⬇ Descargar ZIP</button>'
+    + '<button class="pv-sec" data-pv="copiar" data-t="'+pvEsc(t)+'">📋 Copiar link</button>'
+    + '<button class="pv-sec" data-pv="activo" data-id="'+p.id+'" data-v="'+(p.activo?'0':'1')+'">'+(p.activo?'Desactivar link':'Activar link')+'</button>'
+    + '<textarea id="pv-obs" rows="3" placeholder="Qué tiene que corregir"></textarea><button class="pv-sec" data-pv="observar" data-id="'+p.id+'">Devolver con observación</button>';
+  return h;
+}
+async function pvVer(id){
+  _pv.abierto = id; _pv.det = null; pvPintar();
+  try{ const d = await pvApi({accion:'a_ver', id}); if(_pv.abierto===id){ _pv.det = d; pvPintar(); } }
+  catch(e){ pvFalla(e); }
+}
+async function pvZip(btn){
+  const d = _pv.det; if(!d) return;
+  const nom = t => String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\w\- .]+/g,'').trim().replace(/\s+/g,'_')||'doc';
+  const L = [], txt = btn.textContent;
+  d.archivos.forEach(a => {
+    if(!a.url) return;
+    const c = d.camiones.find(x => x.id===a.camion_id), h = d.choferes.find(x => x.id===a.chofer_id);
+    const tipo = (PV_DOCS.concat(PV_DOCS_CH, PV_FOTOS).find(x => x[0]===a.tipo)||[])[1] || a.tipo;
+    const due = nom(c ? c.patente : h.nombre), base = (c?'Equipos/':'Conductores/')+due+'/'+due+'_'+(a.tipo.startsWith('foto_')?'Foto_':'')+nom(tipo);
+    L.push([a.url, base+'.'+a.ext]);
+  });
+  if(!L.length){ alert('No hay documentos para descargar.'); return; }
+  btn.disabled = true; btn.textContent = 'Preparando…';
+  try{
+    if(!window.JSZip) await new Promise((ok,no) => { const s=document.createElement('script'); s.src='https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js'; s.onload=ok; s.onerror=no; document.head.appendChild(s); });
+    const z = new JSZip(), malos = [];
+    for(const [u, ruta] of L){
+      try{ const r = await fetch(u); if(!r.ok) throw 0; z.file(ruta, await r.arrayBuffer()); }catch(e){ malos.push(ruta); }
+    }
+    if(malos.length) z.file('NO_DESCARGADOS.txt', 'No se pudieron descargar:\r\n'+malos.join('\r\n'));
+    const q = d.proveedor, a = document.createElement('a');
+    a.href = URL.createObjectURL(await z.generateAsync({type:'blob'}));
+    a.download = nom(q.razon_social||q.alias)+'_Documentos_'+new Date().toLocaleDateString('es-CL').replace(/\//g,'-')+'.zip';
+    document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+    if(malos.length) alert(malos.length+' documento(s) no se pudieron descargar.');
+  }catch(e){ alert('No se pudo armar el ZIP.'); }
+  btn.disabled = false; btn.textContent = txt;
+}
+document.getElementById('pane-proveedores').addEventListener('click', async ev => {
+  const b = ev.target.closest('[data-pv]'); if(!b || _pv.ocupado) return;
+  const que = b.dataset.pv, id = b.dataset.id;
+  if(que==='entrar'){ const k = document.getElementById('pv-pin').value.trim(); if(k) await pvEntrar(k); return; }
+  if(que==='recargar') return pvCargar();
+  if(que==='copiar'){ const u = pvUrl(b.dataset.t); try{ await navigator.clipboard.writeText(u); b.textContent = '✓ Copiado'; }catch(e){ prompt('Copia el link:', u); } return; }
+  if(que==='wa'){ window.open('https://wa.me/?text='+encodeURIComponent('GL Nexus · Enrolamiento de transportistas. Carga aquí tu empresa, camiones, choferes y fotos:\n'+pvUrl(b.dataset.t)), '_blank'); return; }
+  if(que==='abrir'){ if(_pv.abierto===id){ _pv.abierto = null; pvPintar(); } else await pvVer(id); return; }
+  if(que==='zip') return pvZip(b);
+  _pv.ocupado = true;
+  try{
+    if(que==='crear'){
+      const alias = document.getElementById('pv-alias').value.trim();
+      if(!alias){ alert('Escribe un nombre para reconocerlo.'); }
+      else{ const r = await pvApi({accion:'a_crear', alias}); _pv.nuevo = {alias, token:r.token}; await pvCargar(); }
+    }else{
+      const obs = que==='observar' ? document.getElementById('pv-obs').value.trim() : '';
+      if(que==='observar' && !obs){ alert('Escribe qué tiene que corregir.'); }
+      else{
+        const body = que==='aprobar' ? {accion:'a_estado', id, estado:'aprobado'} : que==='observar' ? {accion:'a_estado', id, estado:'observado', observacion:obs} : {accion:'a_activo', id, activo:b.dataset.v==='1'};
+        _pv.det = await pvApi(body); await pvCargar();
+      }
+    }
+  }catch(e){ pvFalla(e); }
+  _pv.ocupado = false;
+});
 </script>
 </body>
 </html>

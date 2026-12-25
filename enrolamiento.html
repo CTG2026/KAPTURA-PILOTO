@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>GL Nexus · Enrolamiento de transportistas</title>
+<style>
+/* Enrolamiento de proveedores (Carlos 25-12-2026) · paleta verde salvia */
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,-apple-system,'Segoe UI',sans-serif;background:#FCFDE7;color:#1B3228;padding:14px 12px 60px;line-height:1.4}
+main{max-width:640px;margin:0 auto}
+h1{font-size:20px}
+.sub{color:#5E7266;font-size:14px;margin-top:2px}
+.aviso{border-radius:12px;padding:10px 12px;margin:10px 0;font-size:14px;background:#D9DDC5}
+.aviso.rojo{background:#F6D5D0;color:#8C1D18}
+.aviso.verde{background:#BDC676}
+.paso{border:1px solid #BDC676;border-radius:14px;overflow:hidden;margin:12px 0;background:#FCFDE7}
+.paso>button{all:unset;box-sizing:border-box;display:flex;justify-content:space-between;gap:8px;width:100%;padding:14px 12px;font-weight:800;font-size:16px;cursor:pointer;background:#D9DDC5}
+.paso.abierto>button{background:#BDC676}
+.paso>button small{font-weight:600;font-size:13px;white-space:nowrap}
+.cuerpo{display:none;padding:12px}
+.paso.abierto>.cuerpo{display:block}
+.caja{background:#D8E2B6;border-radius:12px;padding:10px 12px;margin:8px 0}
+.caja h3{font-size:15px;display:flex;justify-content:space-between;gap:8px;align-items:center}
+label{display:block;font-size:13px;font-weight:700;color:#3F5548;margin-top:8px}
+input,select{display:block;width:100%;margin-top:4px;padding:10px;border:1px solid #BDC676;border-radius:10px;background:#fff;color:#1B3228;font-size:16px;font-family:inherit}
+.btn,.sec,.file{display:inline-block;border:none;border-radius:10px;padding:11px 16px;font-weight:800;font-size:15px;cursor:pointer;font-family:inherit;color:#1B3228}
+.btn{background:linear-gradient(135deg,#E8C766,#C9A84C);width:100%;margin-top:12px;text-align:center}
+.sec,.file{background:#FCFDE7;border:1px solid #9AA556;font-size:14px;padding:8px 12px}
+.quitar{all:unset;cursor:pointer;font-size:13px;color:#8C1D18;font-weight:700;white-space:nowrap}
+.doc{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;justify-content:space-between;background:#FCFDE7;border-radius:10px;padding:8px 10px;margin-top:8px}
+.doc .nom{flex:1 1 100%;font-weight:700;font-size:14px}
+.doc label{margin:0;flex:1 1 150px}
+.est{font-size:13px;font-weight:700}
+.est.ok{color:#2F6B2F}.est.por{color:#8A6100}.est.mal{color:#A3231B}
+.fotos{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.foto{background:#FCFDE7;border-radius:10px;padding:8px;text-align:center}
+.foto b{display:block;font-size:14px;margin-bottom:6px}
+.foto img{width:100%;height:110px;object-fit:cover;border-radius:8px;margin-bottom:6px;display:block}
+.file input{display:none}
+.priv{font-size:12px;color:#5E7266;margin-top:18px}
+#toast{position:fixed;left:12px;right:12px;bottom:14px;max-width:616px;margin:0 auto;background:#1B3228;color:#FCFDE7;border-radius:12px;padding:12px;font-weight:700;font-size:14px;text-align:center;display:none;z-index:10}
+</style>
+</head>
+<body>
+<main>
+  <h1>Enrolamiento de transportistas</h1>
+  <div class="sub">GL Nexus · 4 pasos. Puedes salir y volver con el mismo link.</div>
+  <div id="app"><div class="aviso">Cargando…</div></div>
+  <div class="priv">Tus datos y los de tus choferes se usan para inscribirte como transportista de GL Nexus y presentarlos a los clientes donde hagas fletes.</div>
+</main>
+<div id="toast" role="status"></div>
+<script>
+const FN = 'https://aqunzrukuruwzwywnurq.supabase.co/functions/v1/enrolamiento';
+const KEY = 'sb_publishable_70t9UxFlcqYDj7AMybsrHg__IMGNA8C';
+const TOKEN = (location.hash.match(/t=([0-9a-f]{48})/) || [])[1] || '';
+const DOCS = [['permiso_circ','Permiso de circulación',1],['rev_tecnica','Revisión técnica',1],['soap','SOAP',1],['seguro_carga','Seguro de carga (si tienes)',0],['resol_san','Resolución sanitaria (si es thermo)',0]];
+const DOCS_CH = [['cedula','Cédula de identidad',1],['licencia','Licencia de conducir',1],['hoja_vida','Hoja de vida del conductor (si la tienes)',0]];
+const FOTOS = [['foto_frente','Frente'],['foto_atras','Atrás'],['foto_izq','Lado izquierdo'],['foto_der','Lado derecho']];
+const TIPOS = ['Tracto','Camión','Camión thermo','Semirremolque','Semirremolque thermo','Carro / acoplado'];
+let D = null, abierto = 1, ocupado = false;
+const sucio = {}; /* lo escrito y aún no guardado sobrevive al redibujar */
+const limpiar = (...k) => k.forEach(x => delete sucio[x]);
+
+const $ = id => document.getElementById(id);
+const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fecha = f => String(f || '').split('-').reverse().join('-');
+let tmr;
+function toast(m, ms) { const t = $('toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(tmr); if (ms !== 0) tmr = setTimeout(() => t.style.display = 'none', ms || 3500); }
+
+async function api(body) {
+  const r = await fetch(FN, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: KEY }, body: JSON.stringify({ t: TOKEN, ...body }) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || j.error) throw new Error(j.error || 'No se pudo completar. Intenta de nuevo.');
+  return j;
+}
+async function hacer(body, listo, guardados) {
+  if (ocupado) return false;
+  ocupado = true; toast('Guardando…', 0);
+  try { D = await api(body); limpiar(...(guardados || [])); pintar(); toast(listo || 'Guardado ✓'); return true; }
+  catch (e) { if (e.message === 'LINK') sinLink(); else toast(e.message === 'Failed to fetch' ? 'Sin conexión. Revisa tu señal.' : e.message, 6000); return false; }
+  finally { ocupado = false; }
+}
+function sinLink() { $('toast').style.display = 'none'; $('app').innerHTML = '<div class="aviso rojo">Este link no está disponible. Pide uno nuevo a GL Nexus.</div>'; }
+
+/* ── Estado de cada documento ── */
+const arch = (col, id, tipo) => D.archivos.find(a => a[col] === id && a.tipo === tipo);
+function estado(a) {
+  if (!a) return ['mal', 'Falta'];
+  if (!a.vence) return ['ok', '✓ Cargado'];
+  const dias = Math.round((new Date(a.vence + 'T12:00') - new Date()) / 864e5);
+  if (dias < 0) return ['mal', '✗ Vencido ' + fecha(a.vence)];
+  return dias <= 30 ? ['por', '⚠ Vence ' + fecha(a.vence)] : ['ok', '✓ Vence ' + fecha(a.vence)];
+}
+const faltaEq = e => DOCS.filter(d => d[2] && estado(arch('camion_id', e.id, d[0]))[0] === 'mal').length;
+const faltaCh = c => DOCS_CH.filter(d => d[2] && estado(arch('chofer_id', c.id, d[0]))[0] === 'mal').length;
+const faltaFotos = e => FOTOS.filter(f => !arch('camion_id', e.id, f[0])).length;
+const suma = (L, f) => L.reduce((n, x) => n + f(x), 0);
+
+/* ── Pantalla ── */
+function fila(col, id, d) {
+  const [tipo, nom] = d, a = arch(col, id, tipo), [cl, txt] = estado(a), sinFecha = tipo === 'hoja_vida', k = id + '_' + tipo;
+  return '<div class="doc"><div class="nom">' + nom + ' <span class="est ' + (a || d[2] ? cl : '') + '">· ' + (a || d[2] ? txt : 'Opcional') + '</span>'
+    + (a && a.url ? ' · <a href="' + esc(a.url) + '" target="_blank" rel="noopener">Ver</a>' : '') + '</div>'
+    + (sinFecha ? '' : '<label>Vence<input type="date" id="v_' + k + '" value="' + esc(a && a.vence || '') + '"></label>')
+    + '<label class="file">📎 ' + (a ? 'Cambiar' : 'Subir') + '<input type="file" accept="image/*,application/pdf" data-col="' + col + '" data-id="' + id + '" data-tipo="' + tipo + '"></label></div>';
+}
+function paso(n, titulo, estadoTxt, cuerpo) {
+  return '<section class="paso' + (abierto === n ? ' abierto' : '') + '"><button type="button" data-paso="' + n + '"><span>' + (abierto === n ? '▾ ' : '▸ ') + n + '. ' + titulo + '</span><small>' + estadoTxt + '</small></button><div class="cuerpo">' + cuerpo + '</div></section>';
+}
+function pintar() {
+  const p = D.proveedor, E = D.camiones, C = D.choferes;
+  const fE = suma(E, faltaEq), fC = suma(C, faltaCh), fF = suma(E, faltaFotos);
+  let h = '';
+  if (p.estado === 'aprobado') h += '<div class="aviso verde"><b>✓ Enrolamiento aprobado.</b> Si cambias algo, se revisa de nuevo.</div>';
+  else if (p.estado === 'enviado') h += '<div class="aviso verde"><b>✓ Enviado.</b> GL Nexus lo está revisando.</div>';
+  else if (p.estado === 'observado') h += '<div class="aviso rojo"><b>Falta corregir:</b><div style="white-space:pre-line">' + esc(p.observacion || '') + '</div></div>';
+
+  h += paso(1, 'Tu empresa', p.rut ? '✓ Listo' : 'Pendiente',
+    '<label>RUT de la empresa<input id="e_rut" value="' + esc(p.rut || '') + '" placeholder="76.123.456-7" autocomplete="off"></label>'
+    + '<label>Nombre o razón social<input id="e_razon" value="' + esc(p.razon_social || '') + '"></label>'
+    + '<label>Persona de contacto<input id="e_contacto" value="' + esc(p.contacto || '') + '"></label>'
+    + '<label>Teléfono<input id="e_fono" type="tel" value="' + esc(p.telefono || '') + '" placeholder="+56 9 …"></label>'
+    + '<label>Correo<input id="e_correo" type="email" value="' + esc(p.correo || '') + '"></label>'
+    + '<button type="button" class="btn" data-acc="empresa">Guardar empresa</button>');
+
+  h += paso(2, 'Camiones y equipos', !E.length ? 'Pendiente' : fE ? 'Faltan ' + fE : '✓ Listo',
+    E.map(e => '<div class="caja"><h3><span>' + esc(e.patente) + ' · ' + esc(e.tipo) + '</span><button type="button" class="quitar" data-quitar="camion" data-id="' + e.id + '" data-nom="' + esc(e.patente) + '">✕ Quitar</button></h3>'
+      + DOCS.map(d => fila('camion_id', e.id, d)).join('') + '</div>').join('')
+    + '<div class="caja"><h3>Agregar camión o equipo</h3><label>Patente<input id="n_pat" placeholder="ABCD12" autocapitalize="characters" autocomplete="off"></label>'
+    + '<label>Tipo<select id="n_tipo"><option value="">Elige</option>' + TIPOS.map(t => '<option>' + t + '</option>').join('') + '</select></label>'
+    + '<button type="button" class="btn" data-acc="camion">+ Agregar</button></div>');
+
+  h += paso(3, 'Choferes', !C.length ? 'Pendiente' : fC ? 'Faltan ' + fC : '✓ Listo',
+    C.map(c => '<div class="caja"><h3><span>' + esc(c.nombre) + ' · ' + esc(c.rut) + '</span><button type="button" class="quitar" data-quitar="chofer" data-id="' + c.id + '" data-nom="' + esc(c.nombre) + '">✕ Quitar</button></h3>'
+      + DOCS_CH.map(d => fila('chofer_id', c.id, d)).join('') + '</div>').join('')
+    + '<div class="caja"><h3>Agregar chofer</h3><label>RUT del chofer<input id="n_rut" placeholder="12.345.678-9" autocomplete="off"></label>'
+    + '<label>Nombre y apellidos<input id="n_nom" autocomplete="off"></label>'
+    + '<button type="button" class="btn" data-acc="chofer">+ Agregar</button></div>');
+
+  h += paso(4, 'Fotos de los equipos', !E.length ? 'Pendiente' : fF ? 'Faltan ' + fF : '✓ Listo',
+    !E.length ? '<div class="caja">Primero agrega tus camiones en el paso 2.</div>'
+    : E.map(e => '<div class="caja"><h3>' + esc(e.patente) + ' · ' + esc(e.tipo) + '</h3><div class="fotos">' + FOTOS.map(f => {
+        const a = arch('camion_id', e.id, f[0]);
+        return '<div class="foto"><b>' + (a ? '✓ ' : '') + f[1] + '</b>' + (a && a.url ? '<a href="' + esc(a.url) + '" target="_blank" rel="noopener"><img src="' + esc(a.url) + '" alt="' + f[1] + '"></a>' : '')
+          + '<label class="file">📷 ' + (a ? 'Cambiar' : 'Tomar o subir') + '<input type="file" accept="image/*" data-col="camion_id" data-id="' + e.id + '" data-tipo="' + f[0] + '"></label></div>';
+      }).join('') + '</div></div>').join(''));
+
+  const faltan = (p.rut ? 0 : 1) + (E.length ? 0 : 1) + (C.length ? 0 : 1) + fE + fC + fF;
+  if (p.estado === 'en_curso' || p.estado === 'observado') h += '<button type="button" class="btn" data-acc="enviar">Enviar a revisión' + (faltan ? ' (faltan ' + faltan + ')' : '') + '</button>';
+  $('app').innerHTML = h;
+  Object.keys(sucio).forEach(k => { if ($(k)) $(k).value = sucio[k]; });
+}
+
+/* ── Archivos ── */
+const base64 = blob => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.onerror = no; r.readAsDataURL(blob); });
+async function preparar(f) {
+  if (f.type === 'application/pdf') { if (f.size > 8 * 1024 * 1024) throw new Error('El PDF supera 8 MB.'); return f; }
+  let img;
+  try { img = await createImageBitmap(f, { imageOrientation: 'from-image' }); } catch (_) { throw new Error('No pude leer la foto. Súbela como JPG.'); }
+  const k = Math.min(1, 1600 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+  c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+  const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+  return new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error('No pude preparar la foto.')), 'image/jpeg', 0.82));
+}
+$('app').addEventListener('input', ev => { const i = ev.target; if (i.id && i.type !== 'file') sucio[i.id] = i.value; });
+$('app').addEventListener('change', async ev => {
+  const i = ev.target; if (i.type !== 'file' || !i.files[0]) return;
+  const { col, id, tipo } = i.dataset, v = $('v_' + id + '_' + tipo), f = i.files[0]; i.value = '';
+  if (v && !v.value) { toast('Primero pon la fecha de vencimiento.'); v.focus(); return; }
+  try {
+    toast('Subiendo…', 0);
+    const data = await base64(await preparar(f));
+    await hacer({ accion: 'subir', [col]: id, tipo, vence: v ? v.value : null, data }, 'Archivo cargado ✓', ['v_' + id + '_' + tipo]);
+  } catch (e) { toast(e.message, 6000); }
+});
+$('app').addEventListener('click', async ev => {
+  const b = ev.target.closest('button'); if (!b) return;
+  if (b.dataset.paso) { const n = +b.dataset.paso; abierto = abierto === n ? 0 : n; pintar(); return; }
+  if (b.dataset.quitar) { if (confirm('¿Quitar ' + b.dataset.nom + ' y sus archivos?')) await hacer({ accion: 'quitar', que: b.dataset.quitar, id: b.dataset.id }, 'Quitado'); return; }
+  const a = b.dataset.acc;
+  if (a === 'empresa') { if (await hacer({ accion: 'empresa', rut: $('e_rut').value, razon_social: $('e_razon').value, contacto: $('e_contacto').value, telefono: $('e_fono').value, correo: $('e_correo').value }, '', ['e_rut', 'e_razon', 'e_contacto', 'e_fono', 'e_correo'])) { abierto = 2; pintar(); } }
+  if (a === 'camion') await hacer({ accion: 'camion', patente: $('n_pat').value, tipo: $('n_tipo').value }, 'Equipo agregado ✓', ['n_pat', 'n_tipo']);
+  if (a === 'chofer') await hacer({ accion: 'chofer', rut: $('n_rut').value, nombre: $('n_nom').value }, 'Chofer agregado ✓', ['n_rut', 'n_nom']);
+  if (a === 'enviar') await hacer({ accion: 'enviar' }, 'Enviado a revisión ✓');
+});
+
+(async () => {
+  if (!TOKEN) return sinLink();
+  try { D = await api({ accion: 'ver' }); abierto = D.proveedor.rut ? 2 : 1; pintar(); }
+  catch (e) { if (e.message === 'LINK') sinLink(); else $('app').innerHTML = '<div class="aviso rojo">No se pudo cargar. Revisa tu señal y vuelve a abrir el link.</div>'; }
+})();
+window.addEventListener('hashchange', () => location.reload());
+</script>
+</body>
+</html>
