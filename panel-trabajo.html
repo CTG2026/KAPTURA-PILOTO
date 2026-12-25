@@ -14,7 +14,8 @@
      No se escriben montos ni datos en este archivo (repo público).
      v12 (Carlos 17-12-2026, opción B): arriba un botón por fase del modelo Nexus (Mercado, Comercial, Activación, Clientes) más Patrimonio y Gestión interna, con semáforo;
      cada fase muestra sus tarjetas (3 columnas) y suma, sin moverlas, las oportunidades de la bandeja GL Nexus y la cartera Black; desde ahí se abre su pantalla en Nexus Comercial y se vuelve.
-     Al volver, el Tablero responde: qué cambió, qué te espera, tu próxima acción, qué está trabado y por quién. Abajo solo las prioridades de la semana. Cada tarjeta con dueño. -->
+     Al volver, el Tablero responde: qué cambió, qué te espera, tu próxima acción, qué está trabado y por quién. Abajo solo las prioridades de la semana. Cada tarjeta con dueño.
+     v13 (Carlos 25-12-2026): caja "Modelo de negocio GL Nexus" en el inicio: flujo y ámbitos (comercial, operacional, financiero, organizacional) separados por empresa. Solo abre pantallas que ya existen; no lee ni escribe datos nuevos. -->
 <style>
 :root{--bg:#F4F6F9;--surface:#FFFFFF;--surface2:#F1F4F8;--border:#DDE3EA;--text:#1E2B3A;--muted:#5B6B7D;--blue:#2563EB;--navy:#1F3A5F;--green:#1F7A3A;--greenbg:#DFF2E1;--amber:#9A5B00;--amberbg:#FFF3DC;--gray:#4B5563;--graybg:#ECEEF1}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -105,6 +106,19 @@ textarea.big{display:block;width:100%;margin-top:8px;padding:10px;border:1px sol
 .fases{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin-bottom:14px}
 @media (max-width:980px){.fases{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:520px){.fases{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* v13: modelo de negocio */
+.mn-open{display:block;width:100%;text-align:left;background:#D9DDC5;border:1px solid #C9CFB0;border-radius:12px;padding:14px 16px;margin-bottom:14px;cursor:pointer;font-family:'DM Sans',sans-serif;color:#1B3228;font-weight:900;font-size:16px}
+.mn-open span{display:block;font-weight:600;font-size:12px;color:#4F6156;margin-top:3px}
+.mn-flujo{display:flex;flex-direction:column;align-items:stretch;max-width:560px;margin:0 auto 14px}
+.mn-caja{background:#fff;border:1px solid var(--border);border-radius:12px;padding:12px 14px;text-align:center;font-family:'DM Sans',sans-serif;font-weight:900;font-size:15px;color:var(--text)}
+.mn-caja span{display:block;font-weight:600;font-size:12px;color:var(--muted);margin-top:3px}
+button.mn-caja{cursor:pointer;background:#D8E2B6;border-color:#BDC676;color:#1B3228}
+button.mn-caja span{color:#4F6156}
+.mn-fl{text-align:center;color:var(--muted);font-weight:900;line-height:1.6}
+.mn-lineas{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mn-base{margin-top:8px;background:#FCFDE7}
+.mn-emp{padding-top:4px}
+.mn-emp .btns{margin-top:6px}
 .fb{background:#fff;border:1px solid var(--border);border-radius:12px;padding:10px 12px;text-align:left;cursor:pointer;font-family:'DM Sans',sans-serif;color:var(--text)}
 .fb:hover{border-color:#BDC676;background:#FCFDE7}
 .fb .fn{display:flex;align-items:center;gap:8px;font-weight:900;font-size:15px}
@@ -139,7 +153,7 @@ textarea.big{display:block;width:100%;margin-top:8px;padding:10px;border:1px sol
   <div id="cargando" class="empty" style="text-align:center;padding:40px">Cargando…</div>
 </main>
 <script>
-const VERSION=12;
+const VERSION=13;
 (function(){const v=new URLSearchParams(location.search).get('v');
   fetch('tablero-version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{if(j&&j.v>VERSION)location.replace(location.pathname+'?v='+j.v)}).catch(()=>{});
   if(String(v)!==String(VERSION))history.replaceState(null,'',location.pathname+'?v='+VERSION);
@@ -152,6 +166,25 @@ const COLS=[['avanzar','▷ Puedo avanzar'],['esperando','◷ Esperando a otro']
 const EST={pendiente:'Pendiente',en_curso:'En curso',resuelto:'Resuelto',espera_ok:'Espera tu OK'};
 const ES_PC=window.matchMedia&&window.matchMedia('(hover:hover) and (pointer:fine)').matches;
 let D=null,_sb=null;const ABIERTOS=new Set(['av']);
+/* v13: ámbitos del modelo. [clave, nombre, [[empresa, qué hay, [[texto del botón, destino]]]]]. Destino: 'n:pantalla' de Nexus Comercial, 'f:fase' del Tablero o una página. Cada empresa va en su bloque. */
+const AMBITOS=[
+ ['com','Comercial',[
+  ['GL Nexus','Oportunidades que entran',[['Bandeja de oportunidades','n:opn']]],
+  ['Somos B2B','Modelo comercial, negocios y contactos',[['Modelo comercial','n:modelo'],['Pipeline','n:pipe'],['Red de contactos','n:red']]],
+  ['Transportes Madrid','Pipeline comercial, en el menú',[['Abrir Kaptura','registro-tm.html']]],
+  ['Global Solutions','Pestaña Clientes',[['Abrir Global Solutions','global-solutions.html']]]]],
+ ['ope','Operacional',[
+  ['Transportes Madrid','Servicios, GPS y documentos de equipos',[['Abrir Kaptura','registro-tm.html']]],
+  ['Global Solutions','Servicios, disponibilidad y flota',[['Abrir Global Solutions','global-solutions.html']]],
+  ['GL Nexus','Proveedores y Torre de Control (la Torre muestra TM y GS, con filtro por empresa)',[['Abrir GL Nexus','gl-nexus.html']]]]],
+ ['fin','Financiero',[
+  ['Transportes Madrid','Facturación y cobranza, banco, cuentas por pagar, deudas y resultados',[['Abrir Kaptura','registro-tm.html']]],
+  ['Global Solutions','Liquidaciones, costos y resultados',[['Abrir Global Solutions','global-solutions.html']]],
+  ['GL Nexus','Comisiones',[['Abrir GL Nexus','gl-nexus.html']]]]],
+ ['org','Organizacional',[
+  ['GL Nexus','Dirección, agenda y gestión interna',[['Abrir GL Nexus','gl-nexus.html'],['Gestión interna','f:gestion']]],
+  ['Transportes Madrid','Tareas de hoy, en el inicio',[['Abrir Kaptura','registro-tm.html']]],
+  ['Global Solutions','Tareas de hoy, al entrar a la empresa',[['Abrir Kaptura','registro-tm.html']]]]]];
 /* v12: fases del modelo Nexus. [clave, nombre, pantalla en Nexus Comercial, texto del botón] */
 const FASES=[['mercado','Mercado','notas','Notas de mercado'],['comercial','Comercial','red','Red de contactos'],['activacion','Activación','pipe','Pipeline'],['clientes','Clientes','pipe','Pipeline'],['patrimonio','Patrimonio'],['gestion','Gestión interna']];
 const FNOM=Object.fromEntries(FASES.map(f=>[f[0],f[1]]));
@@ -200,9 +233,11 @@ function tarjeta(f){const ps=pedidosDe(f.id),pv=ps.filter(aLaVista),pend=ps.filt
 function pintar(){if(!D)return;const m=D.mirada||{};
   $('mirada').style.display=FASE?'none':'';
   $('mirada').innerHTML='<div class="l">Mirada grande</div><div class="t">'+esc(m.titulo||'')+'</div>'+(m.regla?'<div class="r">Regla: '+esc(m.regla.charAt(0).toLowerCase()+m.regla.slice(1))+'</div>':'');
+  if(FASE==='modelo')return pintarModeloNegocio();
   if(FASE)return pintarFase();
   const fs=D.frentes||[],pri=fs.filter(f=>f.prioridad_semana).sort((a,b)=>a.prioridad_semana-b.prioridad_semana||a.numero-b.numero),sinF=fs.filter(f=>!FNOM[f.fase]);
-  $('top').innerHTML='<div class="fases">'+FASES.map(botonFase).join('')+'</div>'+alVolver()
+  $('top').innerHTML='<button class="mn-open" onclick="irFase(\'modelo\')">Modelo de negocio GL Nexus<span>El flujo y los ámbitos. Toca para entrar.</span></button>'
+   +'<div class="fases">'+FASES.map(botonFase).join('')+'</div>'+alVolver()
    +'<div class="sec-t">Prioridades de la semana</div>'+(sinF.length?'<div class="empty">'+sinF.length+' tarjeta'+(sinF.length>1?'s':'')+' sin fase: '+sinF.map(f=>esc(f.titulo)).join(', ')+'. Asígnales fase en Editar.</div>':'');
   $('cols').className='prio';
   $('cols').innerHTML=pri.length?pri.map(f=>{f._n=f.prioridad_semana;return tarjeta(f)}).join(''):'<div class="empty">Sin prioridades. Elige hasta 6 en Editar de cada tarjeta.</div>'}
@@ -234,6 +269,23 @@ function pintarFase(){const f=FASES.find(z=>z[0]===FASE);if(!f){FASE=null;return
    +(f[2]?'<div class="suma"><div class="k">Oportunidades GL Nexus en esta fase</div>'+(opL||'<div class="empty">Ninguna</div>')
      +'<div class="k">Somos B2B</div><div class="o">'+x.car+' negocio'+(x.car===1?'':'s')+' de la cartera Black'+(FASE==='comercial'?' · '+(D.red_n||0)+' contactos en la red':'')+'</div></div>':'');
   pintarCols(x.fs)}
+/* v13: modelo de negocio. Solo navega: no lee ni escribe datos. */
+function irDestino(d){if(d.startsWith('n:'))return irNexus(d.slice(2));if(d.startsWith('f:'))return irFase(d.slice(2));
+  try{sessionStorage.setItem('tablero_fase',FASE||'')}catch(e){}location.href=d}
+function togMn(el){const k=el.dataset.k;if(el.open)ABIERTOS.add(k);else ABIERTOS.delete(k)}
+function pintarModeloNegocio(){
+  const F='<div class="mn-fl">↓</div>';
+  const C=(t,s,d)=>d?'<button class="mn-caja" onclick="irDestino(\''+d+'\')">'+t+'<span>'+s+'</span></button>':'<div class="mn-caja">'+t+'<span>'+s+'</span></div>';
+  const amb=([k,t,emps])=>'<details class="card" data-k="mn-'+k+'"'+(ABIERTOS.has('mn-'+k)?' open':'')+' ontoggle="togMn(this)"><summary><div class="tt"><span>'+t+'</span></div></summary><div class="det">'
+    +emps.map(([e,q,bs])=>'<div class="mn-emp"><div class="k">'+e+'</div><div class="v">'+q+'</div><div class="btns">'+bs.map(([b,d])=>'<button class="btn sec" onclick="irDestino(\''+d+'\')">'+b+'</button>').join('')+'</div></div>').join('')+'</div></details>';
+  $('top').innerHTML='<div class="fhd"><button class="btn sec" onclick="irInicio()">← Tablero</button><h2>Modelo de negocio GL Nexus</h2></div>'
+    +'<div class="mn-flujo">'+C('1. Identificar','Toca para abrir la bandeja','n:opn')+F+C('2. Bandeja','Todo entra aquí','n:opn')+F
+    +C('3. Procesar','Gestión de cada oportunidad')+F+C('4. Transformar','La oportunidad pasa a negocio')+F
+    +'<div class="mn-lineas">'+C('Logística','Línea de negocio')+C('Tecnología','Línea de negocio')+'</div>'
+    +'<div class="mn-caja mn-base">Kaptura<span>Columna de las dos líneas y producto por desarrollar</span></div>'+F
+    +C('Valor para las partes','↺ Los referidos vuelven a Identificar')+'</div>'
+    +'<div class="sec-t">Ámbitos</div>'+AMBITOS.map(amb).join('');
+  $('cols').className='cols';$('cols').innerHTML=''}
 /* v12: al volver, 4 preguntas */
 function alVolver(){const fs=D.frentes||[],op=D.opn||[],ps=D.pedidos||[],prev=VISITA?new Date(VISITA):null,nf=id=>{const f=fs.find(z=>z.id===id);return f?f.titulo:'Tarjeta '+id};
   const L=(t,s,id)=>'<div class="li"'+(id?' onclick="verFrente('+id+')"':'')+'>'+esc(t)+(s?' <span class="s">· '+esc(s)+'</span>':'')+'</div>';
