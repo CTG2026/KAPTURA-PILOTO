@@ -147,10 +147,18 @@ input[type=date]{color-scheme:dark;cursor:pointer}body.pubclaro input[type=date]
 input[type=date]::-webkit-calendar-picker-indicator{opacity:1;cursor:pointer}
 /* iPhone: la fecha salía en negro sobre fondo oscuro (Carlos 28-11) */
 /* iPhone (Carlos 28-11): el calendario que se despliega salía negro; campo y calendario en claro */@supports (-webkit-touch-callout:none){input[type=date]{color-scheme:light!important;-webkit-appearance:none;appearance:none;color:#111!important;-webkit-text-fill-color:#111;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23111' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='18' rx='2'/%3E%3Cline x1='16' y1='2' x2='16' y2='6'/%3E%3Cline x1='8' y1='2' x2='8' y2='6'/%3E%3Cline x1='3' y1='10' x2='21' y2='10'/%3E%3C/svg%3E") no-repeat right 12px center/20px 20px!important;padding-right:42px!important;min-height:42px;display:flex;align-items:center} /* ícono de calendario visible en iPhone (Carlos 29-11) */input[type=date]::-webkit-date-and-time-value{color:#111;-webkit-text-fill-color:#111;text-align:left}}
+/* Un solo Atrás, siempre arriba en la barra; en teléfono, cuando hay Atrás la barra queda fija (Carlos 26-12) */
+body:not(.pubclaro) .screen button.vatras{display:none!important}
+#btn-atras{flex:none;background:transparent;border:1px solid var(--gold);color:var(--gold);border-radius:10px;padding:8px 14px;font:800 14px 'Cifras','DM Sans',sans-serif;cursor:pointer}
+body.pc #btn-atras{margin-left:auto;margin-right:0;border-color:#C9D6E8;color:#fff}body.pc.conatras .hdr #hdr-user{margin-left:14px!important}
+body.conatras:not(.pc):not(.pubclaro) .hdr{position:fixed;top:0;left:0;right:0;margin:0 auto;max-width:inherit;padding:10px 16px 54px;background:var(--bg);border-bottom:1px solid var(--border);z-index:60}
+body.conatras:not(.pc):not(.pubclaro){padding-top:calc(var(--hdrh,100px) + 14px)}html:has(body.conatras:not(.pc):not(.pubclaro)){scroll-padding-top:var(--hdrh,100px)}
+body:not(.pc) #btn-atras{position:absolute;left:16px;right:16px;bottom:8px}
+@media (orientation:landscape) and (max-height:560px){body.conatras:not(.pc):not(.pubclaro) .hdr{padding-bottom:10px}body:not(.pc) #btn-atras{position:static;margin-left:auto}body.conatras:not(.pc) .hdr #hdr-user{margin-left:10px!important}}
 </style>
 </head>
 <body>
-<div class="hdr"><button id="btn-menu" aria-label="Menú" onclick="menuToggle()">☰</button><div class="brand">KAPTURA<br>SISTEMA DE GESTIÓN</div><span id="hdr-user" style="margin-left:auto;margin-right:10px;font-weight:800;font-size:14px"></span><button class="link" id="btn-salir" style="display:none" onclick="salir()">Salir</button></div>
+<div class="hdr"><button id="btn-menu" aria-label="Menú" onclick="menuToggle()">☰</button><div class="brand">KAPTURA<br>SISTEMA DE GESTIÓN</div><button id="btn-atras" type="button" style="display:none" onclick="atrasHdr()">← Atrás</button><span id="hdr-user" style="margin-left:auto;margin-right:10px;font-weight:800;font-size:14px"></span><button class="link" id="btn-salir" style="display:none" onclick="salir()">Salir</button></div>
 <nav id="pcnav"></nav><div id="navfondo" onclick="document.body.classList.remove('navabierto')"></div>
 <div class="pend" id="pend"></div>
 
@@ -175,7 +183,7 @@ input[type=date]::-webkit-calendar-picker-indicator{opacity:1;cursor:pointer}
 
 <section class="screen" id="s-modneg">
   <style>#s-modneg .nx{background:#F5F6FA;color:#0C2244;border-radius:16px;padding:14px;margin-top:10px;font-family:'DM Sans',system-ui,sans-serif;text-align:left}#s-modneg .nx-miga{color:#4A6080;font-size:13px;margin:0 0 10px}#s-modneg details{margin:0;padding:0;border:0}#s-modneg summary{list-style:none;cursor:pointer}#s-modneg summary::-webkit-details-marker{display:none}#s-modneg .nx-flujo{display:flex;flex-direction:column;gap:6px}#s-modneg .nx-fl{align-self:center;color:#4A6080;font-weight:800;line-height:1}#s-modneg .nx-fl::before{content:'\2193'}#s-modneg .nx-par{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:start}#s-modneg .nx-caja{background:#E3E8F2;border-radius:12px;text-align:center;min-width:0}#s-modneg .nx-caja.nx-gris{background:#D5DCE9}#s-modneg .nx-caja.nx-oro{background:#C9A55B}#s-modneg .nx-caja>summary{padding:10px 6px}#s-modneg .nx-caja>summary b{display:block;font-size:15px}#s-modneg .nx-caja>summary small{display:block;font-size:12px;color:#4A6080}#s-modneg .nx-caja.nx-oro>summary small{color:#0C2244}#s-modneg .nx-caja[open]>summary{background:rgba(12,34,68,.13);border-radius:12px 12px 0 0}#s-modneg .nx-caja>div{background:#fff;margin:4px;border-radius:8px;padding:8px;font-size:13px}#s-modneg .nx-h{font-size:17px;font-weight:800;margin:18px 0 8px}#s-modneg .nx-cab{display:none}#s-modneg .nx-fila{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-bottom:12px}#s-modneg .nx-cli{display:block;box-sizing:border-box;width:100%;background:#E3E8F2;color:#0C2244;border:0;border-radius:14px;padding:14px;text-align:left;font-family:inherit;cursor:pointer}#s-modneg .nx-cli b{display:block;font-size:17px}#s-modneg .nx-cli small{display:block;font-size:12px;color:#4A6080;margin-top:4px}#s-modneg .nx-fila.cerrada>.nx-col{display:none}#s-modneg .nx-col{background:#fff;border:1px solid #D5DCE9;border-radius:14px;padding:8px;min-width:0}#s-modneg .nx-amb{font-size:13px;font-weight:800;text-align:center;border-radius:8px;padding:5px;margin-bottom:8px}#s-modneg .nx-it{background:#F5F6FA;border:1px solid #D5DCE9!important;border-radius:10px;margin-bottom:6px;overflow:hidden}#s-modneg .nx-it:last-child{margin-bottom:0}#s-modneg .nx-it>summary{position:relative;padding:9px 28px 9px 12px;font-size:14px;line-height:1.3}#s-modneg .nx-it>summary::after{content:'\203A';position:absolute;right:11px;top:50%;transform:translateY(-55%);font-size:20px;line-height:1}#s-modneg .nx-it[open]>summary{background:#D5DCE9;font-weight:700}#s-modneg .nx-it[open]>summary::after{transform:translateY(-55%) rotate(90deg)}#s-modneg .nx-it>div{background:#fff;padding:8px 12px;font-size:13px;line-height:1.45;overflow-wrap:anywhere}#s-modneg .nx-sd{color:#4A6080}#s-modneg .nx-vacio{display:flex;align-items:center;justify-content:center;text-align:center;color:#4A6080;font-size:13px;min-height:48px}#s-modneg .nx-btn{display:block;width:100%;margin-top:6px;padding:9px;border:0;border-radius:8px;background:#0C2244;color:#fff;font:600 13px 'DM Sans',system-ui,sans-serif;cursor:pointer}#s-modneg .nx-pin{display:block;width:100%;box-sizing:border-box;margin:8px 0 0;padding:10px;font-size:17px;text-align:center;border:1px solid #D5DCE9;border-radius:10px;background:#fff;color:#0C2244}#s-modneg .nx-lema{display:none;background:#D5DCE9;border-radius:12px;text-align:center;font-weight:700;font-size:14px;padding:14px;margin-bottom:12px}#s-modneg .nx-org{background:#E3E8F2;border-radius:12px}#s-modneg .nx-org>summary{position:relative;padding:14px 32px 14px 14px}#s-modneg .nx-org>summary b{font-size:16px;margin-right:14px}#s-modneg .nx-org>summary small{color:#4A6080;font-size:12px}#s-modneg .nx-org>summary::after{content:'\203A';position:absolute;right:14px;top:50%;transform:translateY(-55%);font-size:22px}#s-modneg .nx-org[open]>summary{background:#D5DCE9;border-radius:12px 12px 0 0}#s-modneg .nx-org[open]>summary::after{transform:translateY(-55%) rotate(90deg)}#s-modneg .nx-org>div{padding:10px 14px}body.pc #s-modneg .nx{padding:20px}body.pc #s-modneg .nx-flujo{flex-direction:row;align-items:flex-start;gap:8px}body.pc #s-modneg .nx-fl{align-self:auto;margin-top:18px}body.pc #s-modneg .nx-fl::before{content:'\2192'}body.pc #s-modneg .nx-f1{flex:1.2}body.pc #s-modneg .nx-f2{flex:1}body.pc #s-modneg .nx-f3{flex:1.5}body.pc #s-modneg .nx-par{flex:2}body.pc #s-modneg .nx-cab,body.pc #s-modneg .nx-fila{grid-template-columns:minmax(0,.75fr) repeat(3,minmax(0,1fr));gap:10px}body.pc #s-modneg .nx-cab{display:grid;margin-bottom:10px;align-items:center}body.pc #s-modneg .nx-cab>div{border-radius:12px;padding:11px;text-align:center;font-weight:800;font-size:16px}body.pc #s-modneg .nx-col>.nx-amb{display:none}body.pc #s-modneg .nx-col>.nx-vacio{height:100%}body.pc #s-modneg .nx-lema{display:block}</style>
-  <button class="btn2" onclick="atras()"><span class="tv">← Volver</span><span class="tp">← Atrás</span></button>
+  <button class="btn2 vatras" onclick="atras()"><span class="tv">← Volver</span><span class="tp">← Atrás</span></button>
   <div class="nx"><div class="nx-miga">Intranet / Modelo de negocio</div>
     <div class="nx-flujo"><details class="nx-caja nx-gris nx-f1"><summary><b>Inteligencia de mercado</b><small>fuentes que alimentan</small></summary><div><button class="nx-btn" onclick="mnNexus('estudio')">Abrir temas de estudio</button></div></details><span class="nx-fl"></span><details class="nx-caja nx-f2"><summary><b>1. Identificar</b><small>ideas y oportunidades</small></summary><div><button class="nx-btn" onclick="mnNexus('opn')">Abrir la bandeja</button></div></details><span class="nx-fl"></span><details class="nx-caja nx-f3"><summary><b>2. Procesar y transformar</b><small>en negocio</small></summary><div><button class="nx-btn" onclick="mnNexus('pipe')">Abrir el pipeline</button></div></details><span class="nx-fl"></span><div class="nx-par"><details class="nx-caja nx-oro"><summary><b>Logística</b><small>operar o intermediar</small></summary><div>Los clientes están abajo.</div></details><details class="nx-caja "><summary><b>Tecnología</b><small>Black y complementos</small></summary><div><button class="nx-btn" onclick="mnNexus('oferta')">Abrir oferta y calculadora</button></div></details></div></div>
     <div class="nx-h">Clientes por ámbito</div>
@@ -201,7 +209,7 @@ input[type=date]::-webkit-calendar-picker-indicator{opacity:1;cursor:pointer}
 
 <!-- 2. INICIO -->
 <section class="screen" id="s-cargas">
-  <button class="btn2" onclick="atras()"><span class="tv">← Volver</span><span class="tp">← Atrás</span></button>
+  <button class="btn2 vatras" onclick="atras()"><span class="tv">← Volver</span><span class="tp">← Atrás</span></button>
   <h2>⛽ Cargas de combustible</h2>
   <select id="cg-dias" onchange="verCargas()" style="font-size:16px;padding:6px;border-radius:8px;margin:4px 0"><option value="15">Últimos 15 días</option><option value="30" selected>Últimos 30 días</option><option value="60">Últimos 60 días</option></select>
   <div id="cg-box"></div>
@@ -209,22 +217,22 @@ input[type=date]::-webkit-calendar-picker-indicator{opacity:1;cursor:pointer}
 <section class="screen" id="s-fcomb">
   <h2>⛽ Rendimiento combustible</h2>
   <div id="fc-box">Cargando…</div>
-  <button class="btn2" style="margin-top:14px" onclick="atras()"><span class="tv">← Volver</span><span class="tp">← Atrás</span></button>
+  <button class="btn2 vatras" style="margin-top:14px" onclick="atras()"><span class="tv">← Volver</span><span class="tp">← Atrás</span></button>
 </section>
 <section class="screen" id="s-deu">
-  <button class="btn2" onclick="atras()"><span class="tv">← Volver</span><span class="tp">← Atrás</span></button>
+  <button class="btn2 vatras" onclick="atras()"><span class="tv">← Volver</span><span class="tp">← Atrás</span></button>
   <h2>🏦 Deudas</h2>
   <div class="sub">Saldo, cuotas y detalle de cada deuda. Las cuotas están en Compromisos y en el flujo de caja; se marcan pagadas al conciliar la cartola Santander. Respaldo: Excel oficial.</div>
   <div id="deu-box">Cargando…</div>
 </section>
 <section class="screen" id="s-borr">
-  <button class="btn2" onclick="atras()"><span class="tv">← Volver</span><span class="tp">← Atrás</span></button>
+  <button class="btn2 vatras" onclick="atras()"><span class="tv">← Volver</span><span class="tp">← Atrás</span></button>
   <h2>📝 Borradores de servicios</h2>
   <div class="sub">Servicios con respaldo (guías) que todavía no se confirman. No cuentan en ventas, rentabilidad, proformas ni caja hasta que se confirmen.</div>
   <div id="borr-box">Cargando…</div>
 </section>
 <section class="screen" id="s-preg">
-  <button class="btn2" onclick="atras()"><span class="tv">← Volver</span><span class="tp">← Atrás</span></button>
+  <button class="btn2 vatras" onclick="atras()"><span class="tv">← Volver</span><span class="tp">← Atrás</span></button>
   <h2>❓ Claudio: notas y preguntas</h2>
   <div class="sub">Preguntas para Claudio Madrid Correa (se responden) y notas de lo que informa (se marcan "Cerrado en Kap" cuando ya quedaron aplicadas en Kaptura oficial).</div>
   <div class="card" style="padding:12px;max-width:720px">
@@ -238,7 +246,7 @@ input[type=date]::-webkit-calendar-picker-indicator{opacity:1;cursor:pointer}
   <div id="preg-box">Cargando…</div>
 </section>
 <section class="screen" id="s-links">
-  <button class="btn2" onclick="atras()"><span class="tv">← Volver</span><span class="tp">← Atrás</span></button>
+  <button class="btn2 vatras" onclick="atras()"><span class="tv">← Volver</span><span class="tp">← Atrás</span></button>
   <h2>🔗 Links spot enviados</h2>
   <div class="sub">Links creados para terceros y conductores (últimos 60 días). Pendiente = el conductor todavía no lo completa.</div>
   <div id="links-box" style="overflow-x:auto">Cargando…</div>
@@ -338,7 +346,7 @@ input[type=date]::-webkit-calendar-picker-indicator{opacity:1;cursor:pointer}
   </div>
   <div class="err" id="reg-err"></div>
   <button class="big" id="btn-guardar" onclick="guardar()">GUARDAR</button>
-  <button class="btn2" onclick="atras()"><span class="tv">← Volver</span><span class="tp">← Atrás</span></button>
+  <button class="btn2 vatras" onclick="atras()"><span class="tv">← Volver</span><span class="tp">← Atrás</span></button>
 </section>
 
 <!-- 4. LISTO -->
@@ -361,7 +369,7 @@ input[type=date]::-webkit-calendar-picker-indicator{opacity:1;cursor:pointer}
   <button class="big" id="btn-xls" onclick="descargarExcel()" disabled>⬇ Descargar Excel</button>
   <div style="height:14px"></div>
   <div id="lista"></div>
-  <button class="btn2" onclick="atras()"><span class="tv">← Volver</span><span class="tp">← Atrás</span></button>
+  <button class="btn2 vatras" onclick="atras()"><span class="tv">← Volver</span><span class="tp">← Atrás</span></button>
 </section>
 
 <!-- 6. REPORTE GPS -->
@@ -371,7 +379,7 @@ input[type=date]::-webkit-calendar-picker-indicator{opacity:1;cursor:pointer}
   <select id="seg-ent-mes" style="width:100%;font-size:16px;padding:8px;border-radius:10px;border:2px solid var(--border);background:var(--surface);color:var(--text);margin:8px 0 4px"></select>
   <div class="sub" id="misent-sub">Cargando…</div>
   <div id="misent-lista"></div>
-  <button class="btn2" onclick="atras();contarEnt()"><span class="tv">← Volver</span><span class="tp">← Atrás</span></button>
+  <button class="btn2 vatras" onclick="atras();contarEnt()"><span class="tv">← Volver</span><span class="tp">← Atrás</span></button>
 </section>
 <section class="screen" id="s-ifco">
   <h1>IFCO pendientes</h1>
@@ -380,7 +388,7 @@ input[type=date]::-webkit-calendar-picker-indicator{opacity:1;cursor:pointer}
   <button class="big" id="btn-ifco-wa" style="margin-top:12px;background:#1f7a3a;color:#fff" onclick="ifcoWhatsApp()" disabled>📤 Enviar resumen por WhatsApp</button>
   <button class="btn2" id="btn-ifco-xls" onclick="ifcoExcel()" disabled>⬇ Descargar Excel</button>
   <input type="file" id="ifco-cam" accept="image/*" capture="environment" style="display:none" onchange="ifcoSubir(this)">
-  <button class="btn2" onclick="atras();contarIfco()"><span class="tv">← Volver</span><span class="tp">← Atrás</span></button>
+  <button class="btn2 vatras" onclick="atras();contarIfco()"><span class="tv">← Volver</span><span class="tp">← Atrás</span></button>
 </section>
 <section class="screen" id="s-ent">
   <h1>Entrega</h1>
@@ -401,7 +409,7 @@ input[type=date]::-webkit-calendar-picker-indicator{opacity:1;cursor:pointer}
   <input type="date" id="gps-dia" style="width:100%;font-size:18px;padding:10px;border-radius:10px;border:2px solid var(--border);background:var(--surface);color:var(--text);margin-bottom:12px">
   <div class="sub" id="gps-sub">Cargando…</div>
   <div id="gps-lista"></div>
-  <button class="btn2" onclick="ir(gpsVolver)">← Volver</button>
+  <button class="btn2 vatras" onclick="ir(gpsVolver)">← Volver</button>
 </section>
 
 <!-- 7. PROFORMA EBLOOMS -->
@@ -411,7 +419,7 @@ input[type=date]::-webkit-calendar-picker-indicator{opacity:1;cursor:pointer}
   <div class="sub" id="res-sub">Cargando…</div>
   <div id="res-tot"></div>
   <div id="res-lista" style="margin-top:12px"></div>
-  <button class="btn2" id="res-volver" onclick="atras()"><span class="tv">← Volver</span><span class="tp">← Atrás</span></button>
+  <button class="btn2 vatras" id="res-volver" onclick="atras()"><span class="tv">← Volver</span><span class="tp">← Atrás</span></button>
 </section>
 <section class="screen" id="s-flu">
   <h1>Flujo de caja</h1>
@@ -420,14 +428,14 @@ input[type=date]::-webkit-calendar-picker-indicator{opacity:1;cursor:pointer}
   <div style="display:flex;gap:8px;margin:6px 0"><button class="btn2" style="width:auto;margin:0" onclick="_fluMes=null;_fluN=4;pintarFlujo()">4 meses</button><button class="btn2" style="width:auto;margin:0" onclick="_fluMes=null;_fluN=12;pintarFlujo()">12 meses</button><button class="btn2" style="width:auto;margin:0" onclick="fluSemMes(hoyISO().slice(0,7))">Semana en curso</button></div>
   <div id="flu-box"></div>
   <div id="flu-cart"></div>
-  <button class="btn2" onclick="atras()"><span class="tv">← Volver</span><span class="tp">← Atrás</span></button>
+  <button class="btn2 vatras" onclick="atras()"><span class="tv">← Volver</span><span class="tp">← Atrás</span></button>
 </section>
 <section class="screen" id="s-cla">
   <h1>Clasificar movimientos</h1>
   <select id="cla-mes" style="width:100%;font-size:16px;padding:8px;border-radius:10px;border:2px solid var(--border);background:var(--surface);color:var(--text);margin:8px 0 4px"></select>
   <div class="sub" id="cla-sub"></div>
   <div id="cla-box"></div>
-  <button class="btn2" onclick="atras()"><span class="tv">← Volver</span><span class="tp">← Atrás</span></button>
+  <button class="btn2 vatras" onclick="atras()"><span class="tv">← Volver</span><span class="tp">← Atrás</span></button>
 </section>
 <section class="screen" id="s-car">
   <h1 id="car-h">Subir cartolas</h1>
@@ -440,7 +448,7 @@ input[type=date]::-webkit-calendar-picker-indicator{opacity:1;cursor:pointer}
   <input type="file" id="car-file" style="display:none">
   <div id="car-box"></div>
   <details style="margin-top:18px;border:1px solid var(--border);border-radius:10px;padding:0 10px"><summary style="cursor:pointer;padding:10px 0;font-weight:800;list-style:none">▸ Historial de cargas (solo para deshacer un error)</summary><div id="car-lotes"></div></details>
-  <button class="btn2" onclick="atras()"><span class="tv">← Volver</span><span class="tp">← Atrás</span></button>
+  <button class="btn2 vatras" onclick="atras()"><span class="tv">← Volver</span><span class="tp">← Atrás</span></button>
 </section>
 <section class="screen" id="s-efe">
   <h1>Ingresos en efectivo</h1>
@@ -448,21 +456,21 @@ input[type=date]::-webkit-calendar-picker-indicator{opacity:1;cursor:pointer}
   <div class="sub" id="efe-sub">Cargando…</div>
   <button class="btn" onclick="efeNuevo()">+ Registrar ingreso en efectivo</button>
   <div id="efe-box"></div>
-  <button class="btn2" onclick="atras()"><span class="tv">← Volver</span><span class="tp">← Atrás</span></button>
+  <button class="btn2 vatras" onclick="atras()"><span class="tv">← Volver</span><span class="tp">← Atrás</span></button>
 </section>
 <section class="screen" id="s-lcom">
   <h1>Liquidación comisión comercial</h1>
   <select id="lcom-mes" style="width:100%;font-size:16px;padding:8px;border-radius:10px;border:2px solid var(--border);background:var(--surface);color:var(--text);margin:8px 0 4px"></select>
   <div class="sub" id="lcom-sub">Cargando…</div>
   <div id="lcom-box"></div>
-  <button class="btn2" onclick="atras()"><span class="tv">← Volver</span><span class="tp">← Atrás</span></button>
+  <button class="btn2 vatras" onclick="atras()"><span class="tv">← Volver</span><span class="tp">← Atrás</span></button>
 </section>
 <section class="screen" id="s-cos">
   <h1>Informe de costos</h1>
   <select id="cos-mes" style="width:100%;font-size:16px;padding:8px;border-radius:10px;border:2px solid var(--border);background:var(--surface);color:var(--text);margin:8px 0 4px"></select>
   <div class="sub" id="cos-sub">Cargando…</div>
   <div id="cos-tot"></div>
-  <button class="btn2" onclick="atras()"><span class="tv">← Volver</span><span class="tp">← Atrás</span></button>
+  <button class="btn2 vatras" onclick="atras()"><span class="tv">← Volver</span><span class="tp">← Atrás</span></button>
 </section>
 
 <section class="screen" id="s-rsv">
@@ -474,7 +482,7 @@ input[type=date]::-webkit-calendar-picker-indicator{opacity:1;cursor:pointer}
   <details id="rsv-det"><summary style="cursor:pointer;list-style:none;font-weight:800;margin:10px 0">▸ Detalle de servicios</summary><div class="tblw"><table class="tbl" id="rsv-tbl"></table></div></details>
   <button class="big" id="btn-rsv-xls" onclick="descargarResumenSvc()" disabled>⬇ Descargar Excel</button>
   <div style="display:flex;gap:8px"><button class="btn2" style="flex:1" onclick="imgTabla('rsv-tbl','Resumen de servicios · '+rsvTit,true)">📤 Compartir imagen</button><button class="btn2" style="flex:1" onclick="imgTabla('rsv-tbl','Resumen de servicios · '+rsvTit,false)">🖼 Descargar imagen</button></div>
-  <button class="btn2" onclick="atras()"><span class="tv">← Volver</span><span class="tp">← Atrás</span></button>
+  <button class="btn2 vatras" onclick="atras()"><span class="tv">← Volver</span><span class="tp">← Atrás</span></button>
 </section>
 
 <section class="screen" id="s-rep">
@@ -483,7 +491,7 @@ input[type=date]::-webkit-calendar-picker-indicator{opacity:1;cursor:pointer}
   <div class="sub" id="rep-sub">Cargando…</div>
   <div class="tblw"><table class="tbl" id="rep-tbl"></table></div>
   <div style="display:flex;gap:8px;margin-top:10px"><button class="btn2" style="flex:1" onclick="imgTabla('rep-tbl',$('rep-h').textContent+' · '+$('rep-per').selectedOptions[0].text,true)">📤 Compartir imagen</button><button class="btn2" style="flex:1" onclick="imgTabla('rep-tbl',$('rep-h').textContent+' · '+$('rep-per').selectedOptions[0].text,false)">🖼 Descargar imagen</button></div>
-  <button class="btn2" onclick="atras()"><span class="tv">← Volver</span><span class="tp">← Atrás</span></button>
+  <button class="btn2 vatras" onclick="atras()"><span class="tv">← Volver</span><span class="tp">← Atrás</span></button>
 </section>
 
 <section class="screen" id="s-pil">
@@ -497,20 +505,20 @@ input[type=date]::-webkit-calendar-picker-indicator{opacity:1;cursor:pointer}
   <div id="pil-sem"></div>
   <div id="pil-proy"></div>
   <div id="pil-box"></div>
-  <button class="btn2" onclick="atras()"><span class="tv">← Volver</span><span class="tp">← Atrás</span></button>
+  <button class="btn2 vatras" onclick="atras()"><span class="tv">← Volver</span><span class="tp">← Atrás</span></button>
 </section>
 
 <section class="screen" id="s-resu"><!-- Resumen de caja: misma cuenta del simulador (Carlos 23-11) -->
   <h1>📋 Resumen</h1>
   <div id="res-box"></div>
-  <button class="btn2" onclick="atras()"><span class="tv">← Volver</span><span class="tp">← Atrás</span></button>
+  <button class="btn2 vatras" onclick="atras()"><span class="tv">← Volver</span><span class="tp">← Atrás</span></button>
 </section>
 
 <section class="screen" id="s-cxp">
   <h1 id="cxp-h">Compromisos de pago</h1>
   <div class="sub" id="cxp-sub">Cargando…</div>
   <div id="cxp-box"></div>
-  <button class="btn2" onclick="atras()"><span class="tv">← Volver</span><span class="tp">← Atrás</span></button>
+  <button class="btn2 vatras" onclick="atras()"><span class="tv">← Volver</span><span class="tp">← Atrás</span></button>
 </section>
 
 <section class="screen" id="s-arch">
@@ -518,14 +526,14 @@ input[type=date]::-webkit-calendar-picker-indicator{opacity:1;cursor:pointer}
   <div class="sub" id="arch-sub">Cargando…</div>
   <div id="arch-box"></div>
   <input type="file" id="arch-file" multiple style="display:none">
-  <button class="btn2" onclick="atras()"><span class="tv">← Volver</span><span class="tp">← Atrás</span></button>
+  <button class="btn2 vatras" onclick="atras()"><span class="tv">← Volver</span><span class="tp">← Atrás</span></button>
 </section>
 
 <section class="screen" id="s-gslink">
   <h1>🔗 Link conductores</h1>
   <div class="sub">Link para que cada conductor entre con su clave y registre la foto de combustible</div>
   <div id="gslink-box"></div>
-  <button class="btn2" onclick="atras()"><span class="tv">← Volver</span><span class="tp">← Atrás</span></button>
+  <button class="btn2 vatras" onclick="atras()"><span class="tv">← Volver</span><span class="tp">← Atrás</span></button>
 </section>
 <section class="screen" id="s-gsguias">
   <h1>📷 Guías</h1>
@@ -542,35 +550,35 @@ input[type=date]::-webkit-calendar-picker-indicator{opacity:1;cursor:pointer}
   <button class="btn2" onclick="gxExcel()">📥 Descargar Excel</button>
   <style>body:not(.pc):not(.pubclaro) #s-gsguias{--muted:#C4C4C4} /* textos secundarios más visibles en teléfono (Carlos 22-11) */#gx-form input[type=date]{color-scheme:dark}#gx-form input[type=date]::-webkit-calendar-picker-indicator{opacity:1;cursor:pointer;width:22px;height:22px}</style><div id="gx-ov" style="display:none;position:fixed;inset:0;background:var(--bg,#0d0d0d);z-index:9998;padding:12px;overflow:auto"><div id="gx-form" style="background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:14px;padding:14px;max-width:760px;margin:10px auto"></div></div>
   <div id="gv-ov" style="display:none;position:fixed;inset:0;background:#000;z-index:10000;overflow:auto"><div style="position:sticky;top:0;display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:#000;color:#fff;font-weight:900"><span id="gv-tit" style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-right:8px"></span><button onclick="gvZoom(-1)" style="background:#333;color:#fff;border:none;border-radius:50%;width:40px;height:40px;font-size:22px;font-weight:900;margin-right:6px">−</button><button onclick="gvZoom(1)" style="background:#333;color:#fff;border:none;border-radius:50%;width:40px;height:40px;font-size:22px;font-weight:900;margin-right:10px">+</button><button onclick="$('gv-ov').style.display='none'" style="background:#B91C1C;color:#fff;border:none;border-radius:50%;width:40px;height:40px;font-size:20px;font-weight:900">✕</button></div><div id="gv-box" style="padding:0 8px 20px;overflow-x:auto"></div></div>
-  <button class="btn2" onclick="atras()"><span class="tv">← Volver</span><span class="tp">← Atrás</span></button>
+  <button class="btn2 vatras" onclick="atras()"><span class="tv">← Volver</span><span class="tp">← Atrás</span></button>
 </section>
 <section class="screen" id="s-gsrend">
   <h1>⛽ Rendimiento combustible</h1>
   <div class="sub">Km entre cargas Aramco según odómetro GPS ÷ litros cargados</div>
   <div id="gsrend-box"></div>
-  <button class="btn2" onclick="atras()"><span class="tv">← Volver</span><span class="tp">← Atrás</span></button>
+  <button class="btn2 vatras" onclick="atras()"><span class="tv">← Volver</span><span class="tp">← Atrás</span></button>
 </section>
 <section class="screen" id="s-demo">
   <h1>⛽ Demo combustible</h1>
   <div class="sub">Crear empresa y generar el link de la demo (foto del tablero + rendimiento km/l)</div>
   <div id="demo-box"></div>
-  <button class="btn2" onclick="atras()"><span class="tv">← Volver</span><span class="tp">← Atrás</span></button>
+  <button class="btn2 vatras" onclick="atras()"><span class="tv">← Volver</span><span class="tp">← Atrás</span></button>
 </section>
 <section class="screen" id="s-empresa">
   <h1>Empresa</h1>
   <div class="sub">Transportes Madrid Gaete SpA · datos para copiar y enviar</div>
   <div id="emp-box"></div>
-  <button class="btn2" onclick="atras()"><span class="tv">← Volver</span><span class="tp">← Atrás</span></button>
+  <button class="btn2 vatras" onclick="atras()"><span class="tv">← Volver</span><span class="tp">← Atrás</span></button>
 </section>
 <section class="screen" id="s-lug">
   <h1>📍 Lugares y distancias</h1>
   <div id="lug-box"></div>
-  <button class="btn2" onclick="atras()"><span class="tv">← Volver</span><span class="tp">← Atrás</span></button>
+  <button class="btn2 vatras" onclick="atras()"><span class="tv">← Volver</span><span class="tp">← Atrás</span></button>
 </section>
 <section class="screen" id="s-cst">
   <h1>📊 Estructura de costos TM</h1>
   <div id="cst-box"></div>
-  <button class="btn2" onclick="atras()"><span class="tv">← Volver</span><span class="tp">← Atrás</span></button>
+  <button class="btn2 vatras" onclick="atras()"><span class="tv">← Volver</span><span class="tp">← Atrás</span></button>
 </section>
 <section class="screen" id="s-bus">
   <h1>🔎 Buscar servicio por código</h1>
@@ -579,30 +587,30 @@ input[type=date]::-webkit-calendar-picker-indicator{opacity:1;cursor:pointer}
   <div class="sub">O elige una fecha para ver todos los servicios de ese día</div>
   <div style="display:flex;gap:8px;margin:10px 0"><input id="bus-f" type="date" style="flex:1;font-size:16px;padding:10px;border-radius:10px;border:1px solid #8A9C90" onchange="busFecha()"><button class="btn2" style="width:auto;margin:0;padding:10px 16px" onclick="busFecha()">Ver día</button></div>
   <div id="bus-box"></div>
-  <button class="btn2" onclick="atras()"><span class="tv">← Volver</span><span class="tp">← Atrás</span></button>
+  <button class="btn2 vatras" onclick="atras()"><span class="tv">← Volver</span><span class="tp">← Atrás</span></button>
 </section>
 <section class="screen" id="s-calc">
   <h1>🧮 Calculadora de servicios</h1>
   <div id="calc-box"></div>
-  <button class="btn2" onclick="atras()"><span class="tv">← Volver</span><span class="tp">← Atrás</span></button>
+  <button class="btn2 vatras" onclick="atras()"><span class="tv">← Volver</span><span class="tp">← Atrás</span></button>
 </section>
 <section class="screen" id="s-carp">
   <h1 id="carp-h">Carpeta de arranque TM</h1>
   <div class="sub">Lo que se entrega al cliente: empresa, equipos, conductores, seguros y anexos. Solo valen fechas con documento de respaldo.</div>
   <div id="carp-box">Cargando…</div>
-  <button class="btn2" onclick="atras()"><span class="tv">← Volver</span><span class="tp">← Atrás</span></button>
+  <button class="btn2 vatras" onclick="atras()"><span class="tv">← Volver</span><span class="tp">← Atrás</span></button>
 </section>
 <section class="screen" id="s-pipe">
   <h1>Pipeline comercial</h1>
   <div class="sub">Prospectos por etapa. Toque una etapa y luego una empresa para ver su ficha.</div>
   <div id="pipe-box">Cargando…</div>
-  <button class="btn2" onclick="atras()"><span class="tv">← Volver</span><span class="tp">← Atrás</span></button>
+  <button class="btn2 vatras" onclick="atras()"><span class="tv">← Volver</span><span class="tp">← Atrás</span></button>
 </section>
 <section class="screen" id="s-tarc">
   <h1 id="tarc-h">Tarifario</h1>
   <div class="sub">Tarifas netas por viaje.</div>
   <div id="tarc-box">Cargando…</div>
-  <button class="btn2" onclick="atras()"><span class="tv">← Volver</span><span class="tp">← Atrás</span></button>
+  <button class="btn2 vatras" onclick="atras()"><span class="tv">← Volver</span><span class="tp">← Atrás</span></button>
 </section>
 <section class="screen" id="s-carpub">
   <h1 id="carpub-h">Transportes Madrid Gaete SpA</h1>
@@ -613,14 +621,14 @@ input[type=date]::-webkit-calendar-picker-indicator{opacity:1;cursor:pointer}
   <h1 id="ctc-h">Contactos</h1>
   <div class="sub">Toque el teléfono para llamar o WhatsApp para escribir</div>
   <div id="ctc-box"></div>
-  <button class="btn2" onclick="atras()"><span class="tv">← Volver</span><span class="tp">← Atrás</span></button>
+  <button class="btn2 vatras" onclick="atras()"><span class="tv">← Volver</span><span class="tp">← Atrás</span></button>
 </section>
 <section class="screen" id="s-cxc">
   <h1>Facturación y cobranza</h1>
   <div class="sub" id="cxc-sub">Cargando…</div>
   <div id="cxc-box"></div>
   <div style="display:flex;gap:8px"><button class="btn2" style="flex:1" onclick="imgTabla('cxc-tbl','Facturación y cobranza · '+hoyISO().split('-').reverse().join('-'),true)">📤 Compartir imagen</button><button class="btn2" style="flex:1" onclick="imgTabla('cxc-tbl','Facturación y cobranza · '+hoyISO().split('-').reverse().join('-'),false)">🖼 Descargar imagen</button></div>
-  <button class="btn2" onclick="atras()"><span class="tv">← Volver</span><span class="tp">← Atrás</span></button>
+  <button class="btn2 vatras" onclick="atras()"><span class="tv">← Volver</span><span class="tp">← Atrás</span></button>
 </section>
 
 <section class="screen" id="s-profA">
@@ -630,13 +638,13 @@ input[type=date]::-webkit-calendar-picker-indicator{opacity:1;cursor:pointer}
   <div class="tblw"><table class="tbl" id="profA-tbl"></table></div>
   <button class="big" id="btn-profA-xls" onclick="descargarProformaA()" disabled>⬇ Descargar Excel</button>
   <div style="display:flex;gap:8px"><button class="btn2" style="flex:1" onclick="imgTabla('profA-tbl','Proforma Ateuro / Zuria · '+profATit,true)">📤 Compartir imagen</button><button class="btn2" style="flex:1" onclick="imgTabla('profA-tbl','Proforma Ateuro / Zuria · '+profATit,false)">🖼 Descargar imagen</button></div>
-  <button class="btn2" onclick="atras()"><span class="tv">← Volver</span><span class="tp">← Atrás</span></button>
+  <button class="btn2 vatras" onclick="atras()"><span class="tv">← Volver</span><span class="tp">← Atrás</span></button>
 </section>
 
 <section class="screen" id="s-sdia">
   <h1>Servicios del día</h1>
   <div id="sdia-box"></div>
-  <button class="btn2" onclick="atras()"><span class="tv">← Volver</span><span class="tp">← Atrás</span></button>
+  <button class="btn2 vatras" onclick="atras()"><span class="tv">← Volver</span><span class="tp">← Atrás</span></button>
 </section>
 
 <section class="screen" id="s-profD">
@@ -648,7 +656,7 @@ input[type=date]::-webkit-calendar-picker-indicator{opacity:1;cursor:pointer}
   <button class="btn2" id="btn-profD-xls" onclick="descargarProformaD()" disabled>⬇ Descargar Excel</button>
   <div style="display:flex;gap:8px"><button class="btn2" style="flex:1" onclick="imgTabla('profD-tbl','Proforma DDC · '+profDTit,true)">📤 Compartir imagen</button><button class="btn2" style="flex:1" onclick="imgTabla('profD-tbl','Proforma DDC · '+profDTit,false)">🖼 Descargar imagen</button></div>
   <input type="file" id="profD-file" accept="image/*,application/pdf" multiple style="display:none" onchange="profDSubir(this)"><input type="file" id="svc-file" accept="image/*,application/pdf" multiple style="display:none" onchange="svcSubirFoto(this)">
-  <button class="btn2" onclick="atras()"><span class="tv">← Volver</span><span class="tp">← Atrás</span></button>
+  <button class="btn2 vatras" onclick="atras()"><span class="tv">← Volver</span><span class="tp">← Atrás</span></button>
 </section>
 
 <section class="screen" id="s-prof">
@@ -658,7 +666,7 @@ input[type=date]::-webkit-calendar-picker-indicator{opacity:1;cursor:pointer}
   <div class="tblw"><table class="tbl" id="prof-tbl"></table></div>
   <button class="big" id="btn-prof-xls" onclick="descargarProforma()" disabled>⬇ Descargar Excel</button>
   <div style="display:flex;gap:8px"><button class="btn2" style="flex:1" onclick="imgTabla('prof-tbl','Proforma EBLOOMS · '+profTit,true)">📤 Compartir imagen</button><button class="btn2" style="flex:1" onclick="imgTabla('prof-tbl','Proforma EBLOOMS · '+profTit,false)">🖼 Descargar imagen</button></div>
-  <button class="btn2" onclick="atras()"><span class="tv">← Volver</span><span class="tp">← Atrás</span></button>
+  <button class="btn2 vatras" onclick="atras()"><span class="tv">← Volver</span><span class="tp">← Atrás</span></button>
 </section>
 
 <div class="toast" id="toast"></div>
@@ -747,6 +755,11 @@ let pin='', user=null, fotos=[], svcSel=null, extrasSel=new Set(), ultimo=null;
 function $(id){return document.getElementById(id)}
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');setTimeout(()=>e.classList.remove('on'),2800)}
 let _hist=[];function atras(){let p=_hist.pop();while(p&&!$(p))p=_hist.pop();ir(p||'s-home',true)} /* Atrás vuelve a la vista anterior (Carlos 08-11) */
+/* Atrás de la barra: hace lo mismo que el Atrás propio de la ventana abierta (Carlos 26-12) */
+function atrasBtn(){const s=document.querySelector('.screen.on'),b=s&&s.querySelector('button.vatras');if(!b)return null;for(let e=b;e&&e!==s;e=e.parentElement)if(e.style.display==='none')return null;return b}
+function atrasHdr(){const b=atrasBtn();if(b)b.click()}
+function atrasPintar(){const v=!!atrasBtn();$('btn-atras').style.display=v?'block':'none';document.body.classList.toggle('conatras',v)}
+(()=>{const o=new MutationObserver(atrasPintar);document.querySelectorAll('.screen').forEach(x=>o.observe(x,{attributes:true,attributeFilter:['class']}));document.querySelectorAll('button.vatras').forEach(x=>o.observe(x,{attributes:true,attributeFilter:['style']}));const h=document.querySelector('.hdr');if(window.ResizeObserver)new ResizeObserver(()=>document.documentElement.style.setProperty('--hdrh',h.offsetHeight+'px')).observe(h)})();
 function ir(id,vuelta){const cur=(document.querySelector('.screen.on')||{}).id;if(!vuelta&&cur&&cur!==id){_hist.push(cur);if(_hist.length>30)_hist.shift()}if(id==='s-home')_hist=[];document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on'));$(id).classList.add('on');window.scrollTo(0,0);if(user)uso('pantalla',id);if(id==='s-home'&&user){if(user.gsc)gsAviso();alertaSinReg();alertaCxc();difPanel('alerta-dif');alertaAdm();tareasHoy();pcDash()}navMarcar(id)}
 // Registro de uso de Kaptura (tabla kaptura_uso): entradas y pantallas por usuario. Pruebas internas marcadas con localStorage tm_prueba=1 (Carlos 30-10)
 function uso(accion,detalle){try{if(!supa||!user)return;const k=user.pin+'|'+accion+'|'+(detalle||'');if(uso._u===k)return;uso._u=k;
