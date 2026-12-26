@@ -174,6 +174,7 @@ input[type=date]::-webkit-calendar-picker-indicator{opacity:1;cursor:pointer}
 </section>
 
 <section class="screen" id="s-modneg">
+  <style>.mn-acc{background:#E6F1FB;border:1.5px solid #185FA5;border-radius:10px;overflow:hidden}#s-modneg .mn-acc{border-color:#185FA5!important}.mn-acc>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:center;box-sizing:border-box;min-height:54px;padding:6px 12px;text-align:center;color:#0C447C;font-size:18px;font-weight:600}.mn-acc>summary::-webkit-details-marker{display:none}.mn-acc[open]>summary{background:#C9DFF5;border-bottom:1px solid #185FA5}.mn-acc>div{padding:8px 14px 12px;color:#1F2937;font-size:14px;line-height:1.45;text-align:left}</style>
   <button class="btn2" onclick="mnAtras()"><span class="tv">← Volver</span><span class="tp">← Atrás</span></button>
   <div style="display:flex;align-items:center;justify-content:center;min-height:calc(100vh - 170px)">
     <div style="width:100%;max-width:600px;background:#fff;border-radius:12px;padding:10px;box-sizing:border-box">
@@ -1686,7 +1687,7 @@ const MN_CONTRATO=['Resumen de la necesidad','Costo','Propuesta','Condiciones y 
 const MN_PASOS=['Contrato o acuerdo','Proveedores','Validar papeles','Programar','Ejecutar con GPS','Cerrar con guía','Cobrar','Pagar al proveedor','Resultado'];
 function verModNeg(){if(!esCarlos())return;mnVer(0);ir('s-modneg')} /* solo navega */
 function mnVer(n){_mnNivel=n;$('mn-diag').style.display=n?'none':'block';$('mn-nivel').style.display=n?'block':'none';if(!n)$('mn-nivel').innerHTML='';window.scrollTo(0,0)}
-function mnAtras(){if(_mnNivel===3)return mnCliente(_mnAct);if(_mnNivel===2)return mnLista();if(_mnNivel===1)return mnVer(0);atras()}
+function mnAtras(){if(_mnNivel===3){const ab=$('mn-nivel').querySelectorAll('details[open]');if(ab.length){ab.forEach(d=>d.open=false);return}return mnCliente(_mnAct)}if(_mnNivel===2)return mnLista();if(_mnNivel===1)return mnVer(0);atras()}
 function mnCaja(h){$('mn-nivel').innerHTML='<div style="color:#0C447C;font-size:18px;font-weight:600;text-align:center;margin:0 0 14px">Logística · Clientes</div>'+h}
 function mnClientes(){if(!esCarlos())return;mnVer(1);let k=null;try{k=localStorage.getItem('nexus_clave')}catch(e){}if(k)mnCargar(k);else mnPin('')}
 function mnPin(msg){mnCaja('<div style="max-width:318px;margin:0 auto;text-align:center;color:#5E5E5E">PIN Nexus<input id="mn-pin" type="password" inputmode="numeric" autocomplete="off" onkeydown="if(event.key===\'Enter\')mnEntrar()" style="display:block;width:100%;box-sizing:border-box;margin:8px 0;padding:12px;font-size:18px;text-align:center;border:1.5px solid #185FA5;border-radius:10px;background:#fff;color:#0C447C"><button onclick="mnEntrar()" style="width:100%;padding:12px;font-size:16px;font-weight:600;border:1.5px solid #185FA5;border-radius:10px;background:#E6F1FB;color:#0C447C;cursor:pointer">Entrar</button><div style="color:#B42318;margin-top:8px">'+archEsc(msg)+'</div></div>')}
@@ -1722,10 +1723,10 @@ function mnLeer(t){const s={};let k=null;String(t||'').split(/\r?\n/).forEach(l=
   return {nec:bus.concat(des.length?['Destinos:'].concat(des):[]),prop:qd.filter(l=>/tarifa/i.test(l)),cond:qd.filter(l=>/retorno|pago|cobro/i.test(l))}}
 function mnContrato(){const c=_mnCli[_mnAct];if(!c)return;mnVer(3);const d=_mnInfo[_mnAct]||{},datos=[d.nec,null,d.prop,d.cond,null];
   const flecha='<svg width="14" height="22" viewBox="0 0 14 22" fill="none" stroke="#878787" stroke-width="2" style="display:block;margin:0 auto"><path d="M7 0V21"/><path d="M1 14L7 21L13 14"/></svg>';
-  const caja=(tit,cuerpo,col)=>'<div style="background:'+col[0]+';border:1.5px solid '+col[1]+';border-radius:10px;padding:12px 14px"><div style="color:'+col[2]+';font-size:18px;font-weight:600;text-align:center">'+tit+'</div>'+cuerpo+'</div>';
-  const texto=l=>l&&l.length?'<div style="margin-top:8px;color:#1F2937;font-size:14px;line-height:1.45;text-align:left">'+l.map(x=>'<div style="margin-top:4px">'+(x==='Destinos:'?'<b>Destinos:</b>':'• '+archEsc(x))+'</div>').join('')+'</div>':'<div style="margin-top:4px;color:#6B6B6B;font-size:14px;text-align:center">Sin información</div>';
+  const texto=l=>l&&l.length?l.map(x=>'<div style="margin-top:4px">'+(x==='Destinos:'?'<b>Destinos:</b>':'• '+archEsc(x))+'</div>').join(''):'<div style="margin-top:4px;color:#6B6B6B;text-align:center">Sin información</div>';
   $('mn-nivel').innerHTML='<div style="color:#0C447C;font-size:20px;font-weight:600;text-align:center;margin:0 0 14px">'+archEsc(c)+' · Contrato o acuerdo</div><div style="max-width:360px;margin:0 auto">'
-    +MN_CONTRATO.map((p,n)=>caja((n+1)+'. '+p,texto(datos[n]),MN_AZUL)).join(flecha)+flecha+caja('pasa a Proveedores','',MN_GRIS)+'</div>'}
+    +MN_CONTRATO.map((p,n)=>'<details class="mn-acc"><summary>'+(n+1)+'. '+p+'</summary><div>'+texto(datos[n])+'</div></details>').join(flecha) /* cada caja muestra solo su título hasta que se toca (Carlos 25-12) */
+    +flecha+'<div style="background:#EFEFEF;border:1.5px solid #5E5E5E;border-radius:10px;box-sizing:border-box;min-height:54px;display:flex;align-items:center;justify-content:center;color:#5E5E5E;font-size:18px;font-weight:600">pasa a Proveedores</div></div>'}
 function esCarlos(){return !!(user&&(user.rol==='administrador'||user.rol==='administracion'))}
 let _efe=[];
 /* Liquidación comisión comercial (Carlos 04-12): 3% del neto de DDC, Ateuro (Zuria/Cullinco) y EBLOOMS del mes, más los SPOT de otros clientes en línea aparte. Base por cliente: lo facturado o en proforma del período (Facturación y cobranza); si no hay, los servicios registrados en Kaptura. Pagado: transferencias de la cartola con categoría "Comisión asesor (Carlos Torres)" entre el 6 del mes y el 5 del mes siguiente (anticipo del 15 y saldo del 5) */
