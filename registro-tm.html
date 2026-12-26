@@ -174,10 +174,10 @@ input[type=date]::-webkit-calendar-picker-indicator{opacity:1;cursor:pointer}
 </section>
 
 <section class="screen" id="s-modneg">
-  <button class="btn2" onclick="atras()"><span class="tv">← Volver</span><span class="tp">← Atrás</span></button>
+  <button class="btn2" onclick="mnAtras()"><span class="tv">← Volver</span><span class="tp">← Atrás</span></button>
   <div style="display:flex;align-items:center;justify-content:center;min-height:calc(100vh - 170px)">
     <div style="width:100%;max-width:600px;background:#fff;border-radius:12px;padding:10px;box-sizing:border-box">
-      <svg viewBox="44 0 522 586" role="img" aria-label="Modelo de negocio: red y referidos, identificar, procesar, transformar en negocio, logística y tecnología, Kaptura, clientes e inteligencia de mercado" style="display:block;width:100%;height:auto;max-height:calc(100vh - 170px);font-family:'Segoe UI',system-ui,-apple-system,Arial,sans-serif">
+      <svg id="mn-diag" viewBox="44 0 522 586" role="group" aria-label="Modelo de negocio: red y referidos, identificar, procesar, transformar en negocio, logística y tecnología, Kaptura, clientes e inteligencia de mercado" style="display:block;width:100%;height:auto;max-height:calc(100vh - 170px);font-family:'Segoe UI',system-ui,-apple-system,Arial,sans-serif">
       <defs><linearGradient id="mn-gris" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F7F7F7"/><stop offset="1" stop-color="#EEEEEE"/></linearGradient></defs>
       <rect x="80" y="5" width="318" height="66" rx="10" fill="url(#mn-gris)" stroke="#5E5E5E" stroke-width="1.5"/>
       <text x="239" y="32" text-anchor="middle" font-size="18" font-weight="600" fill="#6B6B6B">Red, operación y referidos</text>
@@ -187,8 +187,8 @@ input[type=date]::-webkit-calendar-picker-indicator{opacity:1;cursor:pointer}
       <text x="239" y="153" text-anchor="middle" font-size="16" font-weight="400" fill="#185FA5">ideas</text>
       <rect x="80" y="197" width="318" height="66" rx="10" fill="#E6F1FB" stroke="#185FA5" stroke-width="1.5"/>
       <text x="239" y="225" text-anchor="middle" font-size="18" font-weight="600" fill="#0C447C">2. Procesar y</text><text x="239" y="249" text-anchor="middle" font-size="18" font-weight="600" fill="#0C447C">transformar en negocio</text>
-      <rect x="80" y="293" width="153.5" height="66" rx="10" fill="#E6F1FB" stroke="#185FA5" stroke-width="1.5"/>
-      <text x="156.75" y="332" text-anchor="middle" font-size="18" font-weight="600" fill="#0C447C">Logística</text>
+      <g onclick="mnClientes()" style="cursor:pointer" role="button" tabindex="0" aria-label="Logística: ver clientes" onkeydown="if(event.key==='Enter')mnClientes()"><rect x="80" y="293" width="153.5" height="66" rx="10" fill="#E6F1FB" stroke="#185FA5" stroke-width="1.5"/>
+      <text x="156.75" y="332" text-anchor="middle" font-size="18" font-weight="600" fill="#0C447C">Logística</text></g>
       <rect x="244.5" y="293" width="153.5" height="66" rx="10" fill="#E6F1FB" stroke="#185FA5" stroke-width="1.5"/>
       <text x="321.25" y="332" text-anchor="middle" font-size="18" font-weight="600" fill="#0C447C">Tecnología</text>
       <rect x="80" y="372" width="318" height="49" rx="10" fill="#EFEFEF" stroke="#5E5E5E" stroke-width="1.5"/>
@@ -216,6 +216,7 @@ input[type=date]::-webkit-calendar-picker-indicator{opacity:1;cursor:pointer}
       <path d="M425 230H400"/>
       <path d="M407 224L400 230L407 236"/>
       </g></svg>
+      <div id="mn-nivel" style="display:none;font-family:'Segoe UI',system-ui,-apple-system,Arial,sans-serif;padding:8px 0"></div>
     </div>
   </div>
 </section>
@@ -1679,7 +1680,34 @@ function expEdit(b,inf,key){const k=inf+'|'+key,n=_expN[k],t=n?n.texto:(_expD[k]
     box.innerHTML='<div class="expt" style="white-space:pre-wrap"></div><div style="font-size:11px;color:var(--muted);margin-top:4px">'+user.nombre+' · '+new Date().toLocaleDateString('es-CL')+'</div><button class="btn2" style="width:auto;margin:6px 0 0;padding:4px 10px;font-size:12px">✏️ Editar</button>';box.querySelector('.expt').textContent=v;box.querySelector('button').onclick=function(){expEdit(this,inf,key)};
     const ic=box.previousElementSibling&&box.previousElementSibling.querySelector('[title="Explicar la diferencia"]');if(ic){ic.textContent='💬';ic.title='Ver explicación'}}}
 /* Ingresos en efectivo: solo registro de ingresos, solo Carlos (administrador / Administración) (Carlos 06-11). El resultado interno los usa como venta; el contable no. */
-function verModNeg(){if(!esCarlos())return;ir('s-modneg')} /* solo navega: la vista es fija, sin datos (Carlos 25-12) */
+/* Modelo de negocio › Logística (Carlos 25-12): clientes en curso y sus 9 pasos. Solo LEE la bandeja GL Nexus (RPC gl_nexus_opn_datos con el PIN Nexus); ningún nombre ni clave va escrito aquí. */
+let _mnNivel=0,_mnCli=[];
+const MN_PASOS=['Contrato o acuerdo','Proveedores','Validar papeles','Programar','Ejecutar con GPS','Cerrar con guía','Cobrar','Pagar al proveedor','Resultado'];
+function verModNeg(){if(!esCarlos())return;mnVer(0);ir('s-modneg')} /* solo navega */
+function mnVer(n){_mnNivel=n;$('mn-diag').style.display=n?'none':'block';$('mn-nivel').style.display=n?'block':'none';if(!n)$('mn-nivel').innerHTML='';window.scrollTo(0,0)}
+function mnAtras(){if(_mnNivel===2)return mnLista();if(_mnNivel===1)return mnVer(0);atras()}
+function mnCaja(h){$('mn-nivel').innerHTML='<div style="color:#0C447C;font-size:18px;font-weight:600;text-align:center;margin:0 0 14px">Logística · Clientes</div>'+h}
+function mnClientes(){if(!esCarlos())return;mnVer(1);let k=null;try{k=localStorage.getItem('nexus_clave')}catch(e){}if(k)mnCargar(k);else mnPin('')}
+function mnPin(msg){mnCaja('<div style="max-width:318px;margin:0 auto;text-align:center;color:#5E5E5E">PIN Nexus<input id="mn-pin" type="password" inputmode="numeric" autocomplete="off" onkeydown="if(event.key===\'Enter\')mnEntrar()" style="display:block;width:100%;box-sizing:border-box;margin:8px 0;padding:12px;font-size:18px;text-align:center;border:1.5px solid #185FA5;border-radius:10px;background:#fff;color:#0C447C"><button onclick="mnEntrar()" style="width:100%;padding:12px;font-size:16px;font-weight:600;border:1.5px solid #185FA5;border-radius:10px;background:#E6F1FB;color:#0C447C;cursor:pointer">Entrar</button><div style="color:#B42318;margin-top:8px">'+archEsc(msg)+'</div></div>')}
+function mnEntrar(){const k=(($('mn-pin')||{}).value||'').trim();if(k)mnCargar(k)}
+async function mnCargar(k){mnCaja('<div style="text-align:center;color:#5E5E5E">Cargando…</div>');
+  let r=null;try{r=await conTope(supa.rpc('gl_nexus_opn_datos',{p_clave:k}),10000)}catch(e){}
+  if(_mnNivel!==1)return; /* ya volvió atrás */
+  if(!r||r.error)return mnPin('No se pudo conectar. Revisa tu internet e intenta de nuevo.');
+  if(!r.data)return mnPin('PIN incorrecto. Tras 5 intentos fallidos se bloquea 15 minutos.');
+  try{localStorage.setItem('nexus_clave',k)}catch(e){}
+  _mnCli=(r.data.oportunidades||[]).filter(x=>x.estado==='en_curso'&&x.fase==='comercial'&&x.negocio==='Otro').map(x=>String(x.titulo||'').split(':')[0].trim()).filter(Boolean);
+  mnLista()}
+function mnLista(){mnVer(1);mnCaja(_mnCli.length?_mnCli.map((c,i)=>'<button onclick="mnCliente('+i+')" style="display:block;width:100%;max-width:318px;margin:0 auto 12px;padding:18px 10px;font:600 18px \'Segoe UI\',system-ui,sans-serif;background:#E6F1FB;border:1.5px solid #185FA5;border-radius:10px;color:#0C447C;cursor:pointer">'+archEsc(c)+'</button>').join(''):'<div style="text-align:center;color:#5E5E5E">No hay clientes en curso.</div>')}
+function mnCliente(i){const c=_mnCli[i];if(!c)return;mnVer(2);
+  const t=(y,x,color,size,peso)=>'<text x="159" y="'+y+'" text-anchor="middle" font-size="'+size+'" font-weight="'+peso+'" fill="'+color+'">'+x+'</text>';
+  let y=1,g='',fl='';const cajas=MN_PASOS.map((p,n)=>[(n+1)+'. '+p,n===0?'paso actual':'',n===0?['#FAEEDA','#854F0B','#633806','#854F0B']:['#E6F1FB','#185FA5','#0C447C','#185FA5']]);
+  cajas.push(['Clientes','postventa y referidos',['#E6F1FB','#185FA5','#0C447C','#185FA5']]);
+  cajas.forEach(([tit,sub,col],n)=>{const h=sub?60:48;
+    if(n){fl+='<path d="M159 '+(y-22)+'V'+(y-1)+'"/><path d="M153 '+(y-8)+'L159 '+(y-1)+'L165 '+(y-8)+'"/>'}
+    g+='<rect x="0" y="'+y+'" width="318" height="'+h+'" rx="10" fill="'+col[0]+'" stroke="'+col[1]+'" stroke-width="1.5"/>'+t(y+(sub?26:30),tit,col[2],18,600)+(sub?t(y+48,sub,col[3],15,400):'');
+    y+=h+22});
+  $('mn-nivel').innerHTML='<div style="color:#0C447C;font-size:20px;font-weight:600;text-align:center;margin:0 0 14px">'+archEsc(c)+'</div><svg viewBox="-2 0 322 '+(y-20)+'" style="display:block;width:100%;max-width:340px;height:auto;margin:0 auto;font-family:\'Segoe UI\',system-ui,sans-serif">'+g+'<g fill="none" stroke="#878787" stroke-width="2">'+fl+'</g></svg>'}
 function esCarlos(){return !!(user&&(user.rol==='administrador'||user.rol==='administracion'))}
 let _efe=[];
 /* Liquidación comisión comercial (Carlos 04-12): 3% del neto de DDC, Ateuro (Zuria/Cullinco) y EBLOOMS del mes, más los SPOT de otros clientes en línea aparte. Base por cliente: lo facturado o en proforma del período (Facturación y cobranza); si no hay, los servicios registrados en Kaptura. Pagado: transferencias de la cartola con categoría "Comisión asesor (Carlos Torres)" entre el 6 del mes y el 5 del mes siguiente (anticipo del 15 y saldo del 5) */
