@@ -174,51 +174,16 @@ input[type=date]::-webkit-calendar-picker-indicator{opacity:1;cursor:pointer}
 </section>
 
 <section class="screen" id="s-modneg">
-  <style>.mn-acc{background:#E6F1FB;border:1.5px solid #185FA5;border-radius:10px;overflow:hidden}#s-modneg .mn-acc{border-color:#185FA5!important}.mn-acc>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:center;box-sizing:border-box;min-height:54px;padding:6px 12px;text-align:center;color:#0C447C;font-size:18px;font-weight:600}.mn-acc>summary::-webkit-details-marker{display:none}.mn-acc[open]>summary{background:#C9DFF5;border-bottom:1px solid #185FA5}.mn-acc>div{padding:8px 14px 12px;color:#1F2937;font-size:14px;line-height:1.45;text-align:left}</style>
-  <button class="btn2" onclick="mnAtras()"><span class="tv">← Volver</span><span class="tp">← Atrás</span></button>
-  <div style="display:flex;align-items:center;justify-content:center;min-height:calc(100vh - 170px)">
-    <div style="width:100%;max-width:600px;background:#fff;border-radius:12px;padding:10px;box-sizing:border-box">
-      <svg id="mn-diag" viewBox="44 0 522 586" role="group" aria-label="Modelo de negocio: red y referidos, identificar, procesar, transformar en negocio, logística y tecnología, Kaptura, clientes e inteligencia de mercado" style="display:block;width:100%;height:auto;max-height:calc(100vh - 170px);font-family:'Segoe UI',system-ui,-apple-system,Arial,sans-serif">
-      <defs><linearGradient id="mn-gris" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F7F7F7"/><stop offset="1" stop-color="#EEEEEE"/></linearGradient></defs>
-      <rect x="80" y="5" width="318" height="66" rx="10" fill="url(#mn-gris)" stroke="#5E5E5E" stroke-width="1.5"/>
-      <text x="239" y="32" text-anchor="middle" font-size="18" font-weight="600" fill="#6B6B6B">Red, operación y referidos</text>
-      <text x="239" y="57" text-anchor="middle" font-size="16" font-weight="400" fill="#5E5E5E">donde aparecen los dolores</text>
-      <rect x="80" y="101" width="318" height="66" rx="10" fill="#E6F1FB" stroke="#185FA5" stroke-width="1.5"/>
-      <text x="239" y="129" text-anchor="middle" font-size="18" font-weight="600" fill="#0C447C">1. Identificar</text>
-      <text x="239" y="153" text-anchor="middle" font-size="16" font-weight="400" fill="#185FA5">ideas</text>
-      <rect x="80" y="197" width="318" height="66" rx="10" fill="#E6F1FB" stroke="#185FA5" stroke-width="1.5"/>
-      <text x="239" y="225" text-anchor="middle" font-size="18" font-weight="600" fill="#0C447C">2. Procesar y</text><text x="239" y="249" text-anchor="middle" font-size="18" font-weight="600" fill="#0C447C">transformar en negocio</text>
-      <g onclick="mnClientes()" style="cursor:pointer" role="button" tabindex="0" aria-label="Logística: ver clientes" onkeydown="if(event.key==='Enter')mnClientes()"><rect x="80" y="293" width="153.5" height="66" rx="10" fill="#E6F1FB" stroke="#185FA5" stroke-width="1.5"/>
-      <text x="156.75" y="332" text-anchor="middle" font-size="18" font-weight="600" fill="#0C447C">Logística</text></g>
-      <rect x="244.5" y="293" width="153.5" height="66" rx="10" fill="#E6F1FB" stroke="#185FA5" stroke-width="1.5"/>
-      <text x="321.25" y="332" text-anchor="middle" font-size="18" font-weight="600" fill="#0C447C">Tecnología</text>
-      <rect x="80" y="372" width="318" height="49" rx="10" fill="#EFEFEF" stroke="#5E5E5E" stroke-width="1.5"/>
-      <text x="239" y="402" text-anchor="middle" font-size="16" font-weight="400" fill="#5E5E5E">Kaptura: columna de ambas</text>
-      <rect x="80" y="459" width="318" height="71" rx="10" fill="#E6F1FB" stroke="#185FA5" stroke-width="1.5"/>
-      <text x="239" y="488" text-anchor="middle" font-size="18" font-weight="600" fill="#0C447C">Clientes</text>
-      <text x="239" y="512" text-anchor="middle" font-size="16" font-weight="400" fill="#185FA5">postventa y referidos</text>
-      <rect x="425" y="165" width="129" height="166" rx="10" fill="#FAEEDA" stroke="#854F0B" stroke-width="1.5"/>
-      <text x="489.5" y="220" text-anchor="middle" font-size="18" font-weight="600" fill="#633806">Inteligencia</text>
-      <text x="489.5" y="247" text-anchor="middle" font-size="18" font-weight="600" fill="#633806">de mercado</text>
-      <text x="489.5" y="295" text-anchor="middle" font-size="16" font-weight="400" fill="#854F0B">tocar y abrir</text>
-      <text x="285" y="572" text-anchor="middle" font-size="16" font-weight="400" fill="#959595">cada referido vuelve a partir el ciclo</text>
-      <g fill="none" stroke="#878787" stroke-width="2">
-      <path d="M239 71V99"/><path d="M233 92L239 99L245 92"/>
-      <path d="M239 167V195"/><path d="M233 188L239 195L245 188"/>
-      <path d="M159.5 263V291"/><path d="M153.5 284L159.5 291L165.5 284"/>
-      <path d="M318.5 263V291"/><path d="M312.5 284L318.5 291L324.5 284"/>
-      <path d="M239 421V457"/><path d="M233 450L239 457L245 450"/>
-      <path d="M80 495H55.5V38H77"/>
-      <path d="M70 32L77 38L70 44"/>
-      <path d="M398 495H489.5V333"/>
-      <path d="M483.5 340L489.5 333L495.5 340"/>
-      <path d="M425 182H414V134H400"/>
-      <path d="M407 128L400 134L407 140"/>
-      <path d="M425 230H400"/>
-      <path d="M407 224L400 230L407 236"/>
-      </g></svg>
-      <div id="mn-nivel" style="display:none;font-family:'Segoe UI',system-ui,-apple-system,Arial,sans-serif;padding:8px 0"></div>
-    </div>
+  <style>#s-modneg .nx{background:#F5F6FA;color:#0C2244;border-radius:16px;padding:14px;margin-top:10px;font-family:'DM Sans',system-ui,sans-serif;text-align:left}#s-modneg .nx-miga{color:#4A6080;font-size:13px;margin:0 0 10px}#s-modneg details{margin:0;padding:0;border:0}#s-modneg summary{list-style:none;cursor:pointer}#s-modneg summary::-webkit-details-marker{display:none}#s-modneg .nx-flujo{display:flex;flex-direction:column;gap:6px}#s-modneg .nx-fl{align-self:center;color:#4A6080;font-weight:800;line-height:1}#s-modneg .nx-fl::before{content:'\2193'}#s-modneg .nx-par{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:start}#s-modneg .nx-caja{background:#E3E8F2;border-radius:12px;text-align:center;min-width:0}#s-modneg .nx-caja.nx-gris{background:#D5DCE9}#s-modneg .nx-caja.nx-oro{background:#C9A55B}#s-modneg .nx-caja>summary{padding:10px 6px}#s-modneg .nx-caja>summary b{display:block;font-size:15px}#s-modneg .nx-caja>summary small{display:block;font-size:12px;color:#4A6080}#s-modneg .nx-caja.nx-oro>summary small{color:#0C2244}#s-modneg .nx-caja[open]>summary{background:rgba(12,34,68,.13);border-radius:12px 12px 0 0}#s-modneg .nx-caja>div{background:#fff;margin:4px;border-radius:8px;padding:8px;font-size:13px}#s-modneg .nx-h{font-size:17px;font-weight:800;margin:18px 0 8px}#s-modneg .nx-cab{display:none}#s-modneg .nx-fila{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-bottom:12px}#s-modneg .nx-cli{display:block;box-sizing:border-box;width:100%;background:#E3E8F2;color:#0C2244;border:0;border-radius:14px;padding:14px;text-align:left;font-family:inherit;cursor:pointer}#s-modneg .nx-cli b{display:block;font-size:17px}#s-modneg .nx-cli small{display:block;font-size:12px;color:#4A6080;margin-top:4px}#s-modneg .nx-fila.cerrada>.nx-col{display:none}#s-modneg .nx-col{background:#fff;border:1px solid #D5DCE9;border-radius:14px;padding:8px;min-width:0}#s-modneg .nx-amb{font-size:13px;font-weight:800;text-align:center;border-radius:8px;padding:5px;margin-bottom:8px}#s-modneg .nx-it{background:#F5F6FA;border:1px solid #D5DCE9!important;border-radius:10px;margin-bottom:6px;overflow:hidden}#s-modneg .nx-it:last-child{margin-bottom:0}#s-modneg .nx-it>summary{position:relative;padding:9px 28px 9px 12px;font-size:14px;line-height:1.3}#s-modneg .nx-it>summary::after{content:'\203A';position:absolute;right:11px;top:50%;transform:translateY(-55%);font-size:20px;line-height:1}#s-modneg .nx-it[open]>summary{background:#D5DCE9;font-weight:700}#s-modneg .nx-it[open]>summary::after{transform:translateY(-55%) rotate(90deg)}#s-modneg .nx-it>div{background:#fff;padding:8px 12px;font-size:13px;line-height:1.45;overflow-wrap:anywhere}#s-modneg .nx-sd{color:#4A6080}#s-modneg .nx-vacio{display:flex;align-items:center;justify-content:center;text-align:center;color:#4A6080;font-size:13px;min-height:48px}#s-modneg .nx-btn{display:block;width:100%;margin-top:6px;padding:9px;border:0;border-radius:8px;background:#0C2244;color:#fff;font:600 13px 'DM Sans',system-ui,sans-serif;cursor:pointer}#s-modneg .nx-pin{display:block;width:100%;box-sizing:border-box;margin:8px 0 0;padding:10px;font-size:17px;text-align:center;border:1px solid #D5DCE9;border-radius:10px;background:#fff;color:#0C2244}#s-modneg .nx-lema{display:none;background:#D5DCE9;border-radius:12px;text-align:center;font-weight:700;font-size:14px;padding:14px;margin-bottom:12px}#s-modneg .nx-org{background:#E3E8F2;border-radius:12px}#s-modneg .nx-org>summary{position:relative;padding:14px 32px 14px 14px}#s-modneg .nx-org>summary b{font-size:16px;margin-right:14px}#s-modneg .nx-org>summary small{color:#4A6080;font-size:12px}#s-modneg .nx-org>summary::after{content:'\203A';position:absolute;right:14px;top:50%;transform:translateY(-55%);font-size:22px}#s-modneg .nx-org[open]>summary{background:#D5DCE9;border-radius:12px 12px 0 0}#s-modneg .nx-org[open]>summary::after{transform:translateY(-55%) rotate(90deg)}#s-modneg .nx-org>div{padding:10px 14px}body.pc #s-modneg .nx{padding:20px}body.pc #s-modneg .nx-flujo{flex-direction:row;align-items:flex-start;gap:8px}body.pc #s-modneg .nx-fl{align-self:auto;margin-top:18px}body.pc #s-modneg .nx-fl::before{content:'\2192'}body.pc #s-modneg .nx-f1{flex:1.2}body.pc #s-modneg .nx-f2{flex:1}body.pc #s-modneg .nx-f3{flex:1.5}body.pc #s-modneg .nx-par{flex:2}body.pc #s-modneg .nx-cab,body.pc #s-modneg .nx-fila{grid-template-columns:minmax(0,.75fr) repeat(3,minmax(0,1fr));gap:10px}body.pc #s-modneg .nx-cab{display:grid;margin-bottom:10px;align-items:center}body.pc #s-modneg .nx-cab>div{border-radius:12px;padding:11px;text-align:center;font-weight:800;font-size:16px}body.pc #s-modneg .nx-col>.nx-amb{display:none}body.pc #s-modneg .nx-col>.nx-vacio{height:100%}body.pc #s-modneg .nx-lema{display:block}</style>
+  <button class="btn2" onclick="atras()"><span class="tv">← Volver</span><span class="tp">← Atrás</span></button>
+  <div class="nx"><div class="nx-miga">Intranet / Modelo de negocio</div>
+    <div class="nx-flujo"><details class="nx-caja nx-gris nx-f1"><summary><b>Inteligencia de mercado</b><small>fuentes que alimentan</small></summary><div><button class="nx-btn" onclick="mnNexus('estudio')">Abrir temas de estudio</button></div></details><span class="nx-fl"></span><details class="nx-caja nx-f2"><summary><b>1. Identificar</b><small>ideas y oportunidades</small></summary><div><button class="nx-btn" onclick="mnNexus('opn')">Abrir la bandeja</button></div></details><span class="nx-fl"></span><details class="nx-caja nx-f3"><summary><b>2. Procesar y transformar</b><small>en negocio</small></summary><div><button class="nx-btn" onclick="mnNexus('pipe')">Abrir el pipeline</button></div></details><span class="nx-fl"></span><div class="nx-par"><details class="nx-caja nx-oro"><summary><b>Logística</b><small>operar o intermediar</small></summary><div>Los clientes están abajo.</div></details><details class="nx-caja "><summary><b>Tecnología</b><small>Black y complementos</small></summary><div><button class="nx-btn" onclick="mnNexus('oferta')">Abrir oferta y calculadora</button></div></details></div></div>
+    <div class="nx-h">Clientes por ámbito</div>
+    <div class="nx-cab"><b class="nx-sd">Cliente</b><div style="background:#C9A55B">Comercial</div><div style="background:#E3E8F2">Operacional</div><div style="background:#F1E6CC">Financiero</div></div>
+    <div id="nx-ej"></div>
+    <div id="nx-band"></div>
+    <div class="nx-lema">De lado sigues a un cliente · Hacia abajo ves un ámbito con todos los clientes</div>
+    <details class="nx-org"><summary><b>Organizacional</b><small>tu empresa: personas, procedimientos, accesos y sociedad</small></summary><div class="nx-sd">sin datos</div></details>
   </div>
 </section>
 
@@ -1681,52 +1646,63 @@ function expEdit(b,inf,key){const k=inf+'|'+key,n=_expN[k],t=n?n.texto:(_expD[k]
     box.innerHTML='<div class="expt" style="white-space:pre-wrap"></div><div style="font-size:11px;color:var(--muted);margin-top:4px">'+user.nombre+' · '+new Date().toLocaleDateString('es-CL')+'</div><button class="btn2" style="width:auto;margin:6px 0 0;padding:4px 10px;font-size:12px">✏️ Editar</button>';box.querySelector('.expt').textContent=v;box.querySelector('button').onclick=function(){expEdit(this,inf,key)};
     const ic=box.previousElementSibling&&box.previousElementSibling.querySelector('[title="Explicar la diferencia"]');if(ic){ic.textContent='💬';ic.title='Ver explicación'}}}
 /* Ingresos en efectivo: solo registro de ingresos, solo Carlos (administrador / Administración) (Carlos 06-11). El resultado interno los usa como venta; el contable no. */
-/* Modelo de negocio › Logística (Carlos 25-12): clientes en curso y sus 9 pasos. Solo LEE la bandeja GL Nexus (RPC gl_nexus_opn_datos con el PIN Nexus); ningún nombre ni clave va escrito aquí. */
-let _mnNivel=0,_mnCli=[],_mnAct=0,_mnInfo=[];
-const MN_CONTRATO=['Resumen de la necesidad','Costo','Propuesta','Condiciones y cobro','Firma'];
-const MN_PASOS=['Contrato o acuerdo','Proveedores','Validar papeles','Programar','Ejecutar con GPS','Cerrar con guía','Cobrar','Pagar al proveedor','Resultado'];
-function verModNeg(){if(!esCarlos())return;mnVer(0);ir('s-modneg')} /* solo navega */
-function mnVer(n){_mnNivel=n;$('mn-diag').style.display=n?'none':'block';$('mn-nivel').style.display=n?'block':'none';if(!n)$('mn-nivel').innerHTML='';window.scrollTo(0,0)}
-function mnAtras(){if(_mnNivel===3){const ab=$('mn-nivel').querySelectorAll('details[open]');if(ab.length){ab.forEach(d=>d.open=false);return}return mnCliente(_mnAct)}if(_mnNivel===2)return mnLista();if(_mnNivel===1)return mnVer(0);atras()}
-function mnCaja(h){$('mn-nivel').innerHTML='<div style="color:#0C447C;font-size:18px;font-weight:600;text-align:center;margin:0 0 14px">Logística · Clientes</div>'+h}
-function mnClientes(){if(!esCarlos())return;mnVer(1);let k=null;try{k=localStorage.getItem('nexus_clave')}catch(e){}if(k)mnCargar(k);else mnPin('')}
-function mnPin(msg){mnCaja('<div style="max-width:318px;margin:0 auto;text-align:center;color:#5E5E5E">PIN Nexus<input id="mn-pin" type="password" inputmode="numeric" autocomplete="off" onkeydown="if(event.key===\'Enter\')mnEntrar()" style="display:block;width:100%;box-sizing:border-box;margin:8px 0;padding:12px;font-size:18px;text-align:center;border:1.5px solid #185FA5;border-radius:10px;background:#fff;color:#0C447C"><button onclick="mnEntrar()" style="width:100%;padding:12px;font-size:16px;font-weight:600;border:1.5px solid #185FA5;border-radius:10px;background:#E6F1FB;color:#0C447C;cursor:pointer">Entrar</button><div style="color:#B42318;margin-top:8px">'+archEsc(msg)+'</div></div>')}
+/* Modelo de negocio (Carlos 26-12): flujo arriba, clientes por ámbito (Comercial, Operacional, Financiero) y Organizacional, colores de Somos B2B. Cada caja cerrada; se abre al tocar.
+   Solo LEE: fichas de contactos (contactos_clientes) y bandeja GL Nexus (RPC gl_nexus_opn_datos con el PIN Nexus); los datos se abren en las pantallas que ya existen. Ningún nombre ni clave va escrito aquí. */
+let _mnEj=[],_mnCli=[],_mnSeq=0;
+const MN_AMB=[['Comercial','#C9A55B',['Ficha y contactos','Acuerdo','Servicios y tarifas','Seguimiento','Oportunidades']],['Operacional','#E3E8F2',['Proveedor y sus papeles','Pedido','Viaje','Guía']],['Financiero','#F1E6CC',['Liquidación','Orden de compra','Factura y cobro','Pago al proveedor','Margen']]];
+const MN_PROF={DDC:()=>verProformaD()}; /* proforma / liquidación propia del cliente */
+function verModNeg(){if(!esCarlos())return;ir('s-modneg');mnEjemplo();mnClientes()} /* solo lee */
+function mnSin(nota){return '<span class="nx-sd">sin datos'+(nota?': '+nota:'')+'</span>'}
+function mnFila(nom,sub,cols,abierta){return '<div class="nx-fila'+(abierta?'':' cerrada')+'"><div class="nx-cli" role="button" tabindex="0" onclick="this.parentNode.classList.toggle(\'cerrada\')" onkeydown="if(event.key===\'Enter\')this.click()"><b>'+archEsc(nom)+'</b><small>'+sub+'</small></div>'+cols.join('')+'</div>'}
+function mnCol(a,cuerpo){return '<div class="nx-col"><div class="nx-amb" style="background:'+MN_AMB[a][1]+'">'+MN_AMB[a][0]+'</div>'+cuerpo+'</div>'}
+function mnItems(a,cont){return MN_AMB[a][2].map((t,n)=>'<details class="nx-it"><summary>'+t+'</summary><div>'+cont(t,n)+'</div></details>').join('')}
+/* cliente de ejemplo: clientes de TM que tienen ficha de contactos en Kaptura */
+async function mnEjemplo(){const box=$('nx-ej');box.innerHTML='<div class="nx-vacio">Cargando…</div>';
+  let r=null;try{r=await conTope(supa.from('contactos_clientes').select('cliente').eq('empresa',EMPRESA),10000)}catch(e){}
+  if(!r||r.error){box.innerHTML='<button class="nx-btn" onclick="mnEjemplo()">No se pudo cargar. Tocar para reintentar</button>';return}
+  _mnEj=[...new Set((r.data||[]).map(x=>x.cliente).filter(Boolean))].sort();
+  box.innerHTML=_mnEj.map((c,i)=>mnFila(c,'Logística · ejemplo',[0,1,2].map(a=>mnCol(a,mnItems(a,t=>mnEjItem(t,i)))),i===0)).join('')}
+function mnEjItem(t,i){const c=_mnEj[i],bt=(x,k)=>'<button class="nx-btn" onclick="mnAbrir(\''+k+'\','+i+')">'+x+'</button>';
+  if(t==='Ficha y contactos')return bt('Ver contactos','ctc');
+  if(t==='Servicios y tarifas')return bt('Ver tarifario','tar');
+  if(t==='Proveedor y sus papeles')return 'Proveedor: Transportes Madrid'+bt('Ver carpeta de arranque','carp');
+  if(t==='Pedido')return 'El día completo, con todos los clientes.'+bt('Ver servicios del día','sdia');
+  if(t==='Viaje')return bt('Ver resumen de viajes','rsv');
+  if(t==='Guía')return MN_PROF[c]?bt('Ver guías en la proforma','prof'):mnSin();
+  if(t==='Liquidación')return MN_PROF[c]?bt('Ver proforma y liquidación','prof'):mnSin();
+  if(t==='Orden de compra')return mnSin('todavía no hay una pantalla que las muestre');
+  if(t==='Factura y cobro')return 'Facturas por cobrar de todos los clientes.'+bt('Ver facturación y cobranza','cxc');
+  if(t==='Margen')return mnSin('falta el precio de GL Nexus');
+  return mnSin()}
+function mnAbrir(k,i){const c=_mnEj[i];if(!c||!esCarlos())return;
+  if(EMP_ACT!==EMPRESA){EMP_ACT=EMPRESA;document.body.classList.remove('global')} /* estos datos son de Transportes Madrid */
+  if(k==='ctc')verCtc(c);else if(k==='tar')verTarifa(c);else if(k==='carp')verCarp();else if(k==='sdia'){ir('s-sdia');sdAbrir('sdia-box')}
+  else if(k==='rsv')verResumenSvc(c);else if(k==='prof')MN_PROF[c]&&MN_PROF[c]();else if(k==='cxc')verCxc()}
+function mnNexus(p){try{sessionStorage.setItem('nexus_ir',p);sessionStorage.removeItem('nexus_desde')}catch(e){}location.href='nexus-comercial.html'}
+/* clientes en conversación: bandeja GL Nexus */
+function mnClientes(){if(!esCarlos())return;let k=null;try{k=localStorage.getItem('nexus_clave')}catch(e){}if(k)mnCargar(k);else mnPin('')}
+function mnPin(msg){$('nx-band').innerHTML='<div class="nx-col" style="text-align:center;margin-bottom:12px">Clientes en conversación: ingresa tu PIN Nexus<input id="mn-pin" class="nx-pin" type="password" inputmode="numeric" autocomplete="off" onkeydown="if(event.key===\'Enter\')mnEntrar()"><button class="nx-btn" onclick="mnEntrar()">Entrar</button><div style="color:#B42318;margin-top:6px">'+archEsc(msg)+'</div></div>'}
 function mnEntrar(){const k=(($('mn-pin')||{}).value||'').trim();if(k)mnCargar(k)}
-async function mnCargar(k){mnCaja('<div style="text-align:center;color:#5E5E5E">Cargando…</div>');
+async function mnCargar(k){const seq=++_mnSeq;$('nx-band').innerHTML='<div class="nx-vacio">Cargando…</div>';
   let r=null;try{r=await conTope(supa.rpc('gl_nexus_opn_datos',{p_clave:k}),10000)}catch(e){}
-  if(_mnNivel!==1)return; /* ya volvió atrás */
+  if(seq!==_mnSeq)return; /* ya se pidió de nuevo */
   if(!r||r.error)return mnPin('No se pudo conectar. Revisa tu internet e intenta de nuevo.');
   if(!r.data)return mnPin('PIN incorrecto. Tras 5 intentos fallidos se bloquea 15 minutos.');
   try{localStorage.setItem('nexus_clave',k)}catch(e){}
-  const nom=x=>String(x.titulo||'').split(':')[0].trim(),f=(r.data.oportunidades||[]).filter(x=>x.estado==='en_curso'&&x.fase==='comercial'&&x.negocio==='Otro'&&nom(x));
-  _mnCli=f.map(nom);_mnInfo=f.map(x=>mnLeer(x.descripcion)); /* se guarda solo lo que muestran las cajas, nunca los contactos */
+  const nom=x=>String(x.titulo||'').split(':')[0].trim();
+  _mnCli=(r.data.oportunidades||[]).filter(x=>x.estado==='en_curso'&&x.fase==='comercial'&&x.negocio==='Otro'&&nom(x)).map(x=>Object.assign({nom:nom(x),tit:String(x.titulo||'').split(':').slice(1).join(':').trim(),ficha:String(x.descripcion||'').trim(),paso:x.proximo_paso||'',fecha:x.proximo_fecha||''},mnLeer(x.descripcion)));
   mnLista()}
-function mnLista(){mnVer(1);mnCaja(_mnCli.length?_mnCli.map((c,i)=>'<button onclick="mnCliente('+i+')" style="display:block;width:100%;max-width:318px;margin:0 auto 12px;padding:18px 10px;font:600 18px \'Segoe UI\',system-ui,sans-serif;background:#E6F1FB;border:1.5px solid #185FA5;border-radius:10px;color:#0C447C;cursor:pointer">'+archEsc(c)+'</button>').join(''):'<div style="text-align:center;color:#5E5E5E">No hay clientes en curso.</div>')}
-/* cajas unidas con flechas, mismo formato del diagrama: [título, subtítulo, colores, acción al tocar] */
-const MN_AZUL=['#E6F1FB','#185FA5','#0C447C','#185FA5'],MN_AMBAR=['#FAEEDA','#854F0B','#633806','#854F0B'],MN_GRIS=['#EFEFEF','#5E5E5E','#5E5E5E','#5E5E5E'];
-function mnFlujo(titulo,cajas){
-  const t=(y,x,color,size,peso)=>'<text x="159" y="'+y+'" text-anchor="middle" font-size="'+size+'" font-weight="'+peso+'" fill="'+color+'">'+x+'</text>';
-  let y=1,g='',fl='';
-  cajas.forEach(([tit,sub,col,accion],n)=>{const h=sub?60:48;
-    if(n){fl+='<path d="M159 '+(y-22)+'V'+(y-1)+'"/><path d="M153 '+(y-8)+'L159 '+(y-1)+'L165 '+(y-8)+'"/>'}
-    const c='<rect x="0" y="'+y+'" width="318" height="'+h+'" rx="10" fill="'+col[0]+'" stroke="'+col[1]+'" stroke-width="1.5"/>'+t(y+(sub?26:30),tit,col[2],18,600)+(sub?t(y+48,sub,col[3],15,400):'');
-    g+=accion?'<g onclick="'+accion+'" style="cursor:pointer" role="button" tabindex="0" onkeydown="if(event.key===\'Enter\')'+accion+'">'+c+'</g>':c;
-    y+=h+22});
-  $('mn-nivel').innerHTML='<div style="color:#0C447C;font-size:20px;font-weight:600;text-align:center;margin:0 0 14px">'+titulo+'</div><svg viewBox="-2 0 322 '+(y-20)+'" style="display:block;width:100%;max-width:340px;height:auto;margin:0 auto;font-family:\'Segoe UI\',system-ui,sans-serif">'+g+'<g fill="none" stroke="#878787" stroke-width="2">'+fl+'</g></svg>'}
-function mnCliente(i){const c=_mnCli[i];if(!c)return;_mnAct=i;mnVer(2);
-  const cajas=MN_PASOS.map((p,n)=>[(n+1)+'. '+p,n===0?'paso actual':'',n===0?MN_AMBAR:MN_AZUL,n===0?'mnContrato()':'']);
-  cajas.push(['Clientes','postventa y referidos',MN_AZUL,'']);
-  mnFlujo(archEsc(c),cajas)}
-/* de la ficha se usan solo estas secciones de la descripción; el resto (contactos incluidos) no se muestra */
+function mnLista(){$('nx-band').innerHTML=_mnCli.length?_mnCli.map((c,i)=>mnFila(c.nom,'Logística · en conversación',[mnCol(0,mnItems(0,t=>mnCliItem(t,c))),mnCol(1,'<div class="nx-vacio">todavía sin viajes</div>'),mnCol(2,'<div class="nx-vacio">todavía sin movimientos</div>')],i===0)).join(''):'<div class="nx-vacio">No hay clientes en conversación.</div>'}
+function mnCliItem(t,c){const lista=l=>l&&l.length?l.map(x=>'<div>• '+archEsc(x)+'</div>').join(''):mnSin(),texto=x=>'<div style="white-space:pre-line">'+archEsc(x)+'</div>';
+  if(t==='Ficha y contactos')return c.ficha?texto(c.ficha):mnSin();
+  if(t==='Acuerdo')return lista(c.cond);
+  if(t==='Servicios y tarifas')return lista(c.prop);
+  if(t==='Seguimiento')return c.paso?texto(c.paso+(c.fecha?' · '+fCL(c.fecha):'')):mnSin();
+  return (c.tit?texto(c.tit):mnSin())+'<button class="nx-btn" onclick="mnNexus(\'opn\')">Abrir la bandeja</button>'}
+/* de la ficha, estas secciones alimentan Acuerdo y Servicios y tarifas */
 function mnLeer(t){const s={};let k=null;String(t||'').split(/\r?\n/).forEach(l=>{const m=l.match(/^\s*([A-ZÁÉÍÓÚÑ][A-ZÁÉÍÓÚÑ ]*?)\s*(\([^)]*\))?\s*:\s*$/);if(m){k=m[1];s[k]=[];return}if(!l.trim()){k=null;return}if(k)s[k].push(l.trim().replace(/^\d+[.)]\s*/,''))});
-  const bus=s['QUÉ BUSCAN']||[],des=s['DESTINOS']||[],qd=s['EN QUÉ QUEDÓ']||[];
-  return {nec:bus.concat(des.length?['Destinos:'].concat(des):[]),prop:qd.filter(l=>/tarifa/i.test(l)),cond:qd.filter(l=>/retorno|pago|cobro/i.test(l))}}
-function mnContrato(){const c=_mnCli[_mnAct];if(!c)return;mnVer(3);const d=_mnInfo[_mnAct]||{},datos=[d.nec,null,d.prop,d.cond,null];
-  const flecha='<svg width="14" height="22" viewBox="0 0 14 22" fill="none" stroke="#878787" stroke-width="2" style="display:block;margin:0 auto"><path d="M7 0V21"/><path d="M1 14L7 21L13 14"/></svg>';
-  const texto=l=>l&&l.length?l.map(x=>'<div style="margin-top:4px">'+(x==='Destinos:'?'<b>Destinos:</b>':'• '+archEsc(x))+'</div>').join(''):'<div style="margin-top:4px;color:#6B6B6B;text-align:center">Sin información</div>';
-  $('mn-nivel').innerHTML='<div style="color:#0C447C;font-size:20px;font-weight:600;text-align:center;margin:0 0 14px">'+archEsc(c)+' · Contrato o acuerdo</div><div style="max-width:360px;margin:0 auto">'
-    +MN_CONTRATO.map((p,n)=>'<details class="mn-acc"><summary>'+(n+1)+'. '+p+'</summary><div>'+texto(datos[n])+'</div></details>').join(flecha) /* cada caja muestra solo su título hasta que se toca (Carlos 25-12) */
-    +flecha+'<div style="background:#EFEFEF;border:1.5px solid #5E5E5E;border-radius:10px;box-sizing:border-box;min-height:54px;display:flex;align-items:center;justify-content:center;color:#5E5E5E;font-size:18px;font-weight:600">pasa a Proveedores</div></div>'}
+  const qd=s['EN QUÉ QUEDÓ']||[];
+  return {prop:qd.filter(l=>/tarifa/i.test(l)),cond:qd.filter(l=>/retorno|pago|cobro/i.test(l))}}
 function esCarlos(){return !!(user&&(user.rol==='administrador'||user.rol==='administracion'))}
 let _efe=[];
 /* Liquidación comisión comercial (Carlos 04-12): 3% del neto de DDC, Ateuro (Zuria/Cullinco) y EBLOOMS del mes, más los SPOT de otros clientes en línea aparte. Base por cliente: lo facturado o en proforma del período (Facturación y cobranza); si no hay, los servicios registrados en Kaptura. Pagado: transferencias de la cartola con categoría "Comisión asesor (Carlos Torres)" entre el 6 del mes y el 5 del mes siguiente (anticipo del 15 y saldo del 5) */
@@ -1874,9 +1850,10 @@ async function alertaSinReg(){const box=$('alerta-sinreg');if(!box)return;box.in
   }catch(e){}}
 // ═══ RESUMEN DE SERVICIOS (administradores): una fila por servicio; sin registrar al final en rojo (Carlos 31-10) ═══
 let rsvTit='',rsvFilas=[];
-function verResumenSvc(){if(!esAdmin())return;ir('s-rsv');const sel=$('rsv-q');
+function verResumenSvc(cli){if(!esAdmin())return;if(cli){rsvF={c:cli,p:'',a:'',d:''};window._rsvMn=true}else if(window._rsvMn){rsvF.c='';window._rsvMn=false} /* cli: abierto desde Modelo de negocio */ir('s-rsv');const sel=$('rsv-q');
   if(!sel.options.length){const ym=[];quincenas().forEach(x=>{const k=x.y+'-'+x.m;if(!ym.includes(k))ym.push(k)});sel.innerHTML=ym.map(k=>{const [y,m]=k.split('-').map(Number),qs=quincenas().filter(x=>x.y===y&&x.m===m);return '<optgroup label="'+MESES[m]+' '+y+'"><option value="'+y+'-'+m+'-0">'+MESES[m]+' '+y+' · mes completo</option>'+qs.slice().reverse().map(x=>'<option value="'+y+'-'+m+'-'+x.q+'">'+(x.q===1?'1ra':'2da')+' quincena '+MESES[m]+' '+y+'</option>').join('')+'</optgroup>'}).join('');
     const q0=quincenas()[0];sel.value=q0.y+'-'+q0.m+'-'+q0.q;sel.onchange=cargarResumenSvc} /* mes completo o quincena (Carlos 22-11) */
+  if(cli){const q0=quincenas()[0];sel.value=q0.y+'-'+q0.m+'-0'} /* desde Modelo de negocio: mes completo */
   cargarResumenSvc()}
 async function cargarResumenSvc(){const [y,m,q]=$('rsv-q').value.split('-').map(Number),d1=q===2?16:1,d2=q===1?15:new Date(y,m+1,0).getDate();
   const desde=y+'-'+String(m+1).padStart(2,'0')+'-'+String(d1).padStart(2,'0'),hasta=y+'-'+String(m+1).padStart(2,'0')+'-'+String(d2).padStart(2,'0');
