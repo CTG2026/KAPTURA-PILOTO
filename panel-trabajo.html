@@ -153,7 +153,7 @@ button.mn-caja span{color:#4F6156}
   <div id="cargando" class="empty" style="text-align:center;padding:40px">Cargando…</div>
 </main>
 <script>
-const VERSION=13;
+const VERSION=14;
 (function(){const v=new URLSearchParams(location.search).get('v');
   fetch('tablero-version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{if(j&&j.v>VERSION)location.replace(location.pathname+'?v='+j.v)}).catch(()=>{});
   if(String(v)!==String(VERSION))history.replaceState(null,'',location.pathname+'?v='+VERSION);
@@ -172,14 +172,14 @@ const AMBITOS=[
   ['GL Nexus','Oportunidades que entran',[['Bandeja de oportunidades','n:opn']]],
   ['Somos B2B','Modelo comercial, negocios y contactos',[['Modelo comercial','n:modelo'],['Pipeline','n:pipe'],['Red de contactos','n:red']]],
   ['Transportes Madrid','Pipeline comercial, en el menú',[['Abrir Kaptura','registro-tm.html']]],
-  ['Global Solutions','Pestaña Clientes',[['Abrir Global Solutions','global-solutions.html']]]]],
+  ['Global Solutions','En Kaptura, al entrar a la empresa',[['Abrir Kaptura','registro-tm.html']]]]],
  ['ope','Operacional',[
   ['Transportes Madrid','Servicios, GPS y documentos de equipos',[['Abrir Kaptura','registro-tm.html']]],
-  ['Global Solutions','Servicios, disponibilidad y flota',[['Abrir Global Solutions','global-solutions.html']]],
+  ['Global Solutions','Guías, rendimiento de combustible y documentos, al entrar a la empresa',[['Abrir Kaptura','registro-tm.html']]],
   ['GL Nexus','Proveedores y Torre de Control (la Torre muestra TM y GS, con filtro por empresa)',[['Abrir GL Nexus','gl-nexus.html']]]]],
  ['fin','Financiero',[
   ['Transportes Madrid','Facturación y cobranza, banco, cuentas por pagar, deudas y resultados',[['Abrir Kaptura','registro-tm.html']]],
-  ['Global Solutions','Liquidaciones, costos y resultados',[['Abrir Global Solutions','global-solutions.html']]],
+  ['Global Solutions','Cartolas, al entrar a la empresa',[['Abrir Kaptura','registro-tm.html']]],
   ['GL Nexus','Comisiones',[['Abrir GL Nexus','gl-nexus.html']]]]],
  ['org','Organizacional',[
   ['GL Nexus','Dirección, agenda y gestión interna',[['Abrir GL Nexus','gl-nexus.html'],['Gestión interna','f:gestion']]],
