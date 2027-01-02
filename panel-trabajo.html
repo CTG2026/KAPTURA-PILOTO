@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tablero de mando · Kaptura</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600;800;900&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<!-- Tablero de mando (Carlos 14-12-2026): mirada grande + 3 columnas (Puedo avanzar / Esperando a otro / En secuencia).
+     Tarjetas numeradas por prioridad (el número no cambia al cambiar de columna); al tocar se despliegan.
+     Editar trae "Pedir a Claude": el pedido queda en la cola (tablero_pedidos) y Claude lo revisa cuando Carlos lo pide en el chat;
+     en el PC también se puede abrir Claude de escritorio con la nota escrita.
+     Datos en Supabase (tablero_mirada, tablero_frentes, tablero_pedidos), cerrados al público: solo por RPC con el PIN Nexus.
+     No se escriben montos ni datos en este archivo (repo público).
+     v12 (Carlos 17-12-2026, opción B): arriba un botón por fase del modelo Nexus (Mercado, Comercial, Activación, Clientes) más Patrimonio y Gestión interna, con semáforo;
+     cada fase muestra sus tarjetas (3 columnas) y suma, sin moverlas, las oportunidades de la bandeja GL Nexus y la cartera Black; desde ahí se abre su pantalla en Nexus Comercial y se vuelve.
+     Al volver, el Tablero responde: qué cambió, qué te espera, tu próxima acción, qué está trabado y por quién. Abajo solo las prioridades de la semana. Cada tarjeta con dueño.
+     v13 (Carlos 25-12-2026): caja "Modelo de negocio GL Nexus" en el inicio: flujo y ámbitos (comercial, operacional, financiero, organizacional) separados por empresa. Solo abre pantallas que ya existen; no lee ni escribe datos nuevos. -->
+<style>
+:root{--bg:#F4F6F9;--surface:#FFFFFF;--surface2:#F1F4F8;--border:#DDE3EA;--text:#1E2B3A;--muted:#5B6B7D;--blue:#2563EB;--navy:#1F3A5F;--green:#1F7A3A;--greenbg:#DFF2E1;--amber:#9A5B00;--amberbg:#FFF3DC;--gray:#4B5563;--graybg:#ECEEF1}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--bg);color:var(--text);font-family:'DM Sans',system-ui,sans-serif;font-size:14px}
+.hdr{position:sticky;top:0;height:56px;background:var(--navy);color:#fff;display:flex;align-items:center;padding:0 20px;z-index:60;box-shadow:0 1px 4px rgba(0,0,0,.15)}
+.brand{font-weight:900;letter-spacing:.12em;font-size:13px;line-height:1.3}
+.hdr .right{margin-left:auto;display:flex;gap:16px;align-items:center;font-size:13px}
+.hdr a{color:#C9D6E8;text-decoration:underline;cursor:pointer}
+main{padding:18px 20px 40px;max-width:1280px;margin:0 auto}
+.mirada{background:#F2F2F2;border-radius:14px;padding:14px 18px;margin-bottom:14px}
+.mirada .l{color:var(--muted);font-size:13px}
+.mirada .t{font-size:20px;font-weight:800;margin:4px 0 6px}
+.mirada .r{color:var(--muted);font-size:13px}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:start}
+@media (max-width:760px){.cols{grid-template-columns:1fr}.hdr .right{gap:12px}.brand{font-size:12px}}
+.col{background:#fff;border:1px solid var(--border);border-radius:14px;padding:12px;min-height:120px}
+.ch{border-radius:10px;padding:9px 14px;font-weight:800;font-size:15px;margin-bottom:10px}
+.ch.avanzar{background:var(--greenbg);color:var(--green)}.ch.esperando{background:var(--amberbg);color:var(--amber)}.ch.secuencia{background:var(--graybg);color:var(--gray)}
+.card{background:#fff;border:1px solid var(--border);border-radius:12px;margin-bottom:10px}
+.card>summary{list-style:none;cursor:pointer;padding:12px 14px}
+.card>summary::-webkit-details-marker{display:none}
+.card .tt{display:flex;align-items:baseline;gap:10px;font-weight:800;font-size:16px}
+.card .n{color:var(--muted);font-size:13px;font-weight:800;min-width:16px}
+.card .tt .lap{margin-left:auto;padding:0 4px;color:var(--muted);font-size:15px;font-weight:600;cursor:pointer} /* Lápiz (Carlos 16-12, v10): edita título y próxima acción sin abrir la tarjeta */
+.card .pa{color:var(--muted);font-size:13px;margin-top:4px;line-height:1.35;white-space:pre-line}
+.card[open]{border-color:#B8C4D3;box-shadow:0 2px 8px rgba(31,58,95,.08)}
+.card[open]>summary{background:#E8F0FB;border-radius:11px 11px 0 0;border-bottom:1px solid #C9D6E8} /* cabecera abierta en otro tono para ver dónde contraer (regla Carlos 14-12) */
+.grp .gn{color:var(--muted);font-size:12px;font-weight:700;margin-top:4px}
+.grp .gn .gl{display:flex;gap:8px;padding:5px 0;line-height:1.35}.grp .gn .gl+.gl{border-top:1px solid var(--border)}.grp .gn .gnn{min-width:28px;font-weight:800;color:var(--navy)}
+.grp[open] .gn{display:none} /* Grupo (Carlos 16-12, v9): cerrado muestra una fila numerada por tarjeta; abierto se oculta porque las tarjetas se ven debajo */
+.grp[open]>summary{background:#D3E2F5;border-bottom-color:#B3C8E3} /* grupo abierto un tono más fuerte que la tarjeta abierta */
+.gbody{padding:10px 10px 2px;background:#F7F9FC;border-radius:0 0 11px 11px}
+.gbody .card{margin-bottom:8px}
+.chip{display:inline-block;font-size:11px;font-weight:800;border-radius:999px;padding:2px 8px;margin:6px 6px 0 0}
+.chip.pend{background:var(--amberbg);color:var(--amber)}.chip.nueva{background:#E3EDFF;color:var(--blue)}
+.det{padding:0 14px 12px;border-top:1px solid var(--surface2)}
+.det .k{font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-top:10px}
+.det .v{white-space:pre-line;line-height:1.4;margin-top:2px}
+.det .v.vac{color:#9AA5B1;font-style:italic}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.btn{background:var(--blue);color:#fff;border:none;border-radius:8px;padding:8px 12px;font:800 13px 'DM Sans',sans-serif;cursor:pointer}
+.btn.sec{background:var(--surface2);color:var(--navy);border:1px solid var(--border)}
+.btn.cl{background:#C15F3C}
+.btn:disabled{opacity:.5;cursor:default}
+.ped{border:1px solid var(--border);border-radius:10px;padding:8px 10px;margin-top:8px;background:#FAFBFC}
+.ped .h{display:flex;gap:8px;align-items:center;font-size:12px;color:var(--muted)}
+.ped .tx{white-space:pre-line;margin-top:4px}
+.ped .rs{white-space:pre-line;margin-top:6px;padding-top:6px;border-top:1px dashed var(--border)}
+.est{font-size:11px;font-weight:800;border-radius:999px;padding:1px 8px}
+.est.pendiente{background:var(--amberbg);color:var(--amber)}.est.en_curso{background:#E3EDFF;color:var(--blue)}.est.resuelto{background:var(--greenbg);color:var(--green)}.est.espera_ok{background:#FDE2E2;color:#9B2C2C}
+.empty{color:var(--muted);font-size:13px;padding:6px 2px}
+.lock{max-width:360px;margin:60px auto;background:#fff;border:1px solid var(--border);border-radius:14px;padding:22px;text-align:center}
+.lock h1{font-size:20px;font-weight:900;margin-bottom:6px}.lock p{color:var(--muted);margin-bottom:12px}
+.modal{position:fixed;inset:0;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;z-index:100;padding:12px}
+.modal>div{background:#fff;border-radius:14px;width:min(560px,100%);max-height:92vh;display:flex;flex-direction:column}
+.mhd{display:flex;align-items:center;padding:14px 16px;border-bottom:1px solid var(--border);font-weight:900;font-size:16px}
+.mhd a{margin-left:auto;color:var(--muted);font-size:13px;font-weight:600;cursor:pointer;text-decoration:underline}
+.mbd{padding:6px 16px 12px;overflow-y:auto}
+.mft{padding:12px 16px;border-top:1px solid var(--border);display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+label{display:block;margin-top:10px;font-size:12px;font-weight:800;color:var(--muted)}
+label input,label textarea,label select{display:block;width:100%;margin-top:4px;padding:9px 10px;border:1px solid #CBD5E1;border-radius:8px;font:400 14px 'DM Sans',sans-serif;color:var(--text);background:#fff}
+.nota{margin-top:14px;padding:10px 12px;border:1px solid #F0C9B8;background:#FFF7F3;border-radius:10px}
+.nota .b{font-weight:800;font-size:13px;color:#8A3B1E}
+.nota .s{font-size:12px;color:var(--muted);margin-top:2px}
+.msg{margin-top:8px;font-size:13px;font-weight:700;min-height:18px}
+/* Puntos tocables (Carlos 15-12): en la tarjeta, cada punto de Depende de y Qué viene se toca y abre una ventana grande para editarlo */
+.pr{display:flex;gap:8px;align-items:flex-start;padding:6px 8px;margin-top:4px;border:1px solid var(--surface2);border-radius:8px;background:#fff;cursor:pointer}
+.pr:hover{background:#F2F6FC;border-color:#C9D6E8}
+.pr .pn{min-width:20px;font-weight:800;color:var(--navy)}
+.pr .tx{flex:1;line-height:1.4;white-space:pre-line}
+.btn.add{margin-top:6px;padding:6px 10px;font-size:12px}
+.btn.del{background:#fff;color:#9B2C2C;border:1px solid #E8B4B4;margin-right:auto}
+textarea.big{display:block;width:100%;margin-top:8px;padding:10px;border:1px solid #CBD5E1;border-radius:8px;font:400 15px 'DM Sans',sans-serif;color:var(--text);background:#fff;min-height:200px;resize:vertical}
+/* Paleta verde salvia (Carlos 16-12, v8): solo tarjetas abiertas, colores de su captura de WhatsSnap. Cabecera abierta en otro tono que el contenido; grupo abierto un tono más fuerte. Tarjetas cerradas, PIN y ventanas de edición sin cambio. */
+.card[open]{background:#FCFDE7;color:#1B3228;border-color:#C9CFB0;box-shadow:0 2px 8px rgba(27,50,40,.10)}
+.card[open]>summary{background:#D9DDC5;border-bottom-color:#C9CFB0}
+.grp[open]>summary{background:#BDC676;border-bottom-color:#A9B25F}
+.grp[open]>.gbody{background:#FCFDE7}
+.card[open]>.det{border-top-color:#D9DDC5}
+.card[open]>.det .k,.card[open]>.det .v.vac{color:#8A9C90}
+.card[open]>.det .pr{background:#D8E2B6;border-color:#C9D4A0;border-radius:10px}
+.card[open]>.det .pr:hover{background:#CDD8A6;border-color:#BDC676}
+.card[open]>.det .pr .pn{color:#1B3228}
+.card[open]>.det .ped{background:#FCFDE7;border-color:#D9DDC5}
+.card[open]>.det .btns .btn:not(.sec){background:linear-gradient(90deg,#DACE91,#C4B775);color:#1B3228}
+.card[open]>.det .btn.sec{background:#fff;color:#1B3228;border:1px solid #B8B9A6}
+/* v12 (Carlos 17-12): fases con semáforo, bloque Al volver y prioridades de la semana */
+.fases{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin-bottom:14px}
+@media (max-width:980px){.fases{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:520px){.fases{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* v13: modelo de negocio */
+.mn-open{display:block;width:100%;text-align:left;background:#D9DDC5;border:1px solid #C9CFB0;border-radius:12px;padding:14px 16px;margin-bottom:14px;cursor:pointer;font-family:'DM Sans',sans-serif;color:#1B3228;font-weight:900;font-size:16px}
+.mn-open span{display:block;font-weight:600;font-size:12px;color:#4F6156;margin-top:3px}
+.mn-flujo{display:flex;flex-direction:column;align-items:stretch;max-width:560px;margin:0 auto 14px}
+.mn-caja{background:#fff;border:1px solid var(--border);border-radius:12px;padding:12px 14px;text-align:center;font-family:'DM Sans',sans-serif;font-weight:900;font-size:15px;color:var(--text)}
+.mn-caja span{display:block;font-weight:600;font-size:12px;color:var(--muted);margin-top:3px}
+button.mn-caja{cursor:pointer;background:#D8E2B6;border-color:#BDC676;color:#1B3228}
+button.mn-caja span{color:#4F6156}
+.mn-fl{text-align:center;color:var(--muted);font-weight:900;line-height:1.6}
+.mn-lineas{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mn-base{margin-top:8px;background:#FCFDE7}
+.mn-emp{padding-top:4px}
+.mn-emp .btns{margin-top:6px}
+.fb{background:#fff;border:1px solid var(--border);border-radius:12px;padding:10px 12px;text-align:left;cursor:pointer;font-family:'DM Sans',sans-serif;color:var(--text)}
+.fb:hover{border-color:#BDC676;background:#FCFDE7}
+.fb .fn{display:flex;align-items:center;gap:8px;font-weight:900;font-size:15px}
+.fb .fl{color:var(--muted);font-size:12px;margin-top:4px;line-height:1.35}
+.sem{width:12px;height:12px;border-radius:50%;flex:none;border:1px solid rgba(0,0,0,.12)}
+.sem.v{background:#3FA34D}.sem.a{background:#E0A526}.sem.r{background:#D64545}
+.sec-t{font-weight:900;font-size:15px;margin:14px 2px 8px;color:var(--navy)}
+.av .det .li{padding:5px 0;line-height:1.4;border-top:1px solid #E9EDD8;cursor:pointer}.av .det .li:first-of-type{border-top:0}
+.av .det .li .s{color:#8A9C90;font-size:12px}
+.fhd{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.fhd h2{font-size:20px;font-weight:900;display:flex;align-items:center;gap:8px}
+.suma{background:#fff;border:1px solid var(--border);border-radius:12px;padding:10px 14px;margin-bottom:12px}
+.suma .k{font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-top:6px}
+.suma .o{padding:5px 0;border-top:1px solid var(--surface2);line-height:1.35}.suma .o:first-of-type{border-top:0}
+.suma .o .s{color:var(--muted);font-size:12px}
+.chip.due{background:var(--graybg);color:var(--gray)}.chip.trab{background:#FDE2E2;color:#9B2C2C}
+.prio{max-width:760px}
+</style>
+</head>
+<body>
+<div class="hdr"><div class="brand">KAPTURA · TABLERO DE MANDO <span id="ver" style="font-size:11px;font-weight:600;opacity:.6"></span></div><div class="right"><a onclick="refrescar()" title="Carga la última versión publicada">↻ Actualizar</a><a onclick="volver()">← Volver</a></div></div>
+<main>
+  <div id="lock" class="lock" style="display:none"><h1>PIN Nexus</h1><p>Ingresa tu PIN. Este equipo lo recordará.</p>
+    <input id="k-in" type="password" inputmode="numeric" maxlength="12" autocomplete="current-password" style="width:100%;padding:12px;border:1px solid #CBD5E1;border-radius:10px;font:700 16px 'DM Sans';text-align:center" onkeydown="if(event.key==='Enter')entrar()">
+    <button class="btn" style="width:100%;margin-top:10px;padding:12px;font-size:15px" onclick="entrar()">Entrar</button>
+    <div id="k-err" style="color:#D64545;font-weight:700;margin-top:10px;min-height:20px"></div></div>
+  <div id="app" style="display:none">
+    <div class="mirada" id="mirada"></div>
+    <div id="top"></div>
+    <div class="cols" id="cols"></div>
+  </div>
+  <div id="cargando" class="empty" style="text-align:center;padding:40px">Cargando…</div>
+</main>
+<script>
+const VERSION=13;
+(function(){const v=new URLSearchParams(location.search).get('v');
+  fetch('tablero-version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{if(j&&j.v>VERSION)location.replace(location.pathname+'?v='+j.v)}).catch(()=>{});
+  if(String(v)!==String(VERSION))history.replaceState(null,'',location.pathname+'?v='+VERSION);
+  document.addEventListener('DOMContentLoaded',()=>{const e=document.getElementById('ver');if(e)e.textContent='v'+VERSION})})();
+const SUPA_URL='https://aqunzrukuruwzwywnurq.supabase.co';
+const SUPA_KEY='sb_publishable_70t9UxFlcqYDj7AMybsrHg__IMGNA8C';
+const $=id=>document.getElementById(id);
+const esc=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const COLS=[['avanzar','▷ Puedo avanzar'],['esperando','◷ Esperando a otro'],['secuencia','→ En secuencia']];
+const EST={pendiente:'Pendiente',en_curso:'En curso',resuelto:'Resuelto',espera_ok:'Espera tu OK'};
+const ES_PC=window.matchMedia&&window.matchMedia('(hover:hover) and (pointer:fine)').matches;
+let D=null,_sb=null;const ABIERTOS=new Set(['av']);
+/* v13: ámbitos del modelo. [clave, nombre, [[empresa, qué hay, [[texto del botón, destino]]]]]. Destino: 'n:pantalla' de Nexus Comercial, 'f:fase' del Tablero o una página. Cada empresa va en su bloque. */
+const AMBITOS=[
+ ['com','Comercial',[
+  ['GL Nexus','Oportunidades que entran',[['Bandeja de oportunidades','n:opn']]],
+  ['Somos B2B','Modelo comercial, negocios y contactos',[['Modelo comercial','n:modelo'],['Pipeline','n:pipe'],['Red de contactos','n:red']]],
+  ['Transportes Madrid','Pipeline comercial, en el menú',[['Abrir Kaptura','registro-tm.html']]],
+  ['Global Solutions','Pestaña Clientes',[['Abrir Global Solutions','global-solutions.html']]]]],
+ ['ope','Operacional',[
+  ['Transportes Madrid','Servicios, GPS y documentos de equipos',[['Abrir Kaptura','registro-tm.html']]],
+  ['Global Solutions','Servicios, disponibilidad y flota',[['Abrir Global Solutions','global-solutions.html']]],
+  ['GL Nexus','Proveedores y Torre de Control (la Torre muestra TM y GS, con filtro por empresa)',[['Abrir GL Nexus','gl-nexus.html']]]]],
+ ['fin','Financiero',[
+  ['Transportes Madrid','Facturación y cobranza, banco, cuentas por pagar, deudas y resultados',[['Abrir Kaptura','registro-tm.html']]],
+  ['Global Solutions','Liquidaciones, costos y resultados',[['Abrir Global Solutions','global-solutions.html']]],
+  ['GL Nexus','Comisiones',[['Abrir GL Nexus','gl-nexus.html']]]]],
+ ['org','Organizacional',[
+  ['GL Nexus','Dirección, agenda y gestión interna',[['Abrir GL Nexus','gl-nexus.html'],['Gestión interna','f:gestion']]],
+  ['Transportes Madrid','Tareas de hoy, en el inicio',[['Abrir Kaptura','registro-tm.html']]],
+  ['Global Solutions','Tareas de hoy, al entrar a la empresa',[['Abrir Kaptura','registro-tm.html']]]]]];
+/* v12: fases del modelo Nexus. [clave, nombre, pantalla en Nexus Comercial, texto del botón] */
+const FASES=[['mercado','Mercado','notas','Notas de mercado'],['comercial','Comercial','red','Red de contactos'],['activacion','Activación','pipe','Pipeline'],['clientes','Clientes','pipe','Pipeline'],['patrimonio','Patrimonio'],['gestion','Gestión interna']];
+const FNOM=Object.fromEntries(FASES.map(f=>[f[0],f[1]]));
+const CART_F={Identificada:'mercado',Contactada:'comercial',Calificada:'activacion',Propuesta:'activacion','Negociación':'activacion',Ganada:'clientes',Facturando:'clientes'}; /* etapas de la cartera Black traducidas a fases */
+const OPN_ET=['','Identificado','Investigado','Contactado','Reunión','Cotizado','Negociación','Ganado / Perdido'];
+let FASE=null;
+/* Última visita (para "Qué cambió"): se toma como visita anterior la de hace más de 30 minutos */
+const VISITA=(()=>{let v={};try{v=JSON.parse(localStorage.getItem('tablero_visita')||'{}')}catch(e){}const ahora=Date.now();
+  if(!v.ult||ahora-v.ult>1800000){v.prev=v.ult||null;v.ult=ahora}else v.ult=ahora;
+  try{localStorage.setItem('tablero_visita',JSON.stringify(v))}catch(e){}return v.prev})();
+try{const f=sessionStorage.getItem('tablero_fase');if(f)FASE=f;sessionStorage.removeItem('tablero_fase');sessionStorage.removeItem('nexus_desde')}catch(e){}
+function sb(){return _sb||(_sb=window.supabase.createClient(SUPA_URL,SUPA_KEY))}
+function getK(){try{return localStorage.getItem('nexus_clave')}catch(e){return null}} /* mismo PIN Nexus que recuerda Nexus Comercial */
+function volver(){location.href='registro-tm.html'}
+function refrescar(){fetch('tablero-version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{const v=(j&&j.v>VERSION)?j.v:VERSION;location.replace(location.pathname+'?v='+v+'&t='+Date.now())}).catch(()=>location.reload())}
+const fDT=s=>{if(!s)return '';const d=new Date(s);return d.toLocaleDateString('es-CL',{day:'2-digit',month:'2-digit'})+' '+d.toLocaleTimeString('es-CL',{hour:'2-digit',minute:'2-digit'})};
+
+async function cargar(k){
+  try{const r=await sb().rpc('tablero_datos',{p_clave:k});if(r.error)throw r.error;if(!r.data)return false;D=r.data;return true}
+  catch(e){return null}}
+function pedirClave(msg){$('cargando').style.display='none';$('app').style.display='none';$('lock').style.display='block';$('k-err').textContent=msg||'';setTimeout(()=>$('k-in').focus(),50)}
+async function entrar(){const k=$('k-in').value.trim();if(!k)return;$('k-err').textContent='Verificando…';
+  const ok=await cargar(k);
+  if(ok===true){try{localStorage.setItem('nexus_clave',k)}catch(e){}mostrar()}
+  else if(ok===false)$('k-err').textContent='PIN incorrecto. Tras 5 intentos fallidos se bloquea 15 minutos.';
+  else $('k-err').textContent='No se pudo conectar. Revisa tu internet e intenta de nuevo.'}
+function mostrar(){$('cargando').style.display='none';$('lock').style.display='none';$('app').style.display='block';pintar()}
+async function recargar(){const ok=await cargar(getK());if(ok===true)pintar();else if(ok===false)pedirClave('Vuelve a ingresar tu PIN.')}
+
+function pedidosDe(id){return ((D&&D.pedidos)||[]).filter(p=>p.frente_id===id)}
+function campo(k,v){return '<div class="k">'+k+'</div><div class="v'+(v?'':' vac')+'">'+(v?esc(v):'Por completar')+'</div>'}
+/* Pedidos resueltos (Carlos 15-12): un pedido resuelto sigue a la vista hasta que Carlos abre la tarjeta y lee la respuesta; desde la siguiente actualización ya no se muestra. Queda guardado en tablero_pedidos. */
+const aLaVista=p=>!(p.estado==='resuelto'&&(p.visto||!p.respuesta));
+function tarjeta(f){const ps=pedidosDe(f.id),pv=ps.filter(aLaVista),pend=ps.filter(p=>p.estado==='pendiente'||p.estado==='en_curso').length,nuevas=ps.filter(p=>p.respuesta&&!p.visto).length;
+  return '<details class="card" data-id="'+f.id+'"'+(ABIERTOS.has(f.id)?' open':'')+' ontoggle="tog(this)"><summary>'
+   +'<div class="tt"><span class="n">'+(f._n||f.numero)+'</span><span>'+esc(f.titulo)+'</span><span class="lap" title="Editar título y próxima acción" onclick="event.preventDefault();event.stopPropagation();editar('+f.id+')">✎</span></div>'
+   +'<div class="pa">'+esc(f.proxima_accion||'')+'</div>'
+   +(pend?'<span class="chip pend">'+pend+' pedido'+(pend>1?'s':'')+' a Claude</span>':'')+(nuevas?'<span class="chip nueva">'+nuevas+' respuesta'+(nuevas>1?'s':'')+' nueva'+(nuevas>1?'s':'')+'</span>':'')
+   +'<span class="chip due">'+esc(f.dueno||'Carlos')+'</span>'+(f.columna==='esperando'?'<span class="chip trab">Trabado '+(f.trabado_desde?dias(f.trabado_desde)+' d':'sin fecha')+'</span>':'')
+   +'</summary><div class="det">'
+   +campo('Fase',FNOM[f.fase]||'')+campo('Dueño',f.dueno||'Carlos')+campo('Para qué',f.para_que)+campo('Próxima acción',f.proxima_accion)+campoPuntos('Depende de','depende_de',f)+campoPuntos('Qué viene','que_viene',f)
+   +(pv.length?'<div class="k">Pedidos a Claude</div>'+pv.map(p=>'<div class="ped"><div class="h"><span class="est '+p.estado+'">'+EST[p.estado]+'</span><span>'+fDT(p.creado)+(p.canal==='escritorio'?' · Claude de escritorio':'')+'</span></div><div class="tx">'+esc(p.texto)+'</div>'+(p.respuesta?'<div class="rs"><b>Claude:</b> '+esc(p.respuesta)+'</div>':'')+'</div>').join(''):'')
+   +'<div class="btns"><button class="btn" onclick="editar('+f.id+')">Editar</button>'
+   +(f.enlace?'<button class="btn sec" onclick="location.href=\''+esc(f.enlace)+'\'">'+esc(f.enlace_txt||'Abrir')+'</button>':'')+'</div>'
+   +'</div></details>'}
+function pintar(){if(!D)return;const m=D.mirada||{};
+  $('mirada').style.display=FASE?'none':'';
+  $('mirada').innerHTML='<div class="l">Mirada grande</div><div class="t">'+esc(m.titulo||'')+'</div>'+(m.regla?'<div class="r">Regla: '+esc(m.regla.charAt(0).toLowerCase()+m.regla.slice(1))+'</div>':'');
+  if(FASE==='modelo')return pintarModeloNegocio();
+  if(FASE)return pintarFase();
+  const fs=D.frentes||[],pri=fs.filter(f=>f.prioridad_semana).sort((a,b)=>a.prioridad_semana-b.prioridad_semana||a.numero-b.numero),sinF=fs.filter(f=>!FNOM[f.fase]);
+  $('top').innerHTML='<button class="mn-open" onclick="irFase(\'modelo\')">Modelo de negocio GL Nexus<span>El flujo y los ámbitos. Toca para entrar.</span></button>'
+   +'<div class="fases">'+FASES.map(botonFase).join('')+'</div>'+alVolver()
+   +'<div class="sec-t">Prioridades de la semana</div>'+(sinF.length?'<div class="empty">'+sinF.length+' tarjeta'+(sinF.length>1?'s':'')+' sin fase: '+sinF.map(f=>esc(f.titulo)).join(', ')+'. Asígnales fase en Editar.</div>':'');
+  $('cols').className='prio';
+  $('cols').innerHTML=pri.length?pri.map(f=>{f._n=f.prioridad_semana;return tarjeta(f)}).join(''):'<div class="empty">Sin prioridades. Elige hasta 6 en Editar de cada tarjeta.</div>'}
+/* v12: 3 columnas, solo con las tarjetas de la fase abierta */
+function pintarCols(fs){$('cols').className='cols';
+  $('cols').innerHTML=COLS.map(([k,t])=>{const l=items(fs.filter(f=>f.columna===k));return '<div class="col"><div class="ch '+k+'">'+t+'</div>'+(l.length?l.map(it=>it.g?grupoHtml(it):tarjeta(it.f)).join(''):'<div class="empty">Sin tarjetas</div>')+'</div>'}).join('')}
+const hoyISO=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+function dias(s){if(!s)return null;return Math.max(0,Math.round((new Date(hoyISO()+'T00:00:00')-new Date(String(s).slice(0,10)+'T00:00:00'))/86400000))}
+function opnFase(o){return o.fase||(o.estado==='por_clasificar'?'mercado':o.estado==='ganada'?'clientes':(o.etapa||1)>=4?'activacion':(o.etapa||1)===3?'comercial':'mercado')}
+function deFase(k){const fs=(D.frentes||[]).filter(f=>f.fase===k),op=(D.opn||[]).filter(o=>opnFase(o)===k);
+  const tr=fs.filter(f=>f.columna==='esperando').map(f=>({t:f.titulo,d:f.trabado_desde})).concat(op.filter(o=>o.trabado_desde).map(o=>({t:o.titulo,d:o.trabado_desde})));
+  const car=Object.entries(D.cartera||{}).filter(([e])=>CART_F[e]===k).reduce((s,[,n])=>s+n,0);return {fs:fs,op:op,tr:tr,car:car}}
+/* Semáforo (propuesta, Carlos ajusta los límites): verde nada trabado; amarillo trabado hace menos de 7 días o sin fecha; rojo 7 días o más */
+function semaforo(tr){if(!tr.length)return 'v';return tr.some(x=>x.d&&dias(x.d)>=7)?'r':'a'}
+function botonFase(f){const x=deFase(f[0]),max=x.tr.reduce((m,t)=>t.d&&dias(t.d)>m?dias(t.d):m,-1);
+  return '<button class="fb" onclick="irFase(\''+f[0]+'\')"><div class="fn"><span class="sem '+semaforo(x.tr)+'"></span>'+f[1]+'</div>'
+   +'<div class="fl">'+x.fs.length+' tarjeta'+(x.fs.length===1?'':'s')+(x.op.length?' · '+x.op.length+' oportunidad'+(x.op.length===1?'':'es')+' GL Nexus':'')+(x.car?' · '+x.car+' Black':'')+'</div>'
+   +'<div class="fl">'+(x.tr.length?x.tr.length+' trabada'+(x.tr.length>1?'s':'')+(max>=0?' · la más antigua hace '+max+' d':' · sin fecha'):'Nada trabado')+'</div></button>'}
+function irFase(k){FASE=k;try{history.pushState({f:k},'')}catch(e){}pintar();window.scrollTo(0,0)}
+function irInicio(){if(history.state&&history.state.f){history.back();return}FASE=null;pintar();window.scrollTo(0,0)}
+window.addEventListener('popstate',e=>{FASE=(e.state&&e.state.f)||null;pintar()});
+function irNexus(p){try{sessionStorage.setItem('nexus_ir',p);sessionStorage.setItem('nexus_desde','tablero');sessionStorage.setItem('tablero_fase',FASE||'')}catch(e){}location.href='nexus-comercial.html'}
+function verFrente(id){const f=(D.frentes||[]).find(x=>x.id===id);if(!f)return;ABIERTOS.add(id);if(f.grupo)ABIERTOS.add('g:'+f.grupo);if(f.fase)irFase(f.fase);else pintar();
+  setTimeout(()=>{const el=document.querySelector('.card[data-id="'+id+'"]');if(el)el.scrollIntoView({block:'center'})},60)}
+function pintarFase(){const f=FASES.find(z=>z[0]===FASE);if(!f){FASE=null;return pintar()}const x=deFase(FASE);
+  const opL=x.op.map(o=>'<div class="o"><b>'+esc(o.titulo)+'</b> <span class="s">· '+esc(o.negocio||'')+' · '+esc(o.estado==='por_clasificar'?'Por clasificar':o.estado==='ganada'?'Ganada':(OPN_ET[o.etapa]||''))+' · '+esc(o.dueno||'Carlos')+'</span>'+(o.proximo_paso?'<div class="s">Próximo paso: '+esc(o.proximo_paso)+'</div>':'')+'</div>').join('');
+  $('top').innerHTML='<div class="fhd"><button class="btn sec" onclick="irInicio()">← Tablero</button><h2><span class="sem '+semaforo(x.tr)+'"></span>'+f[1]+'</h2>'
+   +(f[2]?'<button class="btn" style="margin-left:auto" onclick="irNexus(\''+f[2]+'\')">Abrir '+f[3]+' en Nexus Comercial</button><button class="btn sec" onclick="irNexus(\'opn\')">Bandeja GL Nexus</button>':'')+'</div>'
+   +(f[2]?'<div class="suma"><div class="k">Oportunidades GL Nexus en esta fase</div>'+(opL||'<div class="empty">Ninguna</div>')
+     +'<div class="k">Somos B2B</div><div class="o">'+x.car+' negocio'+(x.car===1?'':'s')+' de la cartera Black'+(FASE==='comercial'?' · '+(D.red_n||0)+' contactos en la red':'')+'</div></div>':'');
+  pintarCols(x.fs)}
+/* v13: modelo de negocio. Solo navega: no lee ni escribe datos. */
+function irDestino(d){if(d.startsWith('n:'))return irNexus(d.slice(2));if(d.startsWith('f:'))return irFase(d.slice(2));
+  try{sessionStorage.setItem('tablero_fase',FASE||'')}catch(e){}location.href=d}
+function togMn(el){const k=el.dataset.k;if(el.open)ABIERTOS.add(k);else ABIERTOS.delete(k)}
+function pintarModeloNegocio(){
+  const F='<div class="mn-fl">↓</div>';
+  const C=(t,s,d)=>d?'<button class="mn-caja" onclick="irDestino(\''+d+'\')">'+t+'<span>'+s+'</span></button>':'<div class="mn-caja">'+t+'<span>'+s+'</span></div>';
+  const amb=([k,t,emps])=>'<details class="card" data-k="mn-'+k+'"'+(ABIERTOS.has('mn-'+k)?' open':'')+' ontoggle="togMn(this)"><summary><div class="tt"><span>'+t+'</span></div></summary><div class="det">'
+    +emps.map(([e,q,bs])=>'<div class="mn-emp"><div class="k">'+e+'</div><div class="v">'+q+'</div><div class="btns">'+bs.map(([b,d])=>'<button class="btn sec" onclick="irDestino(\''+d+'\')">'+b+'</button>').join('')+'</div></div>').join('')+'</div></details>';
+  $('top').innerHTML='<div class="fhd"><button class="btn sec" onclick="irInicio()">← Tablero</button><h2>Modelo de negocio GL Nexus</h2></div>'
+    +'<div class="mn-flujo">'+C('1. Identificar','Toca para abrir la bandeja','n:opn')+F+C('2. Bandeja','Todo entra aquí','n:opn')+F
+    +C('3. Procesar','Gestión de cada oportunidad')+F+C('4. Transformar','La oportunidad pasa a negocio')+F
+    +'<div class="mn-lineas">'+C('Logística','Línea de negocio')+C('Tecnología','Línea de negocio')+'</div>'
+    +'<div class="mn-caja mn-base">Kaptura<span>Columna de las dos líneas y producto por desarrollar</span></div>'+F
+    +C('Valor para las partes','↺ Los referidos vuelven a Identificar')+'</div>'
+    +'<div class="sec-t">Ámbitos</div>'+AMBITOS.map(amb).join('');
+  $('cols').className='cols';$('cols').innerHTML=''}
+/* v12: al volver, 4 preguntas */
+function alVolver(){const fs=D.frentes||[],op=D.opn||[],ps=D.pedidos||[],prev=VISITA?new Date(VISITA):null,nf=id=>{const f=fs.find(z=>z.id===id);return f?f.titulo:'Tarjeta '+id};
+  const L=(t,s,id)=>'<div class="li"'+(id?' onclick="verFrente('+id+')"':'')+'>'+esc(t)+(s?' <span class="s">· '+esc(s)+'</span>':'')+'</div>';
+  const camb=prev?fs.filter(f=>f.actualizado&&new Date(f.actualizado)>prev).map(f=>L(f.titulo,'tarjeta editada · '+(FNOM[f.fase]||'sin fase'),f.id))
+     .concat(op.filter(o=>o.actualizado&&new Date(o.actualizado)>prev).map(o=>L(o.titulo,'oportunidad GL Nexus · '+(FNOM[opnFase(o)]||''))))
+     .concat(ps.filter(p=>p.respondido&&new Date(p.respondido)>prev).map(p=>L(nf(p.frente_id),'Claude respondió un pedido',p.frente_id))):[];
+  const esp=ps.filter(p=>p.respuesta&&!p.visto).map(p=>L(nf(p.frente_id),'respuesta de Claude sin leer',p.frente_id))
+     .concat(ps.filter(p=>p.estado==='espera_ok').map(p=>L(nf(p.frente_id),'Claude espera tu OK',p.frente_id)))
+     .concat(op.filter(o=>o.proximo_fecha&&o.proximo_fecha<=hoyISO()).map(o=>L(o.titulo,'próximo paso con fecha vencida o de hoy')));
+  const p1=fs.filter(f=>f.prioridad_semana).sort((a,b)=>a.prioridad_semana-b.prioridad_semana||a.numero-b.numero)[0];
+  const tr=fs.filter(f=>f.columna==='esperando').map(f=>{const por=puntos(f.depende_de)[0];return L(f.titulo,(por?'por '+por.split('\n')[0]:'sin indicar por quién')+' · '+(f.trabado_desde?'hace '+dias(f.trabado_desde)+' d':'sin fecha'),f.id)});
+  const B=(k,l,v)=>'<div class="k">'+k+'</div>'+(l.length?l.join(''):'<div class="v vac">'+v+'</div>');
+  return '<details class="card av" data-id="av"'+(ABIERTOS.has('av')?' open':'')+' ontoggle="if(this.open)ABIERTOS.add(\'av\');else ABIERTOS.delete(\'av\')"><summary><div class="tt"><span>Al volver</span></div>'
+   +'<div class="pa">Qué cambió, qué te espera, tu próxima acción y qué está trabado</div></summary><div class="det">'
+   +B('Qué cambió'+(prev?' desde '+fDT(prev):''),camb,prev?'Nada desde tu última visita':'Primera visita con esta versión: desde la próxima verás aquí los cambios')
+   +B('Qué te espera',esp,'Nada pendiente de ti')
+   +'<div class="k">Tu próxima acción</div>'+(p1?L((p1.proxima_accion||'Sin próxima acción escrita'),p1.titulo,p1.id):'<div class="v vac">Elige tus prioridades de la semana</div>')
+   +B('Qué está trabado y por quién',tr,'Nada trabado')+'</div></details>'}
+/* Grupos (Carlos 14-12): tarjetas con el mismo "grupo" van juntas bajo un acordeón; el grupo toma el número más bajo y sus tarjetas se numeran 1.1, 1.2… Sin grupo, la tarjeta se ve igual que antes. */
+function items(l){const out=[],g={};l.forEach(f=>{f._n=f.numero;if(!f.grupo){out.push({f:f,n:f.numero});return}
+  if(!g[f.grupo]){g[f.grupo]={g:f.grupo,fs:[],n:f.numero};out.push(g[f.grupo])}const x=g[f.grupo];x.fs.push(f);if(f.numero<x.n)x.n=f.numero});
+  out.forEach(it=>{if(it.g){it.fs.sort((a,b)=>a.numero-b.numero);it.fs.forEach((f,i)=>{f._n=it.n+'.'+(i+1)})}});
+  return out.sort((a,b)=>a.n-b.n)}
+function grupoHtml(it){const key='g:'+it.g,ps=it.fs.flatMap(f=>pedidosDe(f.id)),pend=ps.filter(p=>p.estado==='pendiente'||p.estado==='en_curso').length,nuevas=ps.filter(p=>p.respuesta&&!p.visto).length;
+  return '<details class="card grp" data-g="'+esc(it.g)+'"'+(ABIERTOS.has(key)?' open':'')+' ontoggle="togG(this)"><summary>'
+   +'<div class="tt"><span class="n">'+it.n+'</span><span>'+esc(it.g)+'</span></div>'
+   +'<div class="gn">'+it.fs.map(f=>'<div class="gl"><span class="gnn">'+f._n+'</span><span>'+esc(f.titulo)+'</span></div>').join('')+'</div>'
+   +(pend?'<span class="chip pend">'+pend+' pedido'+(pend>1?'s':'')+' a Claude</span>':'')+(nuevas?'<span class="chip nueva">'+nuevas+' respuesta'+(nuevas>1?'s':'')+' nueva'+(nuevas>1?'s':'')+'</span>':'')
+   +'</summary><div class="gbody">'+it.fs.map(tarjeta).join('')+'</div></details>'}
+function togG(el){const key='g:'+el.dataset.g;if(el.open)ABIERTOS.add(key);else ABIERTOS.delete(key)}
+function tog(el){const id=Number(el.dataset.id);if(el.open){ABIERTOS.add(id);const ps=pedidosDe(id);if(ps.some(p=>p.respuesta&&!p.visto))guardar('visto',{frente_id:id}).then(()=>{ps.forEach(p=>{if(p.respuesta)p.visto=true});const c=el.querySelector('.chip.nueva');if(c)c.remove()})}else ABIERTOS.delete(id)}
+
+async function guardar(tipo,datos){try{const r=await sb().rpc('tablero_guardar',{p_clave:getK(),p_tipo:tipo,p_datos:datos});if(r.error)throw r.error;if(!r.data)return {err:'pin'};return r.data}catch(e){return {err:'red'}}}
+function abrirModal(t,body,foot){cerrarModal();const m=document.createElement('div');m.id='modal';m.className='modal';m.innerHTML='<div><div class="mhd"><span>'+t+'</span><a onclick="cerrarModal()">Cerrar ✕</a></div><div class="mbd">'+body+'</div><div class="mft">'+(foot||'')+'</div></div>';document.body.appendChild(m);document.body.style.overflow='hidden'}
+function cerrarModal(){const m=$('modal');if(m)m.remove();document.body.style.overflow=''}
+function editar(id){const f=(D.frentes||[]).find(x=>x.id===id);if(!f)return;
+  abrirModal((f._n||f.numero)+'. '+esc(f.titulo),
+   '<label>Columna<select id="e-col">'+COLS.map(([k,t])=>'<option value="'+k+'"'+(f.columna===k?' selected':'')+'>'+t.slice(2)+'</option>').join('')+'</select></label>'
+   +'<label>Fase<select id="e-fa"><option value="">Sin fase</option>'+FASES.map(z=>'<option value="'+z[0]+'"'+(f.fase===z[0]?' selected':'')+'>'+z[1]+'</option>').join('')+'</select></label>'
+   +'<label>Dueño<input id="e-du" value="'+esc(f.dueno||'Carlos')+'"></label>'
+   +'<label>Prioridad de la semana<select id="e-pr"><option value="">No es prioridad esta semana</option>'+[1,2,3,4,5,6].map(n=>'<option value="'+n+'"'+(f.prioridad_semana===n?' selected':'')+'>'+n+'</option>').join('')+'</select></label>'
+   +'<label>Título<input id="e-ti" value="'+esc(f.titulo||'')+'"></label>'
+   +'<label>Próxima acción<textarea id="e-pa" rows="2">'+esc(f.proxima_accion||'')+'</textarea></label>'
+   +'<label>Para qué<textarea id="e-pq" rows="2">'+esc(f.para_que||'')+'</textarea></label>'
+   +'<div class="nota"><div class="b">Nota para Claude</div><div class="s">Apuntes, observaciones, una instrucción o una idea. Claude la revisa y ve qué acciones tomar en GL Nexus, TM, GS o Somos B2B. Lo que necesite tu OK te lo pregunta en el chat.</div>'
+   +'<label style="margin-top:6px">Tu nota<textarea id="e-nota" rows="4"></textarea></label>'
+   +'<div class="btns"><button class="btn cl" onclick="pedir('+f.id+',\'cola\',this)">Pedir a Claude</button>'+(ES_PC?'<button class="btn sec" onclick="pedir('+f.id+',\'escritorio\',this)">Abrir en Claude de escritorio</button>':'')+'</div>'
+   +'<div class="s" style="margin-top:6px">'+(ES_PC?'Pedir a Claude: queda en la cola y se revisa desde el chat cuando lo pidas. Claude de escritorio: se trabaja al momento y usa tu plan Pro.':'Queda en la cola y se revisa desde el chat cuando lo pidas.')+'</div>'
+   +'<div class="msg" id="e-msg"></div></div>',
+   '<button class="btn sec" onclick="cerrarModal()">Cancelar</button><button class="btn" onclick="guardarFrente('+f.id+',this)">Guardar cambios</button>')}
+/* Puntos tocables (Carlos 15-12): cada línea guardada sin sangría es un punto; las líneas internas de un punto se guardan con 3 espacios de sangría y se muestran tal como se escriben (Carlos 15-12, v7); al leer se quita el "1. " del inicio y al guardar se numera de nuevo (un solo punto se guarda sin número). Editar ya no muestra estos campos: se editan tocando el punto en la tarjeta. */
+const NOMBRE_CAMPO={depende_de:'Depende de',que_viene:'Qué viene'};
+function puntos(t){return String(t||'').split(/\n(?![ \t])/).map(s=>s.replace(/^\s*\d+[.)]\s*/,'').replace(/\n[ \t]+/g,'\n').trim()).filter(Boolean)}
+function unirPuntos(l){l=l.map(t=>String(t).replace(/\r/g,'').split('\n').map(x=>x.trim()).join('\n   ').trim()).filter(Boolean);return l.length>1?l.map((t,i)=>(i+1)+'. '+t).join('\n'):(l[0]||'')}
+function campoPuntos(k,c,f){const l=puntos(f[c]);
+  return '<div class="k">'+k+'</div>'+(l.length?l.map((t,i)=>'<div class="pr" onclick="editarPunto('+f.id+',\''+c+'\','+i+')"><span class="pn">'+(i+1)+'.</span><span class="tx">'+esc(t)+'</span></div>').join(''):'<div class="v vac">Por completar</div>')
+   +'<button type="button" class="btn sec add" onclick="editarPunto('+f.id+',\''+c+'\',-1)">+ Agregar punto</button>'}
+function editarPunto(id,c,i){const f=(D.frentes||[]).find(x=>x.id===id);if(!f)return;const l=puntos(f[c]),nuevo=i<0||i>=l.length,o=nuevo?'':l[i];
+  abrirModal((f._n||f.numero)+'. '+esc(f.titulo)+' · '+NOMBRE_CAMPO[c]+' · '+(nuevo?'Punto nuevo':'Punto '+(i+1)),
+   '<textarea id="p-tx" class="big" data-o="'+esc(o)+'">'+esc(o)+'</textarea><div class="msg" id="p-msg"></div>',
+   (nuevo?'':'<button class="btn del" onclick="guardarPunto('+id+',\''+c+'\','+i+',true,this)">Quitar punto</button>')
+   +'<button class="btn sec" onclick="cerrarModal()">Cancelar</button><button class="btn" onclick="guardarPunto('+id+',\''+c+'\','+i+',false,this)">Guardar</button>');
+  setTimeout(()=>{const t=$('p-tx');if(t){t.focus();t.setSelectionRange(t.value.length,t.value.length)}},50)}
+function msgPunto(t,err){const m=$('p-msg');if(m){m.style.color=err?'#9B2C2C':'var(--muted)';m.textContent=t}}
+async function guardarPunto(id,c,i,quitar,b){const tx=$('p-tx'),txt=tx.value.replace(/\r/g,'').trim(),o=tx.dataset.o;
+  if(!quitar&&!txt){msgPunto(i<0?'Escribe el punto.':'Escribe el punto o usa Quitar punto.',true);return}
+  b.disabled=true;msgPunto('Guardando…');
+  const ok=await cargar(getK());const f=ok===true&&(D.frentes||[]).find(x=>x.id===id);
+  if(!f){b.disabled=false;msgPunto(ok===false?'Tu PIN Nexus no es válido en este equipo. Toca ↻ Actualizar e ingrésalo de nuevo.':'No se pudo conectar. Revisa tu internet e intenta de nuevo.',true);return}
+  const l=puntos(f[c]);
+  if(i>=0&&l[i]!==o){b.disabled=false;msgPunto('Este punto cambió desde otro lado. Toca Cancelar y ábrelo de nuevo.',true);return}
+  if(quitar)l.splice(i,1);else if(i<0)l.push(txt);else l[i]=txt;
+  const d={id:id,columna:f.columna,proxima_accion:f.proxima_accion||'',para_que:f.para_que||'',depende_de:f.depende_de||'',que_viene:f.que_viene||''};d[c]=unirPuntos(l);
+  const r=await guardar('frente',d);b.disabled=false;
+  if(r.err){msgPunto(r.err==='pin'?'Tu PIN Nexus no es válido en este equipo. Toca ↻ Actualizar e ingrésalo de nuevo.':'No se pudo guardar. Revisa tu internet e intenta de nuevo.',true);return}
+  ABIERTOS.add(id);cerrarModal();await recargar()}
+async function guardarFrente(id,b){const f=(D.frentes||[]).find(x=>x.id===id);if(!f)return;b.disabled=true;
+  const r=await guardar('frente',{id:id,titulo:$('e-ti').value,columna:$('e-col').value,fase:$('e-fa').value,dueno:$('e-du').value,prioridad_semana:$('e-pr').value,proxima_accion:$('e-pa').value,para_que:$('e-pq').value,depende_de:f.depende_de||'',que_viene:f.que_viene||''});
+  b.disabled=false;if(r.err){alert(r.err==='pin'?'Tu PIN Nexus no es válido en este equipo. Toca ↻ Actualizar e ingrésalo de nuevo.':'No se pudo guardar. Revisa tu internet e intenta de nuevo.');return}
+  cerrarModal();await recargar()}
+function textoEscritorio(f,pid,nota){
+  return 'Kaptura · Tablero de mando · Pedido #'+pid+' · Frente '+(f._n||f.numero)+' "'+(f.grupo?f.grupo+' › ':'')+f.titulo+'".\n\nNota de Carlos: '+nota
+   +'\n\nContexto del frente: próxima acción: '+(f.proxima_accion||'—')+'; para qué: '+(f.para_que||'—')+'; depende de: '+(f.depende_de||'—')+'; qué viene: '+(f.que_viene||'—')+'.'
+   +'\n\nRevisa la nota y evalúa qué acciones corresponden en el sistema (GL Nexus, Transportes Madrid, Global Solutions, Somos B2B) con Supabase kaptura (aqunzrukuruwzwywnurq) y el resto de mis herramientas. Antes de modificar datos, código o enviar algo, preséntame qué harías y espera mi OK.'
+   +' Al terminar, deja tu respuesta breve en public.tablero_pedidos id '+pid+' (respuesta, estado = resuelto o espera_ok, respondido = now()).'}
+async function pedir(id,canal,b){const nota=$('e-nota').value.trim();if(!nota){$('e-msg').style.color='#9B2C2C';$('e-msg').textContent='Escribe la nota primero.';return}
+  b.disabled=true;$('e-msg').style.color='var(--muted)';$('e-msg').textContent='Enviando…';
+  const r=await guardar('pedido',{frente_id:id,texto:nota,canal:canal});b.disabled=false;
+  if(r.err){$('e-msg').style.color='#9B2C2C';$('e-msg').textContent=r.err==='pin'?'Tu PIN Nexus no es válido en este equipo. Toca ↻ Actualizar e ingrésalo de nuevo.':'No se pudo enviar. Revisa tu internet e intenta de nuevo.';return}
+  const f=(D.frentes||[]).find(x=>x.id===id);
+  $('e-nota').value='';$('e-msg').style.color='var(--green)';$('e-msg').textContent='Pedido #'+r.id+' en la cola de Claude.';
+  ABIERTOS.add(id);await recargar();
+  if(canal==='escritorio'&&f)location.href='claude://claude.ai/new?q='+encodeURIComponent(textoEscritorio(f,r.id,nota))}
+
+(async()=>{const k=getK();if(!k){pedirClave();return}const ok=await cargar(k);if(ok===true)mostrar();else if(ok===false)pedirClave();else{$('cargando').textContent='No se pudo conectar. Revisa tu internet y toca ↻ Actualizar.'}})();
+</script>
+</body>
+</html>
